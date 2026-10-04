@@ -232,6 +232,18 @@ def run(job_path):
         # gsimple syntax: "gsimple:<file_path>,<window>,<flavor_1>,<flavor_2>..."
         # Here we default to window "DET" and all standard neutrino flavors
         flavors = "-12,12,-14,14,-16,16"
+        # gevgen_fnal runs in the run directory, so a relative path is resolved
+        # there. GENIE won't fail if it can't find a flux file, so we need to do
+        # the checking check here.
+        flux_path = Path(flux_file)
+        if not flux_path.is_absolute():
+            flux_path = workdir / flux_path
+        if not flux_path.is_file():
+            raise RuntimeError(
+                f"GSimple flux file not found: {flux_path}\n"
+                f"  Relative flux paths are resolved from the run directory ({workdir}).\n"
+                f"  Use an absolute path inside the container, e.g. /run/{flux_file}")
+        flux_file = str(flux_path)
         gsimple_str = f"gsimple:{flux_file},DET,{flavors}"
         
         cmd = [
