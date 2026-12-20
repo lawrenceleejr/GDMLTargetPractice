@@ -1,0 +1,1 @@
+key4hep/k4geo @ 4a32a4cb866761fd54853e55306a9e3debc1d755, MuColl/MAIA/compact/MAIA_v0/Nozzle_10deg_v0.xml (verbatim). Materials: MuColl/MAIA/compact/MAIA_v0/materials.xml (Tungsten_Alloy, BCH2); beampipe radii from Beampipe_o1_v01_02.xml; Nozzle_zmin = 6 cm from MAIA_v0.xml.

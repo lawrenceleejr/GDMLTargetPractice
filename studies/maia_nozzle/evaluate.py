@@ -1,0 +1,185 @@
+"""Stage 2: replay the common source through one nozzle variant and score what
+it radiates into the detector.
+
+Every variant sees the SAME source events (the stage-1 `source.hepmc`, split
+into chunks once), so variant-to-variant differences are paired, event by
+event: the large event-to-event spread of where a TeV electron lands cancels
+in a comparison.
+
+Scoring (g4sim, per event): every track ENTERING the `Detector` envelope (all
+space outside the nozzles and the Be pipe, r < 6.4 m, |z| < 5.95 m) is written
+to `leak.hepmc` and stopped there, so each particle is counted once, at the
+nozzle surface it came out of. `totalEdep` is the energy the nozzles (and the
+1 mm Be pipe) absorbed.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from hepmc_io import read_events, write_events  # noqa: E402
+import nozzle as nzm  # noqa: E402
+
+NEUTRINOS = {12, 14, 16}
+# species classes for the leak record
+CLASSES = {"gamma": (22,), "neutron": (2112,), "e": (11,), "mu": (13,)}
+M_BY_PDG = {}
+
+
+def split_source(source, n_chunks, out_dir, n_events=None):
+    """Split source.hepmc into n_chunks files (event order kept). Returns
+    [(path, first_index, n)]."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    events = list(read_events(source))
+    if n_events:
+        events = events[:n_events]
+    idx = np.array_split(np.arange(len(events)), n_chunks)
+    chunks = []
+    for k, ii in enumerate(idx):
+        if len(ii) == 0:
+            continue
+        p = out_dir / f"chunk{k}.hepmc"
+        write_events(p, [events[i] for i in ii])
+        chunks.append((p, int(ii[0]), len(ii)))
+    origins = np.array([0 if ev["attrs"].get("origin") == "drift" else 1 for ev in events])
+    e_in = np.array([sum(p["e"] - p["m"] for p in ev["particles"]) for ev in events])
+    return chunks, e_in, origins
+
+
+def stage2_config(gdml_name, chunk_name, n, seed, cuts=None):
+    g4 = {
+        "hepmc_input": chunk_name,
+        "record_steps": False,
+        "record_tracks": False,
+        "exit_hepmc": "leak.hepmc",
+        "exit_volume": "Detector",
+        "exit_enter": True,
+        "exit_kill": True,
+    }
+    if cuts:
+        g4["cuts"] = cuts
+    return {"generator": "geant4", "geometry": {"gdml": gdml_name},
+            "beam": {"particle": "e-", "energy": "1 GeV"},
+            "run": {"events": int(n), "output": "output.root", "seed": int(seed)},
+            "geant4": g4}
+
+
+def _run(cfg_path, outdir, log):
+    env = dict(os.environ)
+    env.setdefault("GDMLTP_IMAGE_GEANT4", "gdmltp-nozzle")
+    with open(log, "w") as f:
+        r = subprocess.run(["gdmltp", "run", "--config", cfg_path.name, "-o", str(outdir)],
+                           stdout=f, stderr=subprocess.STDOUT, env=env, cwd=cfg_path.parent)
+    if r.returncode != 0:
+        raise RuntimeError(f"gdmltp run failed: {cfg_path} (log {log})")
+
+
+def _edep(run_dir):
+    import uproot
+    for name in ("output.root", "output_0.root"):
+        p = Path(run_dir) / name
+        if p.exists():
+            with uproot.open(p) as f:
+                return f["tree"]["totalEdep"].array(library="np")
+    raise FileNotFoundError(f"no output.root in {run_dir}")
+
+
+def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=False):
+    """Run the variant on every chunk; return the per-event / per-crossing
+    record (dict of numpy arrays) and save it as workdir/result.npz."""
+    workdir = Path(workdir)
+    workdir.mkdir(parents=True, exist_ok=True)
+    res_path = workdir / "result.npz"
+    if res_path.exists():
+        return dict(np.load(res_path, allow_pickle=True))
+    gdml_name = "nozzle.gdml"
+    tasks = []
+    for k, (chunk, first, n) in enumerate(chunks):
+        d = workdir / f"c{k}"
+        d.mkdir(exist_ok=True)
+        nzm.write(nz, d / gdml_name)
+        link = d / chunk.name
+        if not link.exists():
+            os.link(chunk, link) if chunk.stat().st_dev == d.stat().st_dev else \
+                link.write_bytes(chunk.read_bytes())
+        cfg = stage2_config(gdml_name, chunk.name, n, seed + k, cuts)
+        (d / "stage2.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
+        tasks.append((d, first, n))
+    with ThreadPoolExecutor(jobs) as pool:
+        list(pool.map(lambda t: _run(t[0] / "stage2.yaml", t[0] / "run", t[0] / "run.log"), tasks))
+
+    n_tot = sum(n for _, _, n in tasks)
+    edep = np.zeros(n_tot)
+    cx = {k: [] for k in ("event", "pdg", "ke", "x", "y", "z", "pz", "t")}
+    for d, first, n in tasks:
+        edep[first:first + n] = _edep(d / "run")
+        for i, ev in enumerate(read_events(d / "run" / "leak.hepmc")):
+            for p in ev["particles"]:
+                if abs(p["pdg"]) in NEUTRINOS:
+                    continue
+                cx["event"].append(first + ev["number"])
+                cx["pdg"].append(p["pdg"])
+                cx["ke"].append(p["e"] - p["m"])
+                cx["x"].append(p["x"]); cx["y"].append(p["y"]); cx["z"].append(p["z"])
+                cx["pz"].append(p["pz"]); cx["t"].append(p["t"])
+        if not keep:
+            for f in (d / "run").glob("*.root"):
+                f.unlink()
+    out = {f"cx_{k}": np.array(v) for k, v in cx.items()}
+    out["edep"] = edep
+    out["params"] = np.array(json.dumps(nz.to_dict()))
+    np.savez_compressed(res_path, **out)
+    return out
+
+
+# ------------------------------------------------------------------- metrics
+def per_event(res, n_events, ke_min=0.0):
+    """Per-event leak sums: energy, and counts by species (ke > ke_min MeV)."""
+    ev = res["cx_event"].astype(int)
+    pdg = np.abs(res["cx_pdg"].astype(int))
+    ke = res["cx_ke"]
+    sel = ke > ke_min
+    out = {"E": np.bincount(ev[sel], weights=ke[sel], minlength=n_events),
+           "N": np.bincount(ev[sel], minlength=n_events).astype(float)}
+    for name, codes in CLASSES.items():
+        m = sel & np.isin(pdg, codes)
+        out[f"N_{name}"] = np.bincount(ev[m], minlength=n_events).astype(float)
+        out[f"E_{name}"] = np.bincount(ev[m], weights=ke[m], minlength=n_events)
+    m = sel & ~np.isin(pdg, [22, 2112, 11, 13])
+    out["N_other"] = np.bincount(ev[m], minlength=n_events).astype(float)
+    out["edep"] = res["edep"]
+    return out
+
+
+def summary(res, n_events, n_decays, ke_min=0.0, n_boot=400, seed=1):
+    """Means per DECAY (events with no particle reaching the nozzle count as
+    zeros), with bootstrap standard errors."""
+    pe = per_event(res, n_events, ke_min)
+    rng = np.random.default_rng(seed)
+    boot = rng.integers(0, n_events, size=(n_boot, n_events))
+    out = {}
+    for k, v in pe.items():
+        out[k] = float(v.sum() / n_decays)
+        out[k + "_err"] = float(v[boot].sum(axis=1).std() / n_decays)
+    return out
+
+
+def paired_ratio(res_a, res_b, n_events, key="E", ke_min=0.0, n_boot=400, seed=2):
+    """sum(b)/sum(a) over the same events, with a paired bootstrap error."""
+    a = per_event(res_a, n_events, ke_min)[key]
+    b = per_event(res_b, n_events, ke_min)[key]
+    rng = np.random.default_rng(seed)
+    boot = rng.integers(0, n_events, size=(n_boot, n_events))
+    r = b.sum() / a.sum()
+    rb = b[boot].sum(axis=1) / np.maximum(a[boot].sum(axis=1), 1e-300)
+    return float(r), float(rb.std())

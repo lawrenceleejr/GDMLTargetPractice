@@ -122,3 +122,6 @@ build_blend.py
 # GENIE Externals
 splines/
 genie/externals/
+# maia nozzle study scratch
+studies/maia_nozzle/work/
+studies/maia_nozzle/__pycache__/
