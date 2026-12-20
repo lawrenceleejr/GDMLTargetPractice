@@ -98,28 +98,39 @@ def slices(gp, u_best):
     plt.close(fig)
 
 
-def profiles(ev, gp, X, u_best):
+def _bore_xy(tip):
+    b = tip.bore()
+    z = [p[0] for p in b]
+    r = [p[1] for p in b]
+    if r[-1] > shape.R_FLOOR + 1e-6:          # the step onto the k4geo 3 mm waist
+        z.append(shape.Z_CUT)
+        r.append(shape.R_FLOOR)
+    z.append(110.0)
+    r.append(shape.R_FLOOR + (1.78 - 0.3) / 495.0 * 10.0)
+    return z, r
+
+
+def profiles(ev, gp, X, u_robust, best_tag):
     fig, ax = plt.subplots(figsize=(5.2, 2.8))
-    z = np.linspace(0, 100, 400)
-    ax.plot(z, [shape.r_out(x) for x in z], color=GREY, lw=0.5)
-    ax.text(70, shape.r_out(70) * 0 + 1.85, "", fontsize=7)
     mu = gp.predict(X)
-    for i in np.argsort(mu)[1:4]:      # next-best evaluated shapes, faint
-        tip = shape.Tip(**ev[i]["tip"])
-        b = tip.bore()
-        ax.plot([p[0] for p in b], [p[1] for p in b], color=GREY, lw=0.6, alpha=0.7)
-    k4 = shape.Tip().bore()
-    ax.plot([p[0] for p in k4], [p[1] for p in k4], color=INK, lw=1.0)
-    best = bo.to_tip(u_best).bore()
-    ax.plot([p[0] for p in best], [p[1] for p in best], color=ACCENT, lw=1.4)
-    ax.annotate("k4geo", (k4[-2][0], k4[-2][1]), xytext=(0, -11), textcoords="offset points",
-                color=INK, fontsize=8, ha="center")
-    ax.annotate("optimum", (best[-2][0], best[-2][1]), xytext=(0, 5), textcoords="offset points",
-                color=ACCENT, fontsize=8, ha="center")
-    ax.plot([15, 100], [shape.R_FLOOR] * 2, color=GREY, lw=0.5, ls=(0, (2, 2)))
+    for i in np.argsort(mu)[:6]:              # other good evaluated shapes, faint
+        if ev[i]["tag"] == best_tag:
+            continue
+        z, r = _bore_xy(shape.Tip(**ev[i]["tip"]))
+        ax.plot(z, r, color=GREY, lw=0.5, alpha=0.6)
+    for tip, col, lw, lab, k, dy in (
+            (shape.Tip(), INK, 1.0, "k4geo", 4, -11),
+            (shape.Tip(**next(e for e in ev if e["tag"] == best_tag)["tip"]), "#4c72b0", 1.0,
+             f"best evaluated ({best_tag})", 4, 5),
+            (bo.to_tip(u_robust), ACCENT, 1.5, "robust optimum", 2, -12)):
+        z, r = _bore_xy(tip)
+        ax.plot(z, r, color=col, lw=lw)
+        ax.annotate(lab, (z[k], r[k]), xytext=(2, dy), textcoords="offset points",
+                    color=col, fontsize=8)
+    ax.plot([15, 110], [shape.R_FLOOR] * 2, color=GREY, lw=0.5, ls=(0, (2, 2)))
     ax.set_ylim(0, 2.0)
-    ax.set_xlim(0, 100)
-    ax.set_xlabel("distance from the IP, z [cm]")
+    ax.set_xlim(0, 110)
+    ax.set_xlabel("distance from the IP, z [cm]   (the k4geo block continues past 100 cm)")
     ax.set_ylabel("bore radius [cm]")
     spines_to_data_range(ax)
     save_pdf(fig, OUT / "bo_profile")
@@ -130,9 +141,10 @@ if __name__ == "__main__":
     ev, X, y, s2 = _data()
     gp = bo.fit_gp(X, y, s2)
     rep = json.loads((bo.BO / "report.json").read_text()) if (bo.BO / "report.json").exists() else None
-    u_best = np.array(rep["surrogate_minimum"]["u"]) if rep else X[int(np.argmin(gp.predict(X)))]
+    u_rob = np.array(rep["robust_minimum"]["u"])
+    best_tag = rep["best_by_surrogate"][0]["tag"]
     convergence(ev, X, y, s2, gp)
     sensitivity(gp)
-    slices(gp, u_best)
-    profiles(ev, gp, X, u_best)
+    slices(gp, u_rob)
+    profiles(ev, gp, X, u_rob, best_tag)
     print("wrote", sorted(p.name for p in OUT.glob("bo_*.pdf")))
