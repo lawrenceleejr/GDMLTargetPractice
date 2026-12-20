@@ -6,6 +6,8 @@
 #include "G4ParticleDefinition.hh"
 #include "G4IonTable.hh"
 #include "G4Event.hh"
+#include "G4PrimaryVertex.hh"
+#include "G4PrimaryParticle.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4RunManager.hh"
 #include "Randomize.hh"
@@ -377,12 +379,14 @@ void PrimaryGenerator::GeneratePrimaries(G4Event* event)
                         "More events requested than event-file entries; reusing the last.");
         }
         const HandoffEvent& evt = fEvents[std::min(i, fEvents.size() - 1)];
+        // Primaries are built directly rather than through G4ParticleGun:
+        // switching the gun from energy to momentum prints a notice for every
+        // particle, and a scoring-plane replay carries thousands per event.
         for (const auto& hp : evt.particles) {
-            fParticleGun->SetParticleDefinition(hp.def);
-            fParticleGun->SetParticleMomentum(hp.momentum);
-            fParticleGun->SetParticlePosition(hp.position);
-            fParticleGun->SetParticleTime(hp.time);   // interaction/crossing time
-            fParticleGun->GeneratePrimaryVertex(event);
+            auto* vertex = new G4PrimaryVertex(hp.position, hp.time);
+            vertex->SetPrimary(new G4PrimaryParticle(hp.def, hp.momentum.x(),
+                                                     hp.momentum.y(), hp.momentum.z()));
+            event->AddPrimaryVertex(vertex);
         }
         return;
     }
