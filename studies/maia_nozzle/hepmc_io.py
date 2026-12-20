@@ -6,10 +6,12 @@ from __future__ import annotations
 C_MM_PER_NS = 299.792458
 
 
-def read_events(path):
-    """Yield {'number', 'attrs', 'particles': [{pdg, px, py, pz, e, m, x, y, z, t}]}.
+def read_events(path, statuses=(1,)):
+    """Yield {'number', 'attrs', 'particles': [{pdg, px, py, pz, e, m, x, y, z, t, status}]}.
 
-    Only status-1 particles are returned, each with its production vertex."""
+    Particles with a status in `statuses` (default: final state, 1) are
+    returned, each with its production vertex; statuses=None returns all
+    but the status-4 incoming legs."""
     ev = None
     verts = {}
     pending = []     # (particle dict, production vertex id)
@@ -51,9 +53,10 @@ def read_events(path):
                 verts[vid] = tuple(float(c) for c in pos.split()[:4])
             elif tag == "P ":
                 t = line.split()
-                if int(t[9]) != 1:
+                st = int(t[9])
+                if (statuses is None and st == 4) or (statuses is not None and st not in statuses):
                     continue
-                pending.append(({"pdg": int(t[3]),
+                pending.append(({"pdg": int(t[3]), "status": st,
                                  "px": float(t[4]) * e_scale, "py": float(t[5]) * e_scale,
                                  "pz": float(t[6]) * e_scale, "e": float(t[7]) * e_scale,
                                  "m": float(t[8]) * e_scale}, int(t[2])))

@@ -261,7 +261,12 @@ class RunConfig:
             if key in g and not isinstance(g[key], bool):
                 raise ConfigError(
                     f"geant4.{key} must be true or false, got {g[key]!r}")
-        if g.get("exit_enter") and str(g.get("exit_volume", "World")) in ("", "World"):
+        vol = g.get("exit_volume", "World")
+        if isinstance(vol, (list, tuple)):
+            if not vol or not all(isinstance(v, str) and v.strip() for v in vol):
+                raise ConfigError("geant4.exit_volume list must hold volume names")
+            vol = vol[0]
+        if g.get("exit_enter") and str(vol) in ("", "World"):
             raise ConfigError(
                 "geant4.exit_enter records tracks ENTERING geant4.exit_volume; "
                 "name a volume (the world cannot be entered from outside)")

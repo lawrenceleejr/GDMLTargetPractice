@@ -92,6 +92,7 @@ def _exit_hepmc_lines(cfg):
       exit_volume:  Detector       # default World = everything that escapes
       exit_min_ke:  "1 MeV"        # skip soft crossings (shower exits are huge)
       exit_kill:    true           # stop tracks at the surface (staged runs)
+      exit_volume:  [TipZone, Detector]   # several: status 1, then 100 + i
     """
     path = cfg.geant4.get("exit_hepmc")
     if not path:
@@ -99,6 +100,10 @@ def _exit_hepmc_lines(cfg):
     lines = [f"/analysis/exitHepMC {path}"]
     volume = cfg.geant4.get("exit_volume")
     if volume:
+        # a list watches several volumes: crossings of the first get HepMC
+        # status 1 (replayable by /gun/hepmcFile), of the i-th 100 + i
+        if isinstance(volume, (list, tuple)):
+            volume = ",".join(str(v) for v in volume)
         lines.append(f"/analysis/exitVolume {volume}")
     min_ke = cfg.geant4.get("exit_min_ke")
     if min_ke:

@@ -180,17 +180,21 @@ void SteppingAction::RecordExitCrossing(const G4Step* step)
     // volume at all, which (with fWorldBoundary above) is the world-exit signal.
     const auto* preVol = step->GetPreStepPoint()->GetPhysicalVolume();
     const auto* postVol = post->GetPhysicalVolume();
-    const G4String& watched = writer->Volume();
-
     bool leaving = false;
-    if (writer->RecordEntering()) {
-        // Entering a named volume (the world cannot be entered from outside).
-        if (!watched.empty() && watched != "World")
-            leaving = VolumeMatches(postVol, watched) && !VolumeMatches(preVol, watched);
-    } else if (watched.empty() || watched == "World") {
-        leaving = (postVol == nullptr);
-    } else if (VolumeMatches(preVol, watched)) {
-        leaving = !VolumeMatches(postVol, watched);
+    int hepStatus = 1;
+    const auto& volumes = writer->Volumes();
+    for (std::size_t i = 0; i < volumes.size() && !leaving; ++i) {
+        const G4String& watched = volumes[i];
+        if (writer->RecordEntering()) {
+            // Entering a named volume (the world cannot be entered from outside).
+            if (!watched.empty() && watched != "World")
+                leaving = VolumeMatches(postVol, watched) && !VolumeMatches(preVol, watched);
+        } else if (watched.empty() || watched == "World") {
+            leaving = (postVol == nullptr);
+        } else if (VolumeMatches(preVol, watched)) {
+            leaving = !VolumeMatches(postVol, watched);
+        }
+        if (leaving) hepStatus = (i == 0) ? 1 : 100 + static_cast<int>(i);
     }
     if (!leaving) return;
 
@@ -207,6 +211,7 @@ void SteppingAction::RecordExitCrossing(const G4Step* step)
     c.energy = post->GetKineticEnergy() + c.mass;   // HepMC3 wants total energy
     c.position = post->GetPosition();
     c.time = post->GetGlobalTime();
+    c.status = hepStatus;
     writer->Record(c);
 
     // Stop here when asked: for a staged run the next stage continues from this

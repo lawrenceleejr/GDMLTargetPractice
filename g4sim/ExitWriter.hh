@@ -42,6 +42,8 @@ public:
         double mass = 0;                 ///< [MeV]
         G4ThreeVector position;          ///< crossing point [mm]
         double time = 0;                 ///< global time [ns]
+        int status = 1;                  ///< HepMC status: 1 for the first watched
+                                         ///< volume, 100+i for the i-th (i >= 1)
     };
 
     ExitWriter();
@@ -49,7 +51,12 @@ public:
 
     // --- configuration (messenger) ---
     void SetFile(const G4String& path) { fPath = path; fEnabled = !path.empty(); }
-    void SetVolume(const G4String& name) { fVolume = name; }
+    /// One volume, or a comma-separated list. Crossings of the FIRST are
+    /// written with HepMC status 1 (what /gun/hepmcFile replays); of the i-th
+    /// (i >= 1) with status 100 + i, so one run can both stage particles into
+    /// a region and score what leaks elsewhere.
+    void SetVolume(const G4String& name);
+    const std::vector<G4String>& Volumes() const { return fVolumes; }
     void SetMinKineticEnergy(double keMeV) { fMinKE = keMeV; }
     void SetKillAtBoundary(bool kill) { fKill = kill; }
     /// false (default): record tracks LEAVING the volume; true: record tracks
@@ -78,6 +85,7 @@ private:
     bool fEnabled = false;
     G4String fPath;
     G4String fVolume = "World";
+    std::vector<G4String> fVolumes{"World"};
     double fMinKE = 0.0;
     bool fKill = false;
     bool fEnter = false;

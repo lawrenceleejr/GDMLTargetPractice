@@ -13,6 +13,24 @@
 
 ExitWriter::ExitWriter() = default;
 
+void ExitWriter::SetVolume(const G4String& name)
+{
+    fVolume = name;
+    fVolumes.clear();
+    std::string item;
+    for (char ch : std::string(name) + ",") {
+        if (ch == ',') {
+            const auto a = item.find_first_not_of(" \t");
+            const auto b = item.find_last_not_of(" \t");
+            if (a != std::string::npos) fVolumes.emplace_back(item.substr(a, b - a + 1));
+            item.clear();
+        } else {
+            item += ch;
+        }
+    }
+    if (fVolumes.empty()) fVolumes.emplace_back("World");
+}
+
 ExitWriter::~ExitWriter() { EndRun(); }
 
 void ExitWriter::BeginRun()
@@ -76,7 +94,7 @@ void ExitWriter::EndEvent(int eventID, int primaryPDG, double primaryEnergy,
 
         auto p = std::make_shared<HepMC3::GenParticle>(
             HepMC3::FourVector(c.px / MeV, c.py / MeV, c.pz / MeV, c.energy / MeV),
-            c.pdg, 1);
+            c.pdg, c.status);
         p->set_generated_mass(c.mass / MeV);
         vtx->add_particle_out(p);
         evt.add_vertex(vtx);
