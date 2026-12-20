@@ -23,8 +23,12 @@ MAIA_v1), vendored in `k4geo/` with the commit in `k4geo/PROVENANCE`.
   simulations, a Gaussian-process surrogate with Bayesian optimisation)
   found a **different topology that the families did not contain**: a later
   tip with a wide funnel mouth, a 4.5–5.5 mm throat at 30–50 cm, and a pocket
-  behind it ending on the k4geo waist at 1 m. On **fresh decays with the full
-  simulation**, the robust optimum radiates FRESH_SUMMARY
+  behind it ending on the k4geo waist at 1 m. On **fresh decays with the full,
+  unstaged simulation**, the best shape found (e030, the 15 mm pocket) radiates
+  **0.55 ± 0.04 of k4geo's photons, 0.73 ± 0.05 of its
+  neutrons and 0.79 ± 0.05 of its energy** into the detector. The
+  more conservative robust optimum gives 0.66 ± 0.05,
+  0.76 ± 0.05 and 0.90 ± 0.05.
 
 The surrogate also shows *why*. The loss is a cliff in the throat radius:
 below about 4 mm the throat reaches into the hard core of flux and the
@@ -317,14 +321,55 @@ therefore re-tested on an **independent source** (stage 1 with another
 seed, 1700 triplet decays plus the bore decays) with the **full, unstaged**
 simulation, against k4geo on the same events:
 
-FRESH
+| fresh decays (1982 events, one seed), full simulation | photons | neutrons | energy | L |
+|---|---|---|---|---|
+| k4geo | 1 | 1 | 1 | 0 |
+| robust optimum | 0.66 ± 0.05 | 0.76 ± 0.05 | 0.90 ± 0.05 | -0.34 |
+| best evaluated (e030) | 0.55 ± 0.04 | 0.73 ± 0.05 | 0.79 ± 0.05 | -0.45 |
+
+* **e030 reproduces its staged numbers on independent decays** (staged:
+  photons 0.58, neutrons 0.72, energy 0.80). So neither selection bias nor
+  the staging approximation is hiding in the gain. The leaked energy, which
+  the loss never saw, drops by 21% as well.
+* **The robust optimum is good but weaker than the surrogate expected**
+  (L = -0.34 measured against about −0.44 predicted). That is the
+  usual optimism of a surrogate's own minimum. Under the same
+  ±0.5 mm / ±1 cm jitter the surrogate rates e030 as safe too: jittered mean
+  L ≈ −0.35, 90th percentile −0.25, never worse than k4geo. e030's throat
+  (5.6 mm at 50 cm) is wider than the robust optimum's, which puts it
+  further from the cliff.
+* **Where the gain comes from** (fresh decays, per decay;
+  `figures/fresh_leak_vs_z.pdf`):
+
+  | nozzle | enters the detector through | k4geo: MeV / photons / neutrons | e030: MeV / photons / neutrons |
+  |---|---|---|---|
+  | upstream | beam pipe, \|z\| < 14 cm | 6 / 2.8 / 0.0 | 2 / 0.4 / 0.0 |
+  | upstream | tip cone, 14 cm – 1 m | 10 / 3.7 / 2.3 | 9 / 1.7 / 3.0 |
+  | upstream | cladding, \|z\| > 1 m | 38 / 1.5 / 1.8 | 34 / 1.5 / 1.7 |
+  | downstream | beam pipe, \|z\| < 14 cm | 33 / 12.1 / 0.1 | 20 / 2.7 / 0.0 |
+  | downstream | tip cone, 14 cm – 1 m | 29 / 11.9 / 6.5 | 23 / 11.0 / 2.4 |
+  | downstream | cladding, \|z\| > 1 m | 3 / 0.2 / 0.5 | 6 / 0.4 / 1.1 |
+
+  The photons that reach the detector through the beam pipe at the IP fall
+  ×4.5 downstream and ×7 upstream. The knife-edge mouth and the cone that
+  faced the IP are gone, and the flux is stopped on the throat and the
+  pocket wall, far from the IP. Neutrons out of the downstream tip cone fall
+  ×2.7. The price is small: a few more neutrons out of the upstream tip cone
+  (+0.7) and out of the downstream cladding (+0.6), where the pocket wall at
+  1 m now stops part of the core.
 
 ### What this means for the nozzle
 
-1. **Reshape the tip; keep everything behind 1 m.** The robust optimum
-   (`results/nozzle_bo_robust.gdml`, figure `bo_profile.pdf`) differs from
-   k4geo only at |z| < 1 m. Same outer cone, same acceptance, same layered
-   W/BCH2/W section, same 3 mm waist at 1 m, now preceded by a step. FRESH_REC
+1. **Reshape the tip; keep everything behind 1 m.** Recommended: **e030**
+   (`results/nozzle_bo_best_e030.gdml`, blue in `figures/bo_profile.pdf`).
+   The tip starts at 11.5 cm; the bore is 19.6 mm at the mouth, 14.2 mm at
+   15 cm, 8.1 mm at 30 cm, a **5.6 mm throat at 50 cm**, then a **14–15 mm
+   pocket** at 75–100 cm, closed by the k4geo 3 mm waist at 1 m. On fresh
+   decays: photons 0.55 ± 0.04, neutrons 0.73 ± 0.05,
+   energy 0.79 ± 0.05. It differs from k4geo only at |z| < 1 m: same
+   outer cone and acceptance, same layered W/BCH2/W section, same waist.
+   The robust optimum (`results/nozzle_bo_robust.gdml`) is a 5 mm straight
+   pipe behind a 4.7 mm throat at 30 cm: a smaller but still large gain.
 2. **Respect the throat cliff.** A throat below about 4 mm at 30 cm puts the
    hard core onto the tip. Design with at least 1 mm of margin, and re-check
    it against the real final-focus optics: the core's size is set by the

@@ -62,7 +62,7 @@ def profile(nz_ref, nz_new, out, zmax=600.0, rmax=None, label_new="optimised"):
     plt.close(fig)
 
 
-def leak_vs_z(results, labels, n_decays, out, key="ke"):
+def leak_vs_z(results, labels, n_decays, out, key="ke", label_z=-3.0, label_dy=None):
     """Energy entering the detector per decay, per 10 cm of z."""
     edges = np.concatenate([-np.logspace(np.log10(600), 0.5, 22), [0],
                             np.logspace(0.5, np.log10(600), 22)]) * 10.0   # mm
@@ -75,8 +75,8 @@ def leak_vs_z(results, labels, n_decays, out, key="ke"):
         ax.step(edges[:-1] / 10.0, np.where(y > 0, y, np.nan), where="post", color=col, lw=1.0)
         # direct label over the upstream cladding, where the curves separate
         centres = 0.5 * (edges[:-1] + edges[1:]) / 10.0
-        i = int(np.argmin(np.abs(centres + 3.0)))
-        dy = 9 if col != GREY else -13
+        i = int(np.argmin(np.abs(centres - label_z)))
+        dy = (label_dy[len(ax.texts)] if label_dy else (9 if col != GREY else -13))
         ax.annotate(lab, (centres[i], y[i]), xytext=(0, dy), textcoords="offset points",
                     color=col, fontsize=8, ha="center")
     ax.set_ylim(bottom=1e-3)
