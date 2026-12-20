@@ -63,6 +63,9 @@ SCAN = {
 }
 
 STAGES = {"scan": SCAN}
+# Geant4 seed per variant (default 7); a different seed on the SAME geometry
+# and events measures the shower-only spread a paired ratio cannot cancel.
+SEEDS = {}
 
 
 def load_stage2_sets():
@@ -70,6 +73,7 @@ def load_stage2_sets():
     try:
         import rounds
         STAGES.update(rounds.STAGES)
+        SEEDS.update(getattr(rounds, "SEEDS", {}))
     except ImportError:
         pass
     allv = {}
@@ -98,7 +102,7 @@ def run(stage, n_events, work, jobs=4, first=0):
             continue
         t = time.time()
         print(f"[{stage}] {name}: {nz.label}", flush=True)
-        ev.evaluate(nz.validate(), chunks, d, jobs=jobs)
+        ev.evaluate(nz.validate(), chunks, d, jobs=jobs, seed=SEEDS.get(name, 7))
         print(f"   done in {time.time() - t:.0f} s", flush=True)
     return table(stage, n_events, work)
 

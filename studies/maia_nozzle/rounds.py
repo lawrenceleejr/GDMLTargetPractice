@@ -65,7 +65,18 @@ def tip_at(z_tip, **kw):
 
 ROUND4 = {
     "k4geo": Nozzle(),
+    "k4geo_seed2": Nozzle(label="k4geo, other Geant4 seed"),
     "tip_z13cm": tip_at(13.0),
 }
+SEEDS = {"k4geo_seed2": 1007}
 
-STAGES = {"round2": ROUND2, "round3": ROUND3, "round4": ROUND4}
+# Round 5 -- combine the two independent improvements: the tip starts later
+# (less tungsten knife edge for the IP-region flux to convert in) and a
+# thicker borated liner behind z = 1 m (neutrons).
+ROUND5 = {
+    "k4geo": Nozzle(),
+    "tip10_liner2": tip_at(10.0, liner_scale=2.0, label="tip at 10 cm + BCH2 liner x2"),
+    "tip13_liner2": tip_at(13.0, liner_scale=2.0, label="tip at 13 cm + BCH2 liner x2"),
+}
+
+STAGES = {"round2": ROUND2, "round3": ROUND3, "round4": ROUND4, "round5": ROUND5}
