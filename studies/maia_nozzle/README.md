@@ -94,7 +94,8 @@ The bore variants fail for exactly these reasons:
 
 The k4geo bore — a knife-edge mouth, 6 mm at 15 cm, the 3 mm waist at 1 m on
 the 5σ line, then the 5σ line out to 5.95 m — sits at the balance point of
-these effects.
+these effects *among these families*. The continuous search below finds a
+shape outside them that beats it: a throat further in, and a pocket.
 
 ### The scan
 
