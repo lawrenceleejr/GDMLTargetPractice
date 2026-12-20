@@ -171,7 +171,9 @@ def per_event(res, n_events, ke_min=0.0):
 def summary(res, n_events, n_decays, ke_min=0.0, n_boot=400, seed=1):
     """Means per DECAY (events with no particle reaching the nozzle count as
     zeros), with bootstrap standard errors."""
-    pe = per_event(res, n_events, ke_min)
+    runs = res if isinstance(res, (list, tuple)) else [res]
+    pes = [per_event(r, n_events, ke_min) for r in runs]
+    pe = {k: np.mean([p[k] for p in pes], axis=0) for k in pes[0]}
     rng = np.random.default_rng(seed)
     boot = rng.integers(0, n_events, size=(n_boot, n_events))
     out = {}
@@ -182,9 +184,15 @@ def summary(res, n_events, n_decays, ke_min=0.0, n_boot=400, seed=1):
 
 
 def paired_ratio(res_a, res_b, n_events, key="E", ke_min=0.0, n_boot=400, seed=2):
-    """sum(b)/sum(a) over the same events, with a paired bootstrap error."""
-    a = per_event(res_a, n_events, ke_min)[key]
-    b = per_event(res_b, n_events, ke_min)[key]
+    """sum(b)/sum(a) over the same events, with a paired bootstrap error.
+
+    res_a / res_b may each be a LIST of runs of one geometry (different
+    Geant4 seeds on the same events): their per-event values are averaged."""
+    def pe(r):
+        runs = r if isinstance(r, (list, tuple)) else [r]
+        return np.mean([per_event(x, n_events, ke_min)[key] for x in runs], axis=0)
+    a = pe(res_a)
+    b = pe(res_b)
     rng = np.random.default_rng(seed)
     boot = rng.integers(0, n_events, size=(n_boot, n_events))
     r = b.sum() / a.sum()

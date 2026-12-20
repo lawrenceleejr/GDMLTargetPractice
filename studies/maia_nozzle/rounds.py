@@ -79,4 +79,18 @@ ROUND5 = {
     "tip13_liner2": tip_at(13.0, liner_scale=2.0, label="tip at 13 cm + BCH2 liner x2"),
 }
 
-STAGES = {"round2": ROUND2, "round3": ROUND3, "round4": ROUND4, "round5": ROUND5}
+# Final -- held-out events (the 2293 the scan never saw), two Geant4 seeds per
+# geometry: k4geo against the sum of the three modest scan gains.
+CANDIDATE = tip_at(10.0, liner_scale=2.0, clad_t=8.0,
+                   label="optimised: tip at 10 cm, BCH2 liner x2, 8 cm W cladding")
+FINAL = {
+    "k4geo": Nozzle(),
+    "k4geo_seed2": Nozzle(label="k4geo, other Geant4 seed"),
+    "optimised": CANDIDATE,
+    "optimised_seed2": tip_at(10.0, liner_scale=2.0, clad_t=8.0,
+                              label="optimised, other Geant4 seed"),
+}
+SEEDS["optimised_seed2"] = 1007
+
+STAGES = {"round2": ROUND2, "round3": ROUND3, "round4": ROUND4, "round5": ROUND5,
+          "final": FINAL}

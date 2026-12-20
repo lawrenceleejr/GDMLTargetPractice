@@ -118,14 +118,21 @@ def table(stage, n_events, work, first=0):
     # decays represented by these events (FF decays that sent nothing to the
     # nozzle are not in the source, but are in the normalisation)
     n_decays = n * meta["n_decays"] / meta["n_events"]
-    base_dir = work / "runs" / tag / "k4geo"
-    base = dict(np.load(base_dir / "result.npz", allow_pickle=True))
+    # reference: every k4geo run on these events (different Geant4 seeds),
+    # averaged event by event
+    base = [dict(np.load(p / "result.npz", allow_pickle=True))
+            for p in sorted((work / "runs" / tag).glob("k4geo*")) if (p / "result.npz").exists()]
     rows = {}
     for name, nz in STAGES[stage].items():
         p = work / "runs" / tag / name / "result.npz"
         if not p.exists():
             continue
-        r = dict(np.load(p, allow_pickle=True))
+        if name.endswith("_seed2") and stage == "final":
+            continue
+        r = [dict(np.load(p, allow_pickle=True))]
+        p2 = work / "runs" / tag / (name + "_seed2") / "result.npz"
+        if stage == "final" and p2.exists():
+            r.append(dict(np.load(p2, allow_pickle=True)))   # seeds averaged
         s = ev.summary(r, n, n_decays)
         row = {"label": nz.label, "acceptance_deg": nz.acceptance_deg(),
                "W_litres": nz.tungsten_volume_l(), **s}
