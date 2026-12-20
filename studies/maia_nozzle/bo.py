@@ -8,9 +8,11 @@ Loss (smooth, positive-scale-free):
     L = log( (w_g N_gamma/N_gamma0 + w_n N_n/N_n0 + w_E E/E0) / (w_g + w_n + w_E) )
 
 with N, E the photons, neutrons and energy entering the detector per decay
-(stage A + B), normalised to the staged k4geo tip on the same events and
-seeds. L = 0 is k4geo; L = -0.1 is ~10 % less leak. Each evaluation's
-variance comes from an event bootstrap.
+(stage A + B), normalised to the staged k4geo tip on the same events.
+L = 0 is k4geo; L = -0.1 is ~10 % less leak. Default weights 1, 1, 0: the
+particle COUNTS reproduce to ~1-4 % between seeds, while the leaked energy
+is heavy-tailed (one escaping particle can be 10 % of a sample), so energy
+is reported and validated but not optimised on by default.
 
 Surrogate: a Gaussian process on the unit cube (Matern 5/2, one lengthscale
 per parameter, per-point noise = that evaluation's bootstrap variance).
@@ -132,6 +134,29 @@ def weights(a):
     return {"N_gamma": a.w_gamma, "N_neutron": a.w_neutron, "E": a.w_energy}
 
 
+def loss_of(e, w):
+    """Loss of a stored evaluation under weights w (from its stored ratios)."""
+    keys = ("N_gamma", "N_neutron", "E")
+    ws = np.array([w[k] for k in keys])
+    r = np.array([e["ratios"][k] for k in keys])
+    return float(np.log((ws * r).sum() / ws.sum()))
+
+
+def xy(evals, w, noise_sd):
+    """Design matrix, losses and GP noise variances under weights w.
+
+    noise_sd > 0: a fixed per-point noise -- the seed-to-seed reproducibility.
+    With common random numbers the event-sampling part of the bootstrap
+    variance is shared by all candidates, so it shifts the whole landscape
+    together and is not noise for the comparison. noise_sd = 0: use each
+    point's own bootstrap variance (stored, for the default weights)."""
+    X = np.array([e["u"] for e in evals])
+    y = np.array([loss_of(e, w) for e in evals])
+    s2 = (np.full(len(y), noise_sd ** 2) if noise_sd > 0
+          else np.array([e["var"] for e in evals]))
+    return X, y, s2
+
+
 def run(a):
     w = weights(a)
     n = a.events or None
@@ -161,11 +186,9 @@ def run(a):
                 evals += list(pool.map(lambda iu: do(iu[1], f"e{len(evals) + iu[0]:03d}"),
                                        enumerate(part)))
             _save(evals)
-            print(f"init {len(evals)}: best L = {min(e['loss'] for e in evals):+.3f}", flush=True)
+            print(f"init {len(evals)}: best L = {min(loss_of(e, w) for e in evals):+.3f}", flush=True)
     while len(evals) < a.budget:
-        X = np.array([e["u"] for e in evals])
-        y = np.array([e["loss"] for e in evals])
-        s2 = np.array([e["var"] for e in evals])
+        X, y, s2 = xy(evals, w, a.noise_sd)
         gp = fit_gp(X, y, s2)
         batch = propose(gp, X, y, a.q, rng)
         with ThreadPoolExecutor(a.q) as pool:
@@ -175,16 +198,14 @@ def run(a):
         _save(evals)
         mu = gp.predict(X)
         ib = int(np.argmin(mu))
-        print(f"{len(evals)} evals: batch L = {[round(e['loss'], 3) for e in new]}, "
+        print(f"{len(evals)} evals: batch L = {[round(loss_of(e, w), 3) for e in new]}, "
               f"surrogate best {evals[ib]['tag']} mu = {mu[ib]:+.3f}, "
               f"lengthscales {np.round(gp.kernel_.k2.length_scale, 2).tolist()}", flush=True)
 
 
 def report(a):
     evals = _load()
-    X = np.array([e["u"] for e in evals])
-    y = np.array([e["loss"] for e in evals])
-    s2 = np.array([e["var"] for e in evals])
+    X, y, s2 = xy(evals, weights(a), a.noise_sd)
     gp = fit_gp(X, y, s2)
     mu, sd = gp.predict(X, return_std=True)
     order = np.argsort(mu)
@@ -192,7 +213,7 @@ def report(a):
            "kernel": str(gp.kernel_),
            "lengthscales": dict(zip(shape.NAMES, map(float, gp.kernel_.k2.length_scale))),
            "best_by_surrogate": [{"tag": evals[i]["tag"], "mu": float(mu[i]), "sd": float(sd[i]),
-                                  "observed": evals[i]["loss"], "ratios": evals[i]["ratios"],
+                                  "observed": float(y[i]), "ratios": evals[i]["ratios"],
                                   "tip": evals[i]["tip"]} for i in order[:5]]}
     # the surrogate's own minimum over the feasible cube
     cand = qmc.Sobol(DIM, scramble=True, seed=1).random(8192)
@@ -217,6 +238,10 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--w-gamma", type=float, default=1.0)
     ap.add_argument("--w-neutron", type=float, default=1.0)
-    ap.add_argument("--w-energy", type=float, default=1.0)
+    ap.add_argument("--w-energy", type=float, default=0.0,
+                    help="energy is heavy-tailed (one escaping particle can carry 10 %% of a "
+                         "sample): off by default, reported and validated separately")
+    ap.add_argument("--noise-sd", type=float, default=0.03,
+                    help="GP noise sd in L (seed reproducibility); 0 = per-point bootstrap")
     a = ap.parse_args()
     run(a) if a.cmd == "run" else report(a)
