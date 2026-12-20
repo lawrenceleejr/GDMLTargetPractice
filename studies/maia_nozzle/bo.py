@@ -91,9 +91,22 @@ def loss(res, ref, n, w, n_boot=300, seed=5):
 
 
 # ---------------------------------------------------------------- GP
+SQUASH = 0.5
+
+
+def squash(y):
+    """Soft clip for the GP only: ~identity for |y| << SQUASH (the region the
+    optimum lives in), saturating for the cliff values (x2-x10 worse shapes)
+    so that a stationary kernel is not dragged around by them."""
+    return SQUASH * np.tanh(np.asarray(y) / SQUASH)
+
+
 def fit_gp(X, y, noise):
+    """GP on squashed losses (see squash); predictions are in squashed units,
+    identical to the loss near the optimum."""
     from sklearn.gaussian_process import GaussianProcessRegressor
     from sklearn.gaussian_process.kernels import ConstantKernel, Matern
+    y = squash(y)
     ys = y.std() or 1.0
     k = ConstantKernel(1.0, (1e-2, 1e2)) * Matern(length_scale=np.full(DIM, 0.3),
                                                   length_scale_bounds=(0.03, 20.0), nu=2.5)
