@@ -139,6 +139,7 @@ def run(a):
     n_ev = n or int(fixed["n_events"])
     ref_tip = shape.Tip()
     ref = staged.evaluate_tip(ref_tip, BO / "ref_k4geo", n, n_chunks=4, jobs=4)
+    staged.split_tipzone(1, n)          # the candidates' input, written once, before any thread
     evals = _load()
     rng = np.random.default_rng(a.seed + len(evals))
 

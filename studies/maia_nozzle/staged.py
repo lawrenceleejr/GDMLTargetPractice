@@ -130,8 +130,10 @@ def split_tipzone(n_chunks, n_events=None):
     chunks = []
     for k, ii in enumerate(parts):
         p = out / f"tip{k}.hepmc"
-        if not p.exists():
-            write_events(p, [events[i] for i in ii])
+        if not p.exists():   # atomic: parallel candidates must never see a partial file
+            tmp = p.with_suffix(f".tmp{os.getpid()}")
+            write_events(tmp, [events[i] for i in ii])
+            os.replace(tmp, p)
         chunks.append((p, idx[ii]))
     return chunks
 
