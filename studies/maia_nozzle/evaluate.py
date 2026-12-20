@@ -62,7 +62,7 @@ def split_source(source, n_chunks, out_dir, n_events=None, shuffle_seed=11):
     return chunks, e_in, origins
 
 
-def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, deep_kill=None):
+def stage2_config(gdml_name, chunk_name, n, seed, cuts=None):
     g4 = {
         "hepmc_input": chunk_name,
         "record_steps": False,
@@ -74,8 +74,6 @@ def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, deep_kill=None):
     }
     if cuts:
         g4["cuts"] = cuts
-    if deep_kill:
-        g4["deep_kill"] = deep_kill
     return {"generator": "geant4", "geometry": {"gdml": gdml_name},
             "beam": {"particle": "e-", "energy": "1 GeV"},
             "run": {"events": int(n), "output": "output.root", "seed": int(seed)},
@@ -102,8 +100,7 @@ def _edep(run_dir):
     raise FileNotFoundError(f"no output.root in {run_dir}")
 
 
-def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=False,
-             deep_kill=None):
+def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=False):
     """Run the variant on every chunk; return the per-event / per-crossing
     record (dict of numpy arrays) and save it as workdir/result.npz."""
     workdir = Path(workdir)
@@ -121,7 +118,7 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
         if not link.exists():
             os.link(chunk, link) if chunk.stat().st_dev == d.stat().st_dev else \
                 link.write_bytes(chunk.read_bytes())
-        cfg = stage2_config(gdml_name, chunk.name, n, seed + k, cuts, deep_kill)
+        cfg = stage2_config(gdml_name, chunk.name, n, seed + k, cuts)
         (d / "stage2.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
         tasks.append((d, first, n))
     with ThreadPoolExecutor(jobs) as pool:

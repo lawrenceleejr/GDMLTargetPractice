@@ -130,8 +130,6 @@ def _post_init_lines(cfg):
       record_steps: false   # drop step_* (a TeV shower is ~1e7 steps)
       record_tracks: false  # drop trk_*
       cuts: "0.7 mm"        # /run/setCut (production-threshold range)
-      deep_kill: {energy_mev: 5, safety_mm: 100, density: 10}
-                            # stop soft e+-/gamma deep inside dense absorbers
       volume_fields:        # magnet apertures: one field per logical volume
         - {volume: Q1vac, quad: 250}          # gradient, T/m
         - {volume: D1vac, dipole: "0 2 0"}    # tesla
@@ -145,11 +143,6 @@ def _post_init_lines(cfg):
         lines.append(f"/analysis/recordTracks {'true' if g['record_tracks'] else 'false'}")
     if g.get("cuts"):
         lines.append(f"/run/setCut {g['cuts']}")
-    dk = g.get("deep_kill")
-    if dk:
-        # {energy_mev: 5, safety_mm: 100, density: 10}
-        lines.append(f"/analysis/deepKill {float(dk['energy_mev'])} "
-                     f"{float(dk['safety_mm'])} {float(dk.get('density', 10.0))}")
     for f in g.get("volume_fields", []) or []:
         if "quad" in f:
             lines.append(f"/detector/volumeField {f['volume']} quad {float(f['quad'])}")

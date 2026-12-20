@@ -39,14 +39,6 @@ public:
     void SetRecordTracks(bool on) { fRecordTracks = on; }
     bool RecordSteps() const { return fRecordSteps; }
     bool RecordTracks() const { return fRecordTracks; }
-    /// Deep kill (CPU saver for thick absorbers): e+-/gamma below fDeepKillE
-    /// that are farther than fDeepKillSafety from every volume boundary, in a
-    /// material denser than fDeepKillDensity, deposit their energy on the spot.
-    void SetDeepKill(double e, double safety, double density)
-    { fDeepKillE = e; fDeepKillSafety = safety; fDeepKillDensity = density; }
-    double DeepKillE() const { return fDeepKillE; }
-    double DeepKillSafety() const { return fDeepKillSafety; }
-    double DeepKillDensity() const { return fDeepKillDensity; }
 
     // ============================================================
     // Branch variables (written by EventAction at end of event)
@@ -97,9 +89,6 @@ private:
     bool fNeutrinoBranches = false;   // resolved in BeginOfRunAction
     bool fRecordSteps = true;         // step_* vectors (/analysis/recordSteps)
     bool fRecordTracks = true;        // trk_* vectors  (/analysis/recordTracks)
-    double fDeepKillE = 0.0;          // /run/deepKill (0 = off)
-    double fDeepKillSafety = 0.0;
-    double fDeepKillDensity = 0.0;
     PrimaryGenerator* fGenerator = nullptr;
     RunActionMessenger* fMessenger = nullptr;
 };

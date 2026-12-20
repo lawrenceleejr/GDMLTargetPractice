@@ -25,9 +25,6 @@ sys.path.insert(0, str(HERE))
 import evaluate as ev  # noqa: E402
 from nozzle import Nozzle, stay_clear  # noqa: E402
 
-DEEP_KILL = {"energy_mev": 5.0, "safety_mm": 100.0, "density": 10.0}
-
-
 def bore(*pts):
     return [tuple(map(float, p)) for p in pts]
 
@@ -78,7 +75,7 @@ def load_stage2_sets():
         pass
 
 
-def run(stage, n_events, work, jobs=4, deep_kill=True):
+def run(stage, n_events, work, jobs=4):
     load_stage2_sets()
     work = Path(work)
     src = work / "source" / "source.hepmc"
@@ -91,8 +88,7 @@ def run(stage, n_events, work, jobs=4, deep_kill=True):
             continue
         t = time.time()
         print(f"[{stage}] {name}: {nz.label}", flush=True)
-        ev.evaluate(nz.validate(), chunks, d, jobs=jobs,
-                    deep_kill=DEEP_KILL if deep_kill else None)
+        ev.evaluate(nz.validate(), chunks, d, jobs=jobs)
         print(f"   done in {time.time() - t:.0f} s", flush=True)
     return table(stage, n_events, work)
 
@@ -146,9 +142,8 @@ if __name__ == "__main__":
     ap.add_argument("--events", type=int, default=1200)
     ap.add_argument("--work", default=str(HERE / "work"))
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--no-deep-kill", action="store_true")
     a = ap.parse_args()
     if a.cmd == "run":
-        run(a.stage, a.events, a.work, a.jobs, not a.no_deep_kill)
+        run(a.stage, a.events, a.work, a.jobs)
     else:
         table(a.stage, a.events, a.work)

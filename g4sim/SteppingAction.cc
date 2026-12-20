@@ -12,7 +12,6 @@
 #include "G4Ions.hh"
 #include "G4SystemOfUnits.hh"
 #include <cmath>
-#include "G4Material.hh"
 
 SteppingAction::SteppingAction(EventAction* eventAction, RunAction* runAction)
 : fEventAction(eventAction), fRunAction(runAction) {}
@@ -120,33 +119,6 @@ void SteppingAction::UserSteppingAction(const G4Step* step)
     // from.
     // -----------------------------
     RecordExitCrossing(step);
-
-    // -----------------------------
-    // Deep kill (off unless /analysis/deepKill): a soft e+-/gamma far inside a
-    // thick absorber cannot reach any surface, so stop it and deposit its
-    // energy here. The pre-step safety is the navigator's isotropic distance
-    // to the nearest boundary (a lower bound); subtracting the step length
-    // bounds the post-step point's distance from below as well.
-    // -----------------------------
-    if (fRunAction->DeepKillE() > 0.0 && track->GetTrackStatus() == fAlive) {
-        const int apdg = std::abs(particle->GetPDGEncoding());
-        if (apdg == 11 || apdg == 22) {
-            const auto* post = step->GetPostStepPoint();
-            const double ke = post->GetKineticEnergy();
-            if (ke < fRunAction->DeepKillE()
-                && post->GetStepStatus() != fGeomBoundary
-                && post->GetMaterial()
-                && post->GetMaterial()->GetDensity() > fRunAction->DeepKillDensity()
-                && step->GetPreStepPoint()->GetSafety() - step->GetStepLength()
-                       > fRunAction->DeepKillSafety()) {
-                double dep = ke;
-                if (particle->GetPDGEncoding() == -11)
-                    dep += 2.0 * particle->GetPDGMass();   // its annihilation
-                fEventAction->AddEdep(dep);
-                track->SetTrackStatus(fStopAndKill);
-            }
-        }
-    }
 
     // -----------------------------
     // Record this step (all tracks). The per-track table is built from these.

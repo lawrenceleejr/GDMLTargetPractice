@@ -28,7 +28,6 @@ private:
     // Per-step / per-track ntuple records (off for very large showers).
     G4UIcmdWithABool* fRecordStepsCmd;
     G4UIcmdWithABool* fRecordTracksCmd;
-    G4UIcommand* fDeepKillCmd;
 };
 
 #endif
