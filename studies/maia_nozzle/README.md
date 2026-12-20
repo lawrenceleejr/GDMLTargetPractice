@@ -13,22 +13,22 @@ MAIA_v1), vendored in `k4geo/` with the commit in `k4geo/PROVENANCE`.
 
 ## Results
 
-**In short.** For decay electrons and their synchrotron photons arriving
-from the final focus, the k4geo bore is a sharp optimum. All 10 bore
-alternatives tried (narrower or wider behind the tip, a lip at the mouth, the
-waist moved in or out) put more into the detector, by 1.4× to 13× in
-photons. The changes that keep the bore and
-acceptance (where the tip starts, liner and cladding thickness) each move the
-leak by 15% or less, which is inside the shower-to-shower noise at the scan's
-statistics. On the 2293 held-out events, the scan's combined candidate
-(tip at 10 cm, liner ×2, 8 cm cladding) is **worse**: energy 1.20 ± 0.05,
-neutrons 1.08 ± 0.03. Its doubled liner, grown inward, left only 1.5 cm of
-tungsten core around the bore at z = 2 m. **Starting the tip at z = 10 cm
-instead of 6 cm** is the one change that holds up. Over all 3493 events it
-gives energy 0.92 ± 0.04, photons 0.95 ± 0.03 and neutrons 0.96 ± 0.03,
-against a seed-to-seed spread of about 5%: a small gain of about 2σ.
-The one large lever left is the outer cone: 12° instead of 10° cuts photons
-by 20% and neutrons by a third, at the cost of 1.9° more hidden polar angle.
+**In short.** Two searches, at fixed acceptance (the k4geo 10° outer line):
+
+* **One knob at a time** (20 hand-made variants, full simulation): every
+  change to the k4geo bore made things worse, by ×1.4 to ×13 in photons, and
+  the only gain that survived a held-out test was starting the tip at 10 cm
+  (≈ −5% photons). Within those families k4geo is a sharp optimum.
+* **A continuous search** over the tip shape (7 parameters, 44 staged
+  simulations, a Gaussian-process surrogate with Bayesian optimisation)
+  found a **different topology that the families did not contain**: a later
+  tip with a wide funnel mouth, a 4.5–5.5 mm throat at 30–50 cm, and a pocket
+  behind it ending on the k4geo waist at 1 m. On **fresh decays with the full
+  simulation**, the robust optimum radiates FRESH_SUMMARY
+
+The surrogate also shows *why*. The loss is a cliff in the throat radius:
+below about 4 mm the throat reaches into the hard core of flux and the
+photons multiply. The robust optimum keeps about 1 mm of margin.
 
 ### What arrives at the nozzle
 
@@ -161,26 +161,6 @@ which agree to 1.06 ± 0.06 in energy, 1.05 ± 0.05 in photons and
 `figures/heldout_leak_vs_z.pdf` shows where the candidate's extra energy
 enters. `figures/profile_tip_z10.pdf` is the recommended tip against k4geo.
 
-
-### What this means for the nozzle
-
-1. **Keep the k4geo bore.** It is the part of the shape that matters most,
-   and it is already at the optimum for this source. The leak is set by the
-   hard core that passes the opposite waist and by the spray out of the
-   mouth, and every bore change tried trades one against the other for the
-   worse.
-2. **Keep the tungsten core and the liner as they are.** Without the BCH2
-   liner the neutron leak nearly doubles (×1.9 ± 0.2). Thickening the liner
-   *inward* costs core tungsten and raises the energy leak (×1.20 held out).
-   Thicker cladding brings nothing measurable.
-3. **Start the tip at z = 10 cm instead of 6 cm.** It is the one fixed-
-   acceptance change that survives the held-out test: about 5% fewer photons
-   and about 8% less energy into the detector, at about 2σ, with unchanged
-   acceptance and less material. A larger sample should confirm it before
-   anyone builds it.
-4. **The outer cone angle is the real knob**, and it is an acceptance
-   decision: 8° → 10° → 12° gives photons 1.33 → 1 → 0.80, energy
-   1.15 → 1 → 0.71 and neutrons 1.17 → 1 → 0.66.
 
 ## Smooth optimisation: a surrogate over the space of tip shapes
 
@@ -339,6 +319,21 @@ simulation, against k4geo on the same events:
 
 FRESH
 
+### What this means for the nozzle
+
+1. **Reshape the tip; keep everything behind 1 m.** The robust optimum
+   (`results/nozzle_bo_robust.gdml`, figure `bo_profile.pdf`) differs from
+   k4geo only at |z| < 1 m. Same outer cone, same acceptance, same layered
+   W/BCH2/W section, same 3 mm waist at 1 m, now preceded by a step. FRESH_REC
+2. **Respect the throat cliff.** A throat below about 4 mm at 30 cm puts the
+   hard core onto the tip. Design with at least 1 mm of margin, and re-check
+   it against the real final-focus optics: the core's size is set by the
+   lattice, and this source is a model.
+3. **Keep the BCH2 liner and the tungsten core** (no liner: neutrons ×1.9;
+   liner grown inward: energy ×1.2).
+4. **The outer cone angle remains the acceptance trade-off**: 8° → 10° → 12°
+   gives photons 1.33 → 1 → 0.80 and neutrons 1.17 → 1 → 0.66.
+
 ### Caveats
 
 * **The final focus is a model.** It is a matched triplet with the published
@@ -358,6 +353,17 @@ FRESH
 * **One beam simulated.** The μ⁺ beam mirrors it. Both nozzles are in the
   geometry, so the "downstream" leak of one beam is the "upstream" leak of
   the other.
+* **Staging.** Particles that would cross the |z| = 1 m cut more than once
+  are approximated: they are absorbed in stage A and re-launched in stage B.
+  Checked against full simulation for three shapes (above), and the optimum
+  itself is validated unstaged.
+* **The optimisation's loss is particle counts.** Energy is not in it and is
+  checked separately. A different detector priority (e.g. neutron fluence
+  for the inner tracker) is a change of weights: `bo.py --w-neutron 2`.
+* **The optimum is optimal for this source.** The throat position and radius
+  respond to the hard core that passes the opposite waist, and that core is
+  set by the lattice. Re-run the search with the real final-focus optics
+  before building.
 * **Statistics.** 2–3% of decays make half the leak. Effects of 10–15% in
   energy or neutrons need several thousand events per variant and several
   seeds to resolve.
@@ -375,6 +381,12 @@ python3 optimize.py run --stage final  --events 0 --first 1200
 python3 optimize.py table --stage all --events 1200
 python3 probe.py                                     # the IP-plane flux
 python3 plots.py --tag n1200 --stage all --out figures
+# the smooth optimisation
+python3 staged.py stageA                             # once, ~35 min
+python3 staged.py check                              # staged vs full
+python3 bo.py run --budget 44                        # ~15 min per batch of 4
+python3 bo.py report && python3 bo_plots.py
+python3 validate_bo.py source && python3 validate_bo.py run && python3 validate_bo.py table
 ```
 
 
@@ -398,6 +410,9 @@ Two GDMLTP stages, so that every nozzle variant is tested against the
 | `evaluate.py` | stage 2: one variant against the source, scoring and paired statistics |
 | `optimize.py` | the variant sets, the runs, the tables |
 | `plots.py` | the figures (one panel per PDF) |
+| `shape.py`, `staged.py` | the continuous tip space; staged (two-step) evaluation of a tip |
+| `bo.py`, `bo_plots.py` | Bayesian optimisation over the tip space, its surrogate and figures |
+| `validate_bo.py` | full-simulation check of the optimum on independent decays |
 | `probe.py` | diagnostic: the flux crossing the IP plane (a recording, non-stopping disk at z = 0) |
 | `overlay.Dockerfile` | rebuilds this checkout's g4sim on the published image |
 | `results/` | the scan and held-out tables (JSON), the source bookkeeping, and GDML for k4geo, the recommended tip-at-10 cm nozzle and the rejected candidate |
