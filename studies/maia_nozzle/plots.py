@@ -44,10 +44,13 @@ def profile(nz_ref, nz_new, out, zmax=600.0, rmax=None, label_new="optimised"):
             zl = z[z >= nz.z_kink]
             ax.plot(zl, [nz.liner_out(x) for x in zl], color=col, lw=0.5)
             ax.plot(zl, [nz.liner_out(x) - nz.liner_t(x) for x in zl], color=col, lw=0.5)
-        ax.text(z[-1] * 1.01, nz.r_out(z[-1]), lab, color=col, va="center", fontsize=8)
+        zl = 0.62 * z[-1]
+        ax.annotate(lab, (zl, nz.r_bore(zl)), xytext=(0, 6 if col == INK else -9),
+                    textcoords="offset points", color=col, fontsize=8, ha="center",
+                    annotation_clip=True)
     zs = np.linspace(15, zmax, 400)
     ax.plot(zs, [stay_clear(x) for x in zs], color=GREY, lw=0.6, ls=(0, (2, 2)))
-    ax.text(zs[len(zs) // 2], stay_clear(zs[len(zs) // 2]) * 0.55,
+    ax.text(zs[len(zs) // 5], stay_clear(zs[len(zs) // 5]) * 0.55,
             "beam stay-clear", color=GREY, fontsize=7, ha="center", va="top")
     ax.set_xlabel("distance from the IP, z [cm]")
     ax.set_ylabel("radius [cm]")
@@ -70,8 +73,9 @@ def leak_vs_z(results, labels, n_decays, out, key="ke"):
         width_cm = np.diff(edges) / 10.0
         y = h / n_decays / width_cm
         ax.step(edges[:-1] / 10.0, np.where(y > 0, y, np.nan), where="post", color=col, lw=1.0)
-        imax = np.nanargmax(np.where(y > 0, y, np.nan))
-        ax.text(edges[imax + 1] / 10.0 + 3, y[imax], lab, color=col, fontsize=8, va="center")
+        ok = np.where(y > 0)[0]
+        ax.annotate(lab, (edges[ok[-1] + 1] / 10.0, y[ok[-1]]), xytext=(3, 0),
+                    textcoords="offset points", color=col, fontsize=8, va="center")
     ax.set_xscale("symlog", linthresh=10)
     ax.set_yscale("log")
     ax.set_xlabel("z where the particle enters the detector [cm]  (beam from the left)")
@@ -135,7 +139,8 @@ def source_spectra(source, n_decays, out):
         y = h / n_decays / dl
         ax.step(bins[:-1], np.where(y > 0, y, np.nan), where="post", color=cols[a], lw=1.0)
         i = np.nanargmax(np.where(y > 0, y, np.nan))
-        ax.text(bins[i + 1] * 1.3, y[i], names[a], color=cols[a], fontsize=8, va="center")
+        ax.annotate(names[a], (bins[i], y[i]), xytext=(0, 5), textcoords="offset points",
+                    color=cols[a], fontsize=8, ha="center", va="bottom")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("kinetic energy at z = -6 m [MeV]")

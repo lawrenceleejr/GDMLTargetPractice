@@ -72,6 +72,11 @@ def load_stage2_sets():
         STAGES.update(rounds.STAGES)
     except ImportError:
         pass
+    allv = {}
+    for name, st in STAGES.items():
+        if name != "all":
+            allv.update(st)
+    STAGES["all"] = allv
 
 
 def run(stage, n_events, work, jobs=4):
