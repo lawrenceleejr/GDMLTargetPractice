@@ -105,6 +105,51 @@ def _exit_hepmc_lines(cfg):
         lines.append(f"/analysis/exitMinKE {min_ke}")
     if cfg.geant4.get("exit_kill"):
         lines.append("/analysis/exitKill true")
+    if cfg.geant4.get("exit_enter"):
+        lines.append("/analysis/exitEnter true")
+    return lines
+
+
+def _pre_init_lines(cfg):
+    """Commands that must precede /run/initialize (physics-list options).
+
+      synchrotron: true   # G4SynchrotronRadiation for e+- in magnetic fields
+      pre_init: [...]     # any other PreInit-state command, verbatim
+    """
+    g = cfg.geant4
+    lines = []
+    if g.get("synchrotron"):
+        lines.append("/physics_lists/em/SyncRadiation true")
+    lines += list(g.get("pre_init", []) or [])
+    return lines
+
+
+def _post_init_lines(cfg):
+    """Run-control knobs applied after /run/initialize, before /run/beamOn.
+
+      record_steps: false   # drop step_* (a TeV shower is ~1e7 steps)
+      record_tracks: false  # drop trk_*
+      cuts: "0.7 mm"        # /run/setCut (production-threshold range)
+      volume_fields:        # magnet apertures: one field per logical volume
+        - {volume: Q1vac, quad: 250}          # gradient, T/m
+        - {volume: D1vac, dipole: "0 2 0"}    # tesla
+      commands: [...]       # anything else, verbatim
+    """
+    g = cfg.geant4
+    lines = []
+    if "record_steps" in g:
+        lines.append(f"/analysis/recordSteps {'true' if g['record_steps'] else 'false'}")
+    if "record_tracks" in g:
+        lines.append(f"/analysis/recordTracks {'true' if g['record_tracks'] else 'false'}")
+    if g.get("cuts"):
+        lines.append(f"/run/setCut {g['cuts']}")
+    for f in g.get("volume_fields", []) or []:
+        if "quad" in f:
+            lines.append(f"/detector/volumeField {f['volume']} quad {float(f['quad'])}")
+        else:
+            b = str(f["dipole"]).replace(",", " ")
+            lines.append(f"/detector/volumeField {f['volume']} dipole {b}")
+    lines += list(g.get("commands", []) or [])
     return lines
 
 
@@ -126,17 +171,28 @@ def build_macro(cfg, beam_file=None) -> str:
     nmode = cfg.geant4.get("neutrino_mode", "auto")
 
     lines = [f"/detector/readGDML {gdml_name}"]
+    lines += _pre_init_lines(cfg)            # physics options: PreInit only
     lines += [
         "/run/initialize",
         f"/analysis/neutrinoMode {nmode}",
     ]
     lines += _neutrino_bias_lines(cfg)       # must follow /run/initialize
     lines += _exit_hepmc_lines(cfg)          # must precede /run/beamOn
+    lines += _post_init_lines(cfg)
     if cfg.run.seed is not None:
         lines.append(f"/random/setSeeds {int(cfg.run.seed)} {int(cfg.run.seed) + 1}")
     field = cfg.geant4.get("field")
     if field:
         lines.append(f"/detector/setGlobalField {field}")
+
+    hepmc_in = cfg.geant4.get("hepmc_input")
+    if hepmc_in:
+        # primaries from a HepMC3 file (e.g. the exit record of an earlier
+        # stage): one file event per Geant4 event, the beam block is unused
+        lines.append(f"/gun/hepmcFile {Path(hepmc_in).name}")
+        lines.append(f"/run/printProgress {_progress(cfg.run.events)}")
+        lines.append(f"/run/beamOn {int(cfg.run.events)}")
+        return "\n".join(lines) + "\n"
 
     if beam_file:
         lines.append(f"/gun/beamFile {beam_file}")
@@ -198,6 +254,15 @@ class Geant4Backend(Backend):
             src = Path(cfg.mac)
             if src.resolve().parent != outdir.resolve() and src.exists():
                 shutil.copy(src, outdir / macro_name)
+        elif cfg.geant4.get("hepmc_input"):
+            src = Path(cfg.geant4["hepmc_input"])
+            if not src.exists():
+                from ..config import ConfigError
+                raise ConfigError(f"geant4.hepmc_input: no such file {src}")
+            if src.resolve().parent != outdir.resolve():
+                shutil.copy(src, outdir / src.name)
+            macro_name = GENERATED_MACRO
+            (outdir / macro_name).write_text(build_macro(cfg))
         elif cfg.beam.needs_sampling():
             from .. import beam as beammod
             s = beammod.sample(cfg, int(cfg.run.events), seed=cfg.run.seed)

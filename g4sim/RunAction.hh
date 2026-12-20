@@ -35,6 +35,10 @@ public:
     /// Optional HepMC3 export of particles leaving a volume (see ExitWriter).
     ExitWriter* GetExitWriter() { return &fExitWriter; }
     bool NeutrinoBranchesEnabled() const { return fNeutrinoBranches; }
+    void SetRecordSteps(bool on) { fRecordSteps = on; }
+    void SetRecordTracks(bool on) { fRecordTracks = on; }
+    bool RecordSteps() const { return fRecordSteps; }
+    bool RecordTracks() const { return fRecordTracks; }
 
     // ============================================================
     // Branch variables (written by EventAction at end of event)
@@ -83,6 +87,8 @@ private:
 
     NuMode fNuMode = NuMode::kAuto;
     bool fNeutrinoBranches = false;   // resolved in BeginOfRunAction
+    bool fRecordSteps = true;         // step_* vectors (/analysis/recordSteps)
+    bool fRecordTracks = true;        // trk_* vectors  (/analysis/recordTracks)
     PrimaryGenerator* fGenerator = nullptr;
     RunActionMessenger* fMessenger = nullptr;
 };

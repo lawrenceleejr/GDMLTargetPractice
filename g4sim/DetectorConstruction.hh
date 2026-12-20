@@ -27,6 +27,11 @@ public:
     void ReadGDML(const G4String& filename);
     G4Region* GetTargetRegion() const { return fTargetRegion; }
     void SetGlobalField(const G4ThreeVector& fieldValue);
+    /// Attach a field to ONE logical volume (and its daughters): "quad" takes a
+    /// gradient [T/m] (G4QuadrupoleMagField, axis = global z), "dipole" a
+    /// uniform field Bx By Bz [T]. Used for e.g. final-focus magnet apertures.
+    void SetVolumeField(const G4String& volume, const G4String& kind,
+                        const std::vector<G4double>& values);
 
 private:
     G4GDMLParser       fParser;

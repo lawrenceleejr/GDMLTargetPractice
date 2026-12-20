@@ -10,6 +10,7 @@
 #include "G4UserLimits.hh"
 #include "G4NistManager.hh"
 #include "G4UniformMagField.hh"
+#include "G4QuadrupoleMagField.hh"
 #include "G4FieldManager.hh"
 #include "G4TransportationManager.hh"
 #include "G4Box.hh"
@@ -90,6 +91,35 @@ void DetectorConstruction::SetGlobalField(const G4ThreeVector& fieldValue)
         G4cout << "Global magnetic field disabled." << G4endl;
     }
     delete oldField;
+}
+
+void DetectorConstruction::SetVolumeField(const G4String& volume,
+                                          const G4String& kind,
+                                          const std::vector<G4double>& values)
+{
+    G4LogicalVolume* lv = G4LogicalVolumeStore::GetInstance()->GetVolume(volume, false);
+    if (!lv) {
+        G4Exception("DetectorConstruction::SetVolumeField", "NoVolume", FatalException,
+                    ("no logical volume named '" + volume + "' (load the GDML first)").c_str());
+        return;
+    }
+    G4MagneticField* field = nullptr;
+    if (kind == "quad" && values.size() == 1) {
+        field = new G4QuadrupoleMagField(values[0] * tesla / m);
+        G4cout << "Volume field: " << volume << " quadrupole, gradient "
+               << values[0] << " T/m" << G4endl;
+    } else if (kind == "dipole" && values.size() == 3) {
+        field = new G4UniformMagField(G4ThreeVector(values[0], values[1], values[2]) * tesla);
+        G4cout << "Volume field: " << volume << " dipole (" << values[0] << ", "
+               << values[1] << ", " << values[2] << ") T" << G4endl;
+    } else {
+        G4Exception("DetectorConstruction::SetVolumeField", "BadField", FatalException,
+                    "usage: <volume> quad <T/m>  |  <volume> dipole <Bx> <By> <Bz>");
+        return;
+    }
+    auto* fm = new G4FieldManager(field);
+    fm->CreateChordFinder(field);
+    lv->SetFieldManager(fm, true);
 }
 
 G4VPhysicalVolume* DetectorConstruction::Construct()

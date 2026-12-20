@@ -4,6 +4,7 @@
 #include "G4LogicalVolumeStore.hh"
 #include "G4VBiasingOperator.hh"
 #include "G4Material.hh"
+#include <sstream>
 
 DetectorMessenger::DetectorMessenger(DetectorConstruction* det)
 : fDetector(det)
@@ -22,12 +23,23 @@ DetectorMessenger::DetectorMessenger(DetectorConstruction* det)
     fGlobalFieldCmd->SetParameterName("Bx", "By", "Bz", false);
     fGlobalFieldCmd->SetUnitCategory("Magnetic flux density");
     fGlobalFieldCmd->SetDefaultUnit("tesla");
+
+    // Field on one logical volume (string parsed by SetVolumeField):
+    //   /detector/volumeField Q1 quad 250          -> 250 T/m quadrupole
+    //   /detector/volumeField D1 dipole 0 2 0      -> uniform (0,2,0) T
+    fVolumeFieldCmd = new G4UIcmdWithAString("/detector/volumeField", this);
+    fVolumeFieldCmd->SetGuidance("Attach a field to one logical volume (and its daughters).");
+    fVolumeFieldCmd->SetGuidance("  <volume> quad <gradient T/m>   (axis = global z, B=(G y, G x, 0))");
+    fVolumeFieldCmd->SetGuidance("  <volume> dipole <Bx> <By> <Bz> (tesla)");
+    fVolumeFieldCmd->SetParameterName("spec", false);
+    fVolumeFieldCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 }
 
 DetectorMessenger::~DetectorMessenger()
 {
     delete fReadGDMLCmd;
     delete fGlobalFieldCmd;
+    delete fVolumeFieldCmd;
 }
 
 void DetectorMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
@@ -36,6 +48,14 @@ void DetectorMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
         fDetector->ReadGDML(val);
     } else if (cmd == fGlobalFieldCmd) {
         fDetector->SetGlobalField(fGlobalFieldCmd->GetNew3VectorValue(val));
+    } else if (cmd == fVolumeFieldCmd) {
+        std::istringstream in(val);
+        G4String volume, kind;
+        in >> volume >> kind;
+        std::vector<G4double> values;
+        G4double v;
+        while (in >> v) values.push_back(v);
+        fDetector->SetVolumeField(volume, kind, values);
     }
 }
 

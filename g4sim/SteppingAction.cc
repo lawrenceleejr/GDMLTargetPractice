@@ -122,7 +122,11 @@ void SteppingAction::UserSteppingAction(const G4Step* step)
 
     // -----------------------------
     // Record this step (all tracks). The per-track table is built from these.
+    // Both records can be switched off (/analysis/recordSteps, recordTracks):
+    // a TeV shower in tungsten is ~1e7 steps, which would otherwise be held in
+    // memory and written for every event.
     // -----------------------------
+    if (!fRunAction->RecordSteps() && !fRunAction->RecordTracks()) return;
     fEventAction->AddStepInfo(
         track->GetTrackID(),
         track->GetParentID(),
@@ -179,7 +183,11 @@ void SteppingAction::RecordExitCrossing(const G4Step* step)
     const G4String& watched = writer->Volume();
 
     bool leaving = false;
-    if (watched.empty() || watched == "World") {
+    if (writer->RecordEntering()) {
+        // Entering a named volume (the world cannot be entered from outside).
+        if (!watched.empty() && watched != "World")
+            leaving = VolumeMatches(postVol, watched) && !VolumeMatches(preVol, watched);
+    } else if (watched.empty() || watched == "World") {
         leaving = (postVol == nullptr);
     } else if (VolumeMatches(preVol, watched)) {
         leaving = !VolumeMatches(postVol, watched);

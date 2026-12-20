@@ -229,6 +229,7 @@ class RunConfig:
                 f"geant4.neutrino_mode must be auto/on/off, got {nm!r}")
         self._validate_beam_distributions()
         self._validate_exit_hepmc()
+        self._validate_geant4_extras()
         self._validate_transport()
         if self.generator == "decay":
             self._validate_decay()
@@ -248,7 +249,7 @@ class RunConfig:
         g = self.geant4
         path = g.get("exit_hepmc")
         if path is None:
-            for key in ("exit_volume", "exit_min_ke", "exit_kill"):
+            for key in ("exit_volume", "exit_min_ke", "exit_kill", "exit_enter"):
                 if key in g:
                     raise ConfigError(
                         f"geant4.{key} only means something with "
@@ -256,9 +257,14 @@ class RunConfig:
             return
         if not isinstance(path, str) or not path.strip():
             raise ConfigError("geant4.exit_hepmc must be a file name, e.g. exit.hepmc")
-        if "exit_kill" in g and not isinstance(g["exit_kill"], bool):
+        for key in ("exit_kill", "exit_enter"):
+            if key in g and not isinstance(g[key], bool):
+                raise ConfigError(
+                    f"geant4.{key} must be true or false, got {g[key]!r}")
+        if g.get("exit_enter") and str(g.get("exit_volume", "World")) in ("", "World"):
             raise ConfigError(
-                f"geant4.exit_kill must be true or false, got {g['exit_kill']!r}")
+                "geant4.exit_enter records tracks ENTERING geant4.exit_volume; "
+                "name a volume (the world cannot be entered from outside)")
         ke = g.get("exit_min_ke")
         if ke is not None:
             # reuse the beam parser so the accepted spellings are identical to
@@ -270,6 +276,28 @@ class RunConfig:
                 raise ConfigError(
                     f"geant4.exit_min_ke must be an energy with a unit "
                     f'(e.g. "1 MeV"), got {ke!r}')
+
+    def _validate_geant4_extras(self):
+        """Engine knobs for large-shower / machine studies: step and track
+        records, synchrotron radiation, production cuts, per-volume magnet
+        fields, raw macro commands, and a HepMC3 file of primaries."""
+        g = self.geant4
+        for key in ("record_steps", "record_tracks", "synchrotron"):
+            if key in g and not isinstance(g[key], bool):
+                raise ConfigError(f"geant4.{key} must be true or false, got {g[key]!r}")
+        for key in ("pre_init", "commands"):
+            if key in g and not (isinstance(g[key], list)
+                                 and all(isinstance(c, str) for c in g[key])):
+                raise ConfigError(f"geant4.{key} must be a list of macro command strings")
+        for f in g.get("volume_fields", []) or []:
+            if not isinstance(f, dict) or "volume" not in f or (
+                    ("quad" in f) == ("dipole" in f)):
+                raise ConfigError(
+                    "geant4.volume_fields entries look like {volume: Q1, quad: 250} "
+                    "(gradient in T/m) or {volume: D1, dipole: \"0 2 0\"} (tesla)")
+        hep = g.get("hepmc_input")
+        if hep is not None and (not isinstance(hep, str) or not hep.strip()):
+            raise ConfigError("geant4.hepmc_input must be a HepMC3 ASCII file name")
 
     def _validate_transport(self):
         """Geant4 transport of a generator's final state is ON by default (the

@@ -52,11 +52,15 @@ public:
     void SetVolume(const G4String& name) { fVolume = name; }
     void SetMinKineticEnergy(double keMeV) { fMinKE = keMeV; }
     void SetKillAtBoundary(bool kill) { fKill = kill; }
+    /// false (default): record tracks LEAVING the volume; true: record tracks
+    /// ENTERING it -- e.g. the flux into a detector envelope from its shielding.
+    void SetRecordEntering(bool enter) { fEnter = enter; }
 
     bool Enabled() const { return fEnabled; }
     const G4String& Volume() const { return fVolume; }   ///< empty/"World" = the world boundary
     double MinKineticEnergy() const { return fMinKE; }
     bool KillAtBoundary() const { return fKill; }
+    bool RecordEntering() const { return fEnter; }
 
     // --- lifecycle ---
     void BeginRun();                     ///< open the file (no-op when disabled)
@@ -76,6 +80,7 @@ private:
     G4String fVolume = "World";
     double fMinKE = 0.0;
     bool fKill = false;
+    bool fEnter = false;
 
     std::unique_ptr<HepMC3::WriterAscii> fWriter;
     std::vector<Crossing> fCrossings;

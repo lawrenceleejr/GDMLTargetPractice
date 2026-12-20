@@ -52,6 +52,27 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fExitKillCmd->SetParameterName("kill", true);
     fExitKillCmd->SetDefaultValue(false);
     fExitKillCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+    fExitEnterCmd = new G4UIcmdWithABool("/analysis/exitEnter", this);
+    fExitEnterCmd->SetGuidance("Record tracks ENTERING the exit volume instead of leaving it.");
+    fExitEnterCmd->SetGuidance("  e.g. the flux from a shield into a detector envelope;");
+    fExitEnterCmd->SetGuidance("  with /analysis/exitKill each track is counted once.");
+    fExitEnterCmd->SetParameterName("enter", true);
+    fExitEnterCmd->SetDefaultValue(true);
+    fExitEnterCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+    fRecordStepsCmd = new G4UIcmdWithABool("/analysis/recordSteps", this);
+    fRecordStepsCmd->SetGuidance("Fill the per-step step_* vectors (default true).");
+    fRecordStepsCmd->SetGuidance("  Turn off for TeV showers: ~1e7 steps per event.");
+    fRecordStepsCmd->SetParameterName("on", true);
+    fRecordStepsCmd->SetDefaultValue(true);
+    fRecordStepsCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+    fRecordTracksCmd = new G4UIcmdWithABool("/analysis/recordTracks", this);
+    fRecordTracksCmd->SetGuidance("Fill the per-track trk_* vectors (default true).");
+    fRecordTracksCmd->SetParameterName("on", true);
+    fRecordTracksCmd->SetDefaultValue(true);
+    fRecordTracksCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 }
 
 RunActionMessenger::~RunActionMessenger()
@@ -61,6 +82,9 @@ RunActionMessenger::~RunActionMessenger()
     delete fExitVolumeCmd;
     delete fExitMinKECmd;
     delete fExitKillCmd;
+    delete fExitEnterCmd;
+    delete fRecordStepsCmd;
+    delete fRecordTracksCmd;
 }
 
 void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
@@ -79,5 +103,12 @@ void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
     } else if (cmd == fExitKillCmd) {
         fRunAction->GetExitWriter()->SetKillAtBoundary(
             fExitKillCmd->GetNewBoolValue(val));
+    } else if (cmd == fExitEnterCmd) {
+        fRunAction->GetExitWriter()->SetRecordEntering(
+            fExitEnterCmd->GetNewBoolValue(val));
+    } else if (cmd == fRecordStepsCmd) {
+        fRunAction->SetRecordSteps(fRecordStepsCmd->GetNewBoolValue(val));
+    } else if (cmd == fRecordTracksCmd) {
+        fRunAction->SetRecordTracks(fRecordTracksCmd->GetNewBoolValue(val));
     }
 }

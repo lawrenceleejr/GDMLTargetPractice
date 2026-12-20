@@ -59,6 +59,7 @@ void EventAction::AddStepInfo(int trackID, int parentID, int PDG,
                               const std::string& creatorProcess,
                               const G4ThreeVector& birthPos, double birthKE)
 {
+    if (fRunAction && fRunAction->RecordSteps()) {
     StepInfo s;
     s.trackID = trackID;
     s.parentID = parentID;
@@ -75,6 +76,8 @@ void EventAction::AddStepInfo(int trackID, int parentID, int PDG,
     s.birthPos = birthPos;
     s.birthKE = birthKE;
     steps.push_back(s);
+    }
+    if (fRunAction && !fRunAction->RecordTracks()) return;
 
     // Fold into the per-track summary (map iterates sorted by trackID).
     auto& t = trackTable[trackID];

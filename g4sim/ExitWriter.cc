@@ -26,7 +26,8 @@ void ExitWriter::BeginRun()
     }
     fWritten = 0;
     fEvents = 0;
-    G4cout << "Exit HepMC3: recording particles leaving "
+    G4cout << "Exit HepMC3: recording particles "
+           << (fEnter ? "entering " : "leaving ")
            << (fVolume.empty() ? G4String("the world") : fVolume)
            << " to " << fPath
            << " (min KE " << fMinKE / MeV << " MeV"
@@ -95,6 +96,9 @@ void ExitWriter::EndEvent(int eventID, int primaryPDG, double primaryEnergy,
                       std::make_shared<HepMC3::DoubleAttribute>(primaryMomentum.y() / MeV));
     evt.add_attribute("gdmltp_primary_pz",
                       std::make_shared<HepMC3::DoubleAttribute>(primaryMomentum.z() / MeV));
+    evt.add_attribute("gdmltp_exit_mode",
+                      std::make_shared<HepMC3::StringAttribute>(
+                          fEnter ? std::string("enter") : std::string("leave")));
     evt.add_attribute("gdmltp_exit_volume",
                       std::make_shared<HepMC3::StringAttribute>(
                           fVolume.empty() ? std::string("World") : std::string(fVolume)));
