@@ -83,11 +83,29 @@ numbers quoted here.
 
 ### Statistics
 
-Leakage is dominated by rare events: one decay out of 47 in the pilot
-produced a third of all crossings. Two things keep the comparison honest:
+Leakage is dominated by rare events. In the pilot, one decay out of 47
+produced a third of all crossings, and in the scan the top five events carry
+about 40% of the leak. Three things keep the comparison honest:
 
 * **Common random numbers.** Every variant replays the same events (a fixed
   shuffle of `source.hepmc`). Differences are quoted as paired ratios
   Σ variant / Σ k4geo over the same events, with bootstrap errors that
   resample events. The spread from *where* each TeV electron lands cancels
   in the ratio.
+* **A seed control.** k4geo was run twice on the same 1200 events with
+  different Geant4 seeds. The two runs differ by **20% in leaked energy and
+  17% in neutrons, but only 5% in photons**. That is about twice what the
+  event bootstrap claims for energy and neutrons, because a TeV shower's
+  leakage is itself heavy-tailed. The reference is therefore the per-event
+  average of both k4geo seeds, and the figures shade this seed-to-seed band.
+  At 1200 events the scan resolves photon changes of about 10% and up, and
+  energy or neutron changes of about 30% and up.
+* **Held-out confirmation.** The candidate chosen from the scan is re-run
+  against k4geo on the 2293 source events the scan never saw, with two seeds
+  per geometry. That avoids a winner's-curse bias from picking the best of
+  ~20 noisy variants.
+
+Throughput: ~0.8 s per decay on 4 cores. Geant4 FTFP_BERT, default
+0.7 mm production cut, the per-step and per-track ntuple records off
+(`/analysis/recordSteps false`; a 1 TeV shower in the alloy is ~3 × 10⁶
+steps).

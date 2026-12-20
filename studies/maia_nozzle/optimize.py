@@ -169,3 +169,14 @@ if __name__ == "__main__":
         run(a.stage, a.events, a.work, a.jobs, a.first)
     else:
         table(a.stage, a.events, a.work, a.first)
+
+
+def markdown(rows, ref_label="k4geo"):
+    """README table from table() rows: paired ratios to the k4geo reference."""
+    out = ["| variant | hidden angle [deg] | W per nozzle [l] | energy | photons | neutrons |",
+           "|---|---|---|---|---|---|"]
+    for k, r in rows.items():
+        f = lambda key: f"{r[f'ratio_{key}']:.2f} ± {r[f'ratio_{key}_err']:.2f}"
+        out.append(f"| {r['label']} | {r['acceptance_deg']:.1f} | {r['W_litres']:.0f} | "
+                   f"{f('E')} | {f('N_gamma')} | {f('N_neutron')} |")
+    return "\n".join(out)
