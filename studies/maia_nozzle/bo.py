@@ -203,6 +203,43 @@ def run(a):
               f"lengthscales {np.round(gp.kernel_.k2.length_scale, 2).tolist()}", flush=True)
 
 
+def _jitter_unit(u, n, rng, dz_cm=1.0, dr_cm=0.05):
+    """n perturbed copies of unit point u: tip start +- dz_cm, every radius
+    +- dr_cm (Gaussian sigma), mapped back into the cube."""
+    tip = to_tip(u)
+    out = []
+    for _ in range(n):
+        v = tip.vector() + rng.normal(0, [dz_cm] + [dr_cm] * (DIM - 1))
+        v[0] = np.clip(v[0], 4.0, 13.0)
+        v[1] = np.clip(v[1], shape.R_FLOOR, shape.r_out(v[0]))
+        for k, z in enumerate(shape.Z_CTRL):
+            v[2 + k] = np.clip(v[2 + k], shape.R_FLOOR, _hi(z))
+        out.append(to_unit(shape.Tip.from_vector(v)))
+    return np.array(out)
+
+
+def robust_minimum(gp, X, mu, n_cand=1500, n_jit=64, seed=3):
+    """argmin over candidates of E[mu] under +-0.5 mm / +-1 cm jitter + 1 sd
+    of the surrogate: a shape whose gain survives realistic tolerances."""
+    rng = np.random.default_rng(seed)
+    best = X[np.argsort(mu)[:6]]
+    cand = np.vstack([qmc.Sobol(DIM, scramble=True, seed=seed).random(1024),
+                      np.clip(best[rng.integers(0, len(best), n_cand)]
+                              + rng.normal(0, 0.05, (n_cand, DIM)), 0, 1)])
+    score = np.empty(len(cand))
+    for i, u in enumerate(cand):
+        J = _jitter_unit(u, n_jit, rng)
+        m, s = gp.predict(J, return_std=True)
+        score[i] = m.mean() + np.sqrt(m.var() + (s ** 2).mean())
+    i = int(np.argmin(score))
+    J = _jitter_unit(cand[i], 256, rng)
+    m = gp.predict(J)
+    return {"u": cand[i].tolist(), "score": float(score[i]),
+            "mu": float(gp.predict(cand[i][None])[0]),
+            "jittered_mean": float(m.mean()), "jittered_p90": float(np.quantile(m, 0.9)),
+            "tip": to_tip(cand[i]).to_dict()}
+
+
 def report(a):
     evals = _load()
     X, y, s2 = xy(evals, weights(a), a.noise_sd)
@@ -223,6 +260,7 @@ def report(a):
     i = int(np.argmin(mc))
     out["surrogate_minimum"] = {"u": cand[i].tolist(), "mu": float(mc[i]), "sd": float(sc[i]),
                                 "tip": to_tip(cand[i]).to_dict()}
+    out["robust_minimum"] = robust_minimum(gp, X, mu)
     (BO / "report.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
     return gp, out

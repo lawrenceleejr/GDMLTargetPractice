@@ -114,7 +114,10 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
     for k, (chunk, first, n) in enumerate(chunks):
         d = workdir / f"c{k}"
         d.mkdir(exist_ok=True)
-        nzm.write(nz, d / gdml_name)
+        if hasattr(nz, "write"):
+            nz.write(d / gdml_name)          # e.g. shape.TipNozzle
+        else:
+            nzm.write(nz, d / gdml_name)
         link = d / chunk.name
         if not link.exists():
             os.link(chunk, link) if chunk.stat().st_dev == d.stat().st_dev else \

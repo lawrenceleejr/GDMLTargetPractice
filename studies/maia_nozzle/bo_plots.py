@@ -27,11 +27,13 @@ PRETTY = {"z_tip": "tip start", "r_mouth": "mouth radius", "r15": "bore at 15 cm
           "r100": "bore at 100 cm"}
 
 
+W = {"N_gamma": 1.0, "N_neutron": 1.0, "E": 0.0}
+NOISE_SD = 0.03
+
+
 def _data():
     ev = bo._load()
-    X = np.array([e["u"] for e in ev])
-    y = np.array([e["loss"] for e in ev])
-    s2 = np.array([e["var"] for e in ev])
+    X, y, s2 = bo.xy(ev, W, NOISE_SD)
     return ev, X, y, s2
 
 
@@ -50,7 +52,7 @@ def convergence(ev, X, y, s2, gp):
                 color=GREY, fontsize=7, ha="right", va="bottom")
     ax.axvline(11.5, color=GREY, lw=0.4, ls=(0, (2, 2)))
     ax.set_xlabel("evaluation (first 12: k4geo + Sobol design)")
-    ax.set_ylabel("loss  log(leak / k4geo)")
+    ax.set_ylabel("loss  log(photons + neutrons, rel. k4geo)")
     spines_to_data_range(ax)
     save_pdf(fig, OUT / "bo_convergence")
     plt.close(fig)

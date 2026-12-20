@@ -161,6 +161,43 @@ def gdml(tip: Tip | None) -> str:
             "  </setup>\n</gdml>\n")
 
 
+class TipNozzle:
+    """A Tip as a complete nozzle for evaluate.evaluate (full, unstaged
+    simulation): the stage-B geometry with the tip, i.e. tip + k4geo blocks."""
+
+    def __init__(self, tip: Tip, label: str):
+        self.tip, self.label = tip, label
+
+    def validate(self):
+        bad = self.tip.violations()
+        if bad:
+            raise ValueError(f"{self.label}: {bad}")
+        return self
+
+    def write(self, path):
+        from pathlib import Path
+        Path(path).write_text(gdml(self.tip))
+        return path
+
+    def to_dict(self):
+        return {"tip": self.tip.to_dict(), "label": self.label}
+
+    def acceptance_deg(self):
+        return nzm.Nozzle().acceptance_deg()     # the outer line is k4geo's
+
+    def tungsten_volume_l(self):
+        ref = nzm.Nozzle()
+        full = ref.tungsten_volume_l()
+        def tipvol(planes):
+            v = 0.0
+            for (z0, a0, b0), (z1, a1, b1) in zip(planes, planes[1:]):
+                h = z1 - z0
+                cone = lambda r0, r1: math.pi * h / 3 * (r0 * r0 + r0 * r1 + r1 * r1)
+                v += cone(b0, b1) - cone(a0, a1)
+            return v / 1000.0
+        return full - tipvol(Tip().polycone()) + tipvol(self.tip.polycone())
+
+
 def check_k4geo():
     """The default Tip + fixed blocks are the k4geo nozzle, plane for plane."""
     t = Tip()
