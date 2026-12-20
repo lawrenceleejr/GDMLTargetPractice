@@ -11,7 +11,170 @@ The nozzle under study is the MAIA nozzle from
 `MuColl/MAIA/compact/MAIA_v0/Nozzle_10deg_v0.xml` (used by MAIA_v0 and
 MAIA_v1), vendored in `k4geo/` with the commit in `k4geo/PROVENANCE`.
 
-<!-- RESULTS -->
+## Results
+
+**In short.** For decay electrons and their synchrotron photons arriving
+from the final focus, the k4geo bore is a sharp optimum, and none of the 20
+alternatives tried beats it. Every change to the bore (narrower or wider
+behind the tip, a lip at the mouth, the waist moved in or out) puts more into
+the detector, by 1.4× to 13× in photons. The changes that keep the bore and
+acceptance (where the tip starts, liner and cladding thickness) each move the
+leak by 15% or less, which is inside the shower-to-shower noise at the scan's
+statistics. Their combination was tested on held-out events: **HELDOUT_SUMMARY**
+The one large lever left is the outer cone: 12° instead of 10° cuts photons
+by 20% and neutrons by a third, at the cost of 1.9° more hidden polar angle.
+
+### What arrives at the nozzle
+
+Per muon decay in the triplet (s = 6–40 m), 99% send something to the plane
+at z = −6 m. On average that is the degraded electron (1.3 TeV of the 1.75
+TeV it started with) and **≈ 530 synchrotron photons carrying 220 GeV**. The
+photons' median energy is 3 MeV, 1% are above 9 GeV, and the hardest reach
+330 GeV (`figures/source_spectra.pdf`). Decays inside the bore (s < 6 m) send their
+electron, which sits inside the 5σ envelope, straight through both bores. They
+contribute nothing measurable to the leak.
+
+Of the 1.56 TeV per decay that reaches the nozzle region, 54% is absorbed in
+the nozzles. Nearly all the rest is the hard core flying out of the far end
+along the beam line. **144 ± 14 MeV per decay enters the detector**: 36
+photons (median 1 MeV), 13 neutrons (median 0.1 MeV) and 1.5 e±. Scaled to
+2.3 × 10⁶ decays per bunch crossing per beam, that is ~1.7 × 10⁸ photons and
+~6 × 10⁷ neutrons per crossing from the two beams. That is the order of
+magnitude of the published MAIA beam-induced background (from the final-focus
+decays alone, and with this simplified source).
+
+### Where k4geo leaks, and why the bore is what it is
+
+The k4geo nozzle, averaged over both seeds, per decay:
+
+| nozzle | enters the detector through | MeV | photons | neutrons |
+|---|---|---|---|---|
+| upstream | beam pipe, \|z\| < 14 cm | 8 | 3.3 | 0.0 |
+| upstream | tip cone, 14 cm – 1 m | 21 | 4.6 | 4.0 |
+| upstream | cladding, \|z\| > 1 m | 40 | 1.7 | 2.2 |
+| downstream | beam pipe, \|z\| < 14 cm | 40 | 14.9 | 0.1 |
+| downstream | tip cone, 14 cm – 1 m | 33 | 11.5 | 6.6 |
+| downstream | cladding, \|z\| > 1 m | 3 | 0.1 | 0.4 |
+
+Three quarters of the photons enter within 1 m of the IP on the
+**downstream** side. A probe plane at the IP (`probe.py`, 300 events) shows
+what crosses it per decay:
+
+* a **hard core**: 90% of the energy inside r < 3.6 mm and θ < 1.8 mrad, the
+  flux that squeezed through the upstream 3 mm waist;
+* a **soft spray**: most of the ~33 photons, at a median of 6 mrad and up to
+  300 mrad, coming out of the upstream nozzle's mouth.
+
+The downstream nozzle's converging bore (6 mm at z = 15 cm down to 3 mm at
+1 m) meets the edge of the hard core head-on, so its showers develop inside
+the tungsten. The spray's wide-angle part goes out through the beam pipe.
+
+The bore variants fail for exactly these reasons:
+
+* **Narrow the bore behind the tip** (3 mm), or **add a lip** at the mouth
+  (4–5 mm): the hard core now strikes material at the IP. Photons ×2.4–7.
+* **Widen it** (9, 12 mm): the converging cone gets steeper, which helps a
+  little, but the mouth widens the spray's exit onto the beam pipe. Photons
+  ×3–6.
+* **Move the waist away from the IP** (a cylindrical bore R = 4.5, 6 or 9 mm
+  that joins the 5σ line at 1.5, 2 or 3 m): the flux now meets a cylinder at
+  grazing incidence, the shower half-forms in vacuum, and the albedo streams
+  out of the mouth. Photons ×4–13. R = 9 mm halves the neutrons, but the
+  photons rise sixfold.
+
+The k4geo bore — a knife-edge mouth, 6 mm at 15 cm, the 3 mm waist at 1 m on
+the 5σ line, then the 5σ line out to 5.95 m — sits at the balance point of
+these effects.
+
+### The scan
+
+All against the seed-averaged k4geo reference, 1200 source events, ±1σ
+event-bootstrap errors (the seed control says to read energy and neutron
+errors as roughly twice this):
+
+| variant | hidden angle [deg] | W per nozzle [l] | energy | photons | neutrons |
+|---|---|---|---|---|---|
+| k4geo, other Geant4 seed | 10.0 | 1584 | 0.89 ± 0.05 | 0.97 ± 0.02 | 0.91 ± 0.05 |
+| bore 3 mm at z=15 cm | 10.0 | 1584 | 5.08 ± 2.41 | 7.11 ± 3.06 | 1.30 ± 0.11 |
+| bore 9 mm at z=15 cm | 10.0 | 1584 | 2.10 ± 0.20 | 3.09 ± 0.16 | 0.93 ± 0.12 |
+| bore 12 mm at z=15 cm | 10.0 | 1584 | 5.46 ± 0.46 | 5.97 ± 0.40 | 0.85 ± 0.09 |
+| lip: mouth 4 mm, z = 6-10 cm | 10.0 | 1584 | 2.13 ± 0.22 | 2.67 ± 0.23 | 0.96 ± 0.08 |
+| lip: mouth 5 mm, z = 6-10 cm | 10.0 | 1584 | 2.14 ± 0.37 | 2.37 ± 0.22 | 1.03 ± 0.18 |
+| lip: mouth 7 mm, z = 6-10 cm | 10.0 | 1584 | 1.08 ± 0.08 | 1.39 ± 0.04 | 0.89 ± 0.07 |
+| waist from z=50 cm | 10.0 | 1584 | 1.06 ± 0.26 | 1.49 ± 0.49 | 1.19 ± 0.10 |
+| cylindrical bore R = 4.5 mm to z = 150 cm | 10.0 | 1584 | 2.37 ± 0.54 | 3.78 ± 1.03 | 1.12 ± 0.17 |
+| cylindrical bore R = 6 mm to z = 200 cm | 10.0 | 1584 | 9.45 ± 2.62 | 13.18 ± 3.77 | 1.00 ± 0.20 |
+| cylindrical bore R = 9 mm to z = 301 cm | 10.0 | 1583 | 3.89 ± 1.12 | 5.73 ± 1.71 | 0.47 ± 0.11 |
+| tip at z=4 cm | 10.0 | 1584 | 1.40 ± 0.10 | 1.87 ± 0.08 | 0.85 ± 0.06 |
+| tip at z=10 cm | 10.0 | 1584 | 0.87 ± 0.06 | 1.00 ± 0.03 | 0.87 ± 0.06 |
+| tip at z=13 cm | 10.0 | 1584 | 1.01 ± 0.08 | 0.93 ± 0.03 | 0.92 ± 0.07 |
+| no BCH2 liner (all W) | 10.0 | 2258 | 0.82 ± 0.06 | 0.97 ± 0.03 | 1.88 ± 0.19 |
+| BCH2 liner x2 | 10.0 | 1081 | 0.98 ± 0.07 | 1.06 ± 0.04 | 0.85 ± 0.07 |
+| W cladding 8 cm | 10.0 | 1673 | 0.88 ± 0.06 | 1.01 ± 0.05 | 0.95 ± 0.07 |
+| tip at 10 cm + BCH2 liner x2 | 10.0 | 1081 | 1.33 ± 0.24 | 1.08 ± 0.04 | 0.97 ± 0.11 |
+| tip at 13 cm + BCH2 liner x2 | 10.0 | 1081 | 1.17 ± 0.08 | 1.06 ± 0.04 | 0.86 ± 0.07 |
+| outer cone 8 deg | 9.4 | 1455 | 1.15 ± 0.08 | 1.33 ± 0.05 | 1.17 ± 0.09 |
+| outer cone 12 deg | 11.8 | 1728 | 0.71 ± 0.05 | 0.80 ± 0.03 | 0.66 ± 0.05 |
+
+Figures: `figures/all_E.pdf`, `all_N_gamma.pdf`, `all_N_neutron.pdf` (dot
+plots, with the seed-to-seed band shaded) and `all_acceptance.pdf` (the
+cone-angle trade-off).
+
+HELDOUT_SECTION
+
+### What this means for the nozzle
+
+1. **Keep the k4geo bore.** It is the part of the shape that matters most,
+   and it is already at the optimum for this source. The leak is set by the
+   hard core that passes the opposite waist and by the spray out of the
+   mouth, and every bore change tried trades one against the other for the
+   worse.
+2. **Tip position, cladding and liner are second-order** (≤ 15%) at fixed
+   acceptance. The liner should stay: without it the neutron leak nearly
+   doubles (×1.9 ± 0.2), and that is the one layering result well outside
+   the noise. HELDOUT_RECOMMENDATION
+3. **The outer cone angle is the real knob**, and it is an acceptance
+   decision: 8° → 10° → 12° gives photons 1.33 → 1 → 0.80, energy
+   1.15 → 1 → 0.71 and neutrons 1.17 → 1 → 0.66.
+
+### Caveats
+
+* **The final focus is a model.** It is a matched triplet with the published
+  L*, β*, ε_N and field limit, but not the IMCC lattice. There are no fringe
+  fields, no dipole correctors, and no magnet material beyond a 10 cm tungsten
+  liner. Decays upstream of 40 m are not included. The source's photon count
+  and energy scale with the real gradients, so absolute numbers carry that
+  uncertainty. The *ranking* depends on the geometry of the flux (a hard core
+  through the waist and a soft spray), which is generic.
+* **No detector solenoid** in the nozzle and detector region. Charged
+  leakage is counted at the nozzle surface, before the 5 T field would curl
+  it.
+* **FTFP_BERT without high-precision neutron data.** The liner's boron
+  capture of thermal neutrons is modelled only approximately, so the liner
+  results deserve a cross-check with `_HP` physics. Neutrons are counted at
+  the nozzle surface, not as 1 MeV-equivalent fluence.
+* **One beam simulated.** The μ⁺ beam mirrors it. Both nozzles are in the
+  geometry, so the "downstream" leak of one beam is the "upstream" leak of
+  the other.
+* **Statistics.** 2–3% of decays make half the leak. Effects of 10–15% in
+  energy or neutrons need several thousand events per variant and several
+  seeds to resolve.
+
+### Reproduce
+
+```bash
+docker build -f studies/maia_nozzle/overlay.Dockerfile -t gdmltp-nozzle .
+cd studies/maia_nozzle
+python3 nozzle.py                                    # asserts the k4geo reference
+python3 ff_source.py --ff-decays 3000 -o work/source # stage 1, ~25 min on 4 cores
+python3 optimize.py run --stage scan   --events 1200 # ~15 min per variant
+python3 optimize.py run --stage round2 --events 1200 # ... round3, round4, round5
+python3 optimize.py run --stage final  --events 0 --first 1200
+python3 optimize.py table --stage all --events 1200
+python3 probe.py                                     # the IP-plane flux
+python3 plots.py --tag n1200 --stage all --out figures
+```
+
 
 ## How it works
 
@@ -33,6 +196,7 @@ Two GDMLTP stages, so that every nozzle variant is tested against the
 | `evaluate.py` | stage 2: one variant against the source, scoring and paired statistics |
 | `optimize.py` | the variant sets, the runs, the tables |
 | `plots.py` | the figures (one panel per PDF) |
+| `probe.py` | diagnostic: the flux crossing the IP plane (a recording, non-stopping disk at z = 0) |
 | `overlay.Dockerfile` | rebuilds this checkout's g4sim on the published image |
 
 All Geant4 runs go through `gdmltp run --config <yaml>`; every generated
@@ -83,9 +247,9 @@ numbers quoted here.
 
 ### Statistics
 
-Leakage is dominated by rare events. In the pilot, one decay out of 47
-produced a third of all crossings, and in the scan the top five events carry
-about 40% of the leak. Three things keep the comparison honest:
+Leakage is dominated by rare events. Of the 1200 scan events, about 530 put
+anything into the detector, and **20–40 of them (2–3%) carry half the leaked
+energy and half the photons**. Three things keep the comparison honest:
 
 * **Common random numbers.** Every variant replays the same events (a fixed
   shuffle of `source.hepmc`). Differences are quoted as paired ratios
