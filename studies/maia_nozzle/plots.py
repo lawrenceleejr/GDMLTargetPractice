@@ -96,19 +96,23 @@ def ratio_dots(table, key, out, order=None, xlabel=None):
     acc = np.array([abs(table[k]["acceptance_deg"] - table["k4geo"]["acceptance_deg"]) > 0.05
                     for k in names])
     ax.axvline(1.0, color=GREY, lw=0.5)
+    if "k4geo_seed2" in table:
+        # shower-to-shower reproducibility: k4geo vs k4geo with another seed
+        d = abs(table["k4geo_seed2"][f"ratio_{key}"] - 1.0)
+        ax.axvspan(1.0 - d, 1.0 + d, color="0.92", lw=0, zorder=0)
     for yi, ri, ei, a in zip(y, r, e, acc):
         col = GREY if a else INK
         ax.plot([ri - ei, ri + ei], [yi, yi], color=col, lw=0.8)
         ax.plot(ri, yi, "o", color=col, ms=3.5, mfc=col if not a else "white")
     ax.set_yticks(y)
-    ax.set_yticklabels([table[k]["label"] for k in names], fontsize=8)
+    ax.set_yticklabels([_lab(table[k]["label"]) for k in names], fontsize=8)
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
     ax.set_xlabel(xlabel or f"{key} relative to k4geo")
     ax.set_xscale("log")
     lo, hi = min((r - e).min(), 1.0), max((r + e).max(), 1.0)
     ax.set_xlim(lo / 1.1, hi * 1.1)
-    ticks = [t for t in (0.1, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5) if lo / 1.1 <= t <= hi * 1.1]
+    ticks = [t for t in (0.1, 0.2, 0.3, 0.5, 0.8, 1, 1.5, 2, 3, 5, 10) if lo / 1.1 <= t <= hi * 1.1]
     ax.set_xticks(ticks)
     ax.set_xticklabels([f"{t:g}" for t in ticks])
     ax.minorticks_off()
@@ -150,23 +154,32 @@ def source_spectra(source, n_decays, out):
     plt.close(fig)
 
 
-def tradeoff(table, names, out, key="E"):
-    """Leak (paired ratio) against the polar angle the nozzle shadows."""
+def _lab(text):
+    return text.replace("_", " ")
+
+
+def tradeoff(table, names, out):
+    """Leak (paired ratio to k4geo) against the polar angle the nozzle hides,
+    for energy, photons and neutrons."""
     fig, ax = plt.subplots(figsize=(3.8, 2.8))
-    xs, ys = [], []
-    for k in names:
-        if k not in table:
-            continue
-        x = table[k]["acceptance_deg"]
-        y = table[k][f"ratio_{key}"] if k != "k4geo" else 1.0
-        e = table[k][f"ratio_{key}_err"] if k != "k4geo" else 0.0
-        ax.plot([x, x], [y - e, y + e], color=GREY, lw=0.8)
-        ax.plot(x, y, "o", color=INK, ms=3.5)
-        ax.text(x + 0.06, y, table[k]["label"], fontsize=7, va="center", color=INK)
-        xs.append(x); ys.append(y)
-    ax.set_yscale("log")
+    names = [k for k in names if k in table]
+    xs = [table[k]["acceptance_deg"] for k in names]
+    for key, lab, col in (("N_gamma", "photons", INK), ("E", "energy", ACCENT),
+                          ("N_neutron", "neutrons", GREY)):
+        # k4geo is the reference (=1); its bar is the seed-to-seed spread
+        ys = [1.0 if k == "k4geo" else table[k][f"ratio_{key}"] for k in names]
+        es = [abs(table[k][f"ratio_{key}"] - 1.0) if k == "k4geo" else
+              table[k][f"ratio_{key}_err"] for k in names]
+        ax.plot(xs, ys, color=col, lw=0.8)
+        for x, y, e in zip(xs, ys, es):
+            ax.plot([x, x], [y - e, y + e], color=col, lw=0.6)
+            ax.plot(x, y, "o", color=col, ms=3)
+        ax.annotate(lab, (xs[-1], ys[-1]), xytext=(5, 0), textcoords="offset points",
+                    color=col, fontsize=8, va="center")
+    ax.set_xticks(xs)
+    ax.set_xticklabels([f"{x:.1f}" for x in xs])
     ax.set_xlabel("polar angle hidden by the nozzle [deg]")
-    ax.set_ylabel("energy leaked, relative to k4geo")
+    ax.set_ylabel("leak into the detector / k4geo")
     spines_to_data_range(ax)
     save_pdf(fig, out)
     plt.close(fig)
