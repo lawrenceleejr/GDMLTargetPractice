@@ -30,7 +30,25 @@ ROUND2 = {
     "shadow_R4p5": shadowed(0.45),
     "shadow_R6": shadowed(0.60),       # ~ the scan's waist_200cm
     "shadow_R9": shadowed(0.90),
-    "shadow_R12": shadowed(1.20),
+    # R = 12 mm dropped: its 12 mm mouth is the scan's tipbore_12mm case (x5)
 }
 
-STAGES = {"round2": ROUND2}
+# Round 3 -- "lip": the IP-plane probe (README) shows the hard flux inside
+# r < 3.6 mm, theta < 2 mrad (90 % of energy) and a soft spray of photons out
+# of the upstream bore mouth at 5-300 mrad. k4geo's tip is a knife edge whose
+# bore opens to 10 mm at z = 6 cm; a short lip narrows the mouth (cutting the
+# spray's solid angle onto the beam pipe) while staying clear of the hard core.
+def lip(r_mouth_cm, z_lip=10.0, **kw):
+    pts = [(6.0, r_mouth_cm), (z_lip, r_mouth_cm), (15.0, 0.6), (100.0, 0.3), (595.0, 1.78)]
+    return Nozzle(bore=pts, label=kw.pop("label", f"lip: mouth {10 * r_mouth_cm:g} mm, z = 6-{z_lip:g} cm"),
+                  **kw)
+
+
+ROUND3 = {
+    "k4geo": Nozzle(),
+    "lip_4mm": lip(0.40),
+    "lip_5mm": lip(0.50),
+    "lip_7mm": lip(0.70),
+}
+
+STAGES = {"round2": ROUND2, "round3": ROUND3}
