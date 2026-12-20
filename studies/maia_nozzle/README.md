@@ -243,6 +243,8 @@ Two GDMLTP stages, so that every nozzle variant is tested against the
 | `plots.py` | the figures (one panel per PDF) |
 | `probe.py` | diagnostic: the flux crossing the IP plane (a recording, non-stopping disk at z = 0) |
 | `overlay.Dockerfile` | rebuilds this checkout's g4sim on the published image |
+| `results/` | the scan and held-out tables (JSON), the source bookkeeping, and GDML for k4geo, the recommended tip-at-10 cm nozzle and the rejected candidate |
+| `figures/` | the PDFs referenced below |
 
 All Geant4 runs go through `gdmltp run --config <yaml>`; every generated
 config, macro and GDML is kept in the run directories.
