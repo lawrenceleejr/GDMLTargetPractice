@@ -295,6 +295,11 @@ class RunConfig:
                 raise ConfigError(
                     "geant4.volume_fields entries look like {volume: Q1, quad: 250} "
                     "(gradient in T/m) or {volume: D1, dipole: \"0 2 0\"} (tesla)")
+        dk = g.get("deep_kill")
+        if dk is not None and not (isinstance(dk, dict) and "energy_mev" in dk
+                                   and "safety_mm" in dk):
+            raise ConfigError("geant4.deep_kill looks like "
+                              "{energy_mev: 5, safety_mm: 100, density: 10}")
         hep = g.get("hepmc_input")
         if hep is not None and (not isinstance(hep, str) or not hep.strip()):
             raise ConfigError("geant4.hepmc_input must be a HepMC3 ASCII file name")

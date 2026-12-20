@@ -35,12 +35,17 @@ CLASSES = {"gamma": (22,), "neutron": (2112,), "e": (11,), "mu": (13,)}
 M_BY_PDG = {}
 
 
-def split_source(source, n_chunks, out_dir, n_events=None):
-    """Split source.hepmc into n_chunks files (event order kept). Returns
-    [(path, first_index, n)]."""
+def split_source(source, n_chunks, out_dir, n_events=None, shuffle_seed=11):
+    """Shuffle source.hepmc (fixed seed: the same order for every variant),
+    keep the first n_events, and split into n_chunks files.
+
+    Returns (chunks [(path, first_index, n)], kinetic energy in per event,
+    origin per event: 1 = triplet decay, 0 = decay inside the nozzle bore)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     events = list(read_events(source))
+    order = np.random.default_rng(shuffle_seed).permutation(len(events))
+    events = [events[i] for i in order]
     if n_events:
         events = events[:n_events]
     idx = np.array_split(np.arange(len(events)), n_chunks)
@@ -49,14 +54,15 @@ def split_source(source, n_chunks, out_dir, n_events=None):
         if len(ii) == 0:
             continue
         p = out_dir / f"chunk{k}.hepmc"
-        write_events(p, [events[i] for i in ii])
+        if not p.exists():
+            write_events(p, [events[i] for i in ii])
         chunks.append((p, int(ii[0]), len(ii)))
     origins = np.array([0 if ev["attrs"].get("origin") == "drift" else 1 for ev in events])
     e_in = np.array([sum(p["e"] - p["m"] for p in ev["particles"]) for ev in events])
     return chunks, e_in, origins
 
 
-def stage2_config(gdml_name, chunk_name, n, seed, cuts=None):
+def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, deep_kill=None):
     g4 = {
         "hepmc_input": chunk_name,
         "record_steps": False,
@@ -68,6 +74,8 @@ def stage2_config(gdml_name, chunk_name, n, seed, cuts=None):
     }
     if cuts:
         g4["cuts"] = cuts
+    if deep_kill:
+        g4["deep_kill"] = deep_kill
     return {"generator": "geant4", "geometry": {"gdml": gdml_name},
             "beam": {"particle": "e-", "energy": "1 GeV"},
             "run": {"events": int(n), "output": "output.root", "seed": int(seed)},
@@ -94,7 +102,8 @@ def _edep(run_dir):
     raise FileNotFoundError(f"no output.root in {run_dir}")
 
 
-def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=False):
+def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=False,
+             deep_kill=None):
     """Run the variant on every chunk; return the per-event / per-crossing
     record (dict of numpy arrays) and save it as workdir/result.npz."""
     workdir = Path(workdir)
@@ -112,7 +121,7 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
         if not link.exists():
             os.link(chunk, link) if chunk.stat().st_dev == d.stat().st_dev else \
                 link.write_bytes(chunk.read_bytes())
-        cfg = stage2_config(gdml_name, chunk.name, n, seed + k, cuts)
+        cfg = stage2_config(gdml_name, chunk.name, n, seed + k, cuts, deep_kill)
         (d / "stage2.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
         tasks.append((d, first, n))
     with ThreadPoolExecutor(jobs) as pool:

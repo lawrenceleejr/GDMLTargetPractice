@@ -1,6 +1,9 @@
 #include "RunActionMessenger.hh"
 #include "RunAction.hh"
 #include "G4UIcommand.hh"
+#include "G4UIparameter.hh"
+#include "G4SystemOfUnits.hh"
+#include <sstream>
 
 RunActionMessenger::RunActionMessenger(RunAction* runAction)
 : fRunAction(runAction)
@@ -73,6 +76,22 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fRecordTracksCmd->SetParameterName("on", true);
     fRecordTracksCmd->SetDefaultValue(true);
     fRecordTracksCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+    // /run/deepKill <E> <safety> <density>: e+-/gamma with kinetic energy
+    // below E, at least `safety` from every boundary (navigator safety, a lower
+    // bound), in material denser than `density`, stop and deposit locally.
+    fDeepKillCmd = new G4UIcommand("/analysis/deepKill", this);
+    fDeepKillCmd->SetGuidance("Stop low-energy e+-/gamma deep inside dense absorbers.");
+    fDeepKillCmd->SetGuidance("  <E MeV> <safety mm> <min density g/cm3>; E = 0 disables.");
+    fDeepKillCmd->SetGuidance("  Energy is deposited locally (counted in totalEdep).");
+    auto* pE = new G4UIparameter("E", 'd', false);
+    auto* pS = new G4UIparameter("safety", 'd', false);
+    auto* pD = new G4UIparameter("density", 'd', true);
+    pD->SetDefaultValue(10.0);
+    fDeepKillCmd->SetParameter(pE);
+    fDeepKillCmd->SetParameter(pS);
+    fDeepKillCmd->SetParameter(pD);
+    fDeepKillCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 }
 
 RunActionMessenger::~RunActionMessenger()
@@ -85,6 +104,7 @@ RunActionMessenger::~RunActionMessenger()
     delete fExitEnterCmd;
     delete fRecordStepsCmd;
     delete fRecordTracksCmd;
+    delete fDeepKillCmd;
 }
 
 void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
@@ -110,5 +130,12 @@ void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
         fRunAction->SetRecordSteps(fRecordStepsCmd->GetNewBoolValue(val));
     } else if (cmd == fRecordTracksCmd) {
         fRunAction->SetRecordTracks(fRecordTracksCmd->GetNewBoolValue(val));
+    } else if (cmd == fDeepKillCmd) {
+        std::istringstream in(val);
+        double e = 0, s = 0, d = 10.0;
+        in >> e >> s >> d;
+        fRunAction->SetDeepKill(e * CLHEP::MeV, s * CLHEP::mm, d * CLHEP::g / CLHEP::cm3);
+        G4cout << "Deep kill: e+-/gamma below " << e << " MeV, >" << s
+               << " mm from any boundary, density >" << d << " g/cm3" << G4endl;
     }
 }
