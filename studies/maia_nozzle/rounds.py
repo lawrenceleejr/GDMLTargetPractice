@@ -91,6 +91,13 @@ FINAL = {
                               label="optimised, other Geant4 seed"),
 }
 SEEDS["optimised_seed2"] = 1007
+# added after the candidate's first held-out seed (energy x1.21, from the
+# thinner tungsten core behind the doubled liner): the tip position alone
+FINAL["tip_z10cm"] = tip_at(10.0, label="tip at z=10 cm")
+# ... and since the candidate's doubled liner, grown INWARD under an 8 cm
+# cladding, left only ~1.5 cm of tungsten core around the bore at z = 2 m:
+# the two changes that do not thin the core
+FINAL["tip10_clad8"] = tip_at(10.0, clad_t=8.0, label="tip at 10 cm + 8 cm W cladding")
 
 STAGES = {"round2": ROUND2, "round3": ROUND3, "round4": ROUND4, "round5": ROUND5,
           "final": FINAL}

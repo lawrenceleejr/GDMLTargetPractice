@@ -73,11 +73,19 @@ def leak_vs_z(results, labels, n_decays, out, key="ke"):
         width_cm = np.diff(edges) / 10.0
         y = h / n_decays / width_cm
         ax.step(edges[:-1] / 10.0, np.where(y > 0, y, np.nan), where="post", color=col, lw=1.0)
-        ok = np.where(y > 0)[0]
-        ax.annotate(lab, (edges[ok[-1] + 1] / 10.0, y[ok[-1]]), xytext=(3, 0),
-                    textcoords="offset points", color=col, fontsize=8, va="center")
+        # direct label over the upstream cladding, where the curves separate
+        centres = 0.5 * (edges[:-1] + edges[1:]) / 10.0
+        i = int(np.argmin(np.abs(centres + 3.0)))
+        dy = 9 if col != GREY else -13
+        ax.annotate(lab, (centres[i], y[i]), xytext=(0, dy), textcoords="offset points",
+                    color=col, fontsize=8, ha="center")
+    ax.set_ylim(bottom=1e-3)
     ax.set_xscale("symlog", linthresh=10)
     ax.set_yscale("log")
+    ax.set_xlim(-600, 600)
+    ax.set_xticks([-600, -100, -10, 0, 10, 100, 600])
+    ax.set_xticklabels(["-600", "-100", "-10", "0", "10", "100", "600"])
+    ax.minorticks_off()
     ax.set_xlabel("z where the particle enters the detector [cm]  (beam from the left)")
     ax.set_ylabel("MeV per decay per cm")
     spines_to_data_range(ax)
@@ -192,7 +200,30 @@ if __name__ == "__main__":
     ap.add_argument("--stage", default="scan")
     ap.add_argument("--best", default=None)
     ap.add_argument("--out", default=str(HERE / "figures"))
+    ap.add_argument("--final", action="store_true",
+                    help="held-out figures: leak vs z for k4geo, candidate, tip at 10 cm")
     a = ap.parse_args()
+    if a.final:
+        work, out = Path(a.work), Path(a.out)
+        meta = json.loads((work / "source" / "source.json").read_text())
+        tag = "from1200_all"
+        load = lambda k: dict(np.load(work / "runs" / tag / k / "result.npz", allow_pickle=True))
+        ref = load("k4geo")
+        n = len(ref["edep"])
+        n_dec = n * meta["n_decays"] / meta["n_events"]
+        # k4geo shown as its two seeds pooled (each event at weight 1/2)
+        ref2 = load("k4geo_seed2")
+        pooled = {k: np.concatenate([ref[k], ref2[k]]) for k in ("cx_z", "cx_ke")}
+        cand = load("optimised")
+        cand2 = load("optimised_seed2")
+        cpool = {k: np.concatenate([cand[k], cand2[k]]) for k in ("cx_z", "cx_ke")}
+        leak_vs_z([pooled, cpool], ["k4geo", "candidate"], 2 * n_dec,
+                  out / "heldout_leak_vs_z")
+        from rounds import tip_at, CANDIDATE
+        profile(Nozzle(), tip_at(10.0), out / "profile_tip_z10", zmax=150.0, rmax=3.0,
+                label_new="tip at 10 cm")
+        profile(Nozzle(), CANDIDATE, out / "profile_candidate", label_new="candidate")
+        raise SystemExit(0)
     work, out = Path(a.work), Path(a.out)
     meta = json.loads((work / "source" / "source.json").read_text())
     source_spectra(work / "source" / "source.hepmc", meta["n_decays_ff"], out / "source_spectra")

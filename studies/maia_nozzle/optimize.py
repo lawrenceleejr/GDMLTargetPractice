@@ -104,7 +104,7 @@ def run(stage, n_events, work, jobs=4, first=0):
         print(f"[{stage}] {name}: {nz.label}", flush=True)
         ev.evaluate(nz.validate(), chunks, d, jobs=jobs, seed=SEEDS.get(name, 7))
         print(f"   done in {time.time() - t:.0f} s", flush=True)
-    return table(stage, n_events, work)
+    return table(stage, n_events, work, first)
 
 
 def table(stage, n_events, work, first=0):

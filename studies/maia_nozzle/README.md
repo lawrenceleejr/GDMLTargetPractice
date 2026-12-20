@@ -14,13 +14,19 @@ MAIA_v1), vendored in `k4geo/` with the commit in `k4geo/PROVENANCE`.
 ## Results
 
 **In short.** For decay electrons and their synchrotron photons arriving
-from the final focus, the k4geo bore is a sharp optimum, and none of the 20
-alternatives tried beats it. Every change to the bore (narrower or wider
-behind the tip, a lip at the mouth, the waist moved in or out) puts more into
-the detector, by 1.4× to 13× in photons. The changes that keep the bore and
+from the final focus, the k4geo bore is a sharp optimum. All 10 bore
+alternatives tried (narrower or wider behind the tip, a lip at the mouth, the
+waist moved in or out) put more into the detector, by 1.4× to 13× in
+photons. The changes that keep the bore and
 acceptance (where the tip starts, liner and cladding thickness) each move the
 leak by 15% or less, which is inside the shower-to-shower noise at the scan's
-statistics. Their combination was tested on held-out events: **HELDOUT_SUMMARY**
+statistics. On the 2293 held-out events, the scan's combined candidate
+(tip at 10 cm, liner ×2, 8 cm cladding) is **worse**: energy 1.20 ± 0.05,
+neutrons 1.08 ± 0.03. Its doubled liner, grown inward, left only 1.5 cm of
+tungsten core around the bore at z = 2 m. **Starting the tip at z = 10 cm
+instead of 6 cm** is the one change that holds up. Over all 3493 events it
+gives energy 0.92 ± 0.04, photons 0.95 ± 0.03 and neutrons 0.96 ± 0.03,
+against a seed-to-seed spread of about 5%: a small gain of about 2σ.
 The one large lever left is the outer cone: 12° instead of 10° cuts photons
 by 20% and neutrons by a third, at the cost of 1.9° more hidden polar angle.
 
@@ -120,7 +126,41 @@ Figures: `figures/all_E.pdf`, `all_N_gamma.pdf`, `all_N_neutron.pdf` (dot
 plots, with the seed-to-seed band shaded) and `all_acceptance.pdf` (the
 cone-angle trade-off).
 
-HELDOUT_SECTION
+### Held-out confirmation
+
+The scan's 1200 events picked a candidate. It, and two simpler variants added
+after its result, were then run on the other 2293 source events, which no
+choice had seen. The reference is k4geo with two seeds on those same events,
+which agree to 1.06 ± 0.06 in energy, 1.05 ± 0.05 in photons and
+1.03 ± 0.05 in neutrons. Held-out k4geo leaks 125 ± 11 MeV, 34 photons and
+11.6 neutrons per decay.
+
+| variant | hidden angle [deg] | W per nozzle [l] | energy | photons | neutrons |
+|---|---|---|---|---|---|
+| candidate: tip at 10 cm, BCH2 liner x2, 8 cm W cladding (2 seeds) | 10.0 | 1259 | 1.20 ± 0.05 | 1.01 ± 0.03 | 1.08 ± 0.03 |
+| tip at 10 cm + 8 cm W cladding (1 seed) | 10.0 | 1673 | 0.99 ± 0.05 | 0.92 ± 0.03 | 1.05 ± 0.04 |
+| tip at z = 10 cm (1 seed) | 10.0 | 1584 | 0.94 ± 0.04 | 0.92 ± 0.04 | 1.01 ± 0.03 |
+
+* **The candidate fails** on energy and neutrons. The extra leak comes out
+  of the upstream nozzle's outer surface beyond 1 m: 61 MeV per decay against
+  35 for k4geo, with neutron energy ×1.40 ± 0.11. Growing the liner inward
+  under a thicker cladding cut the tungsten core at z = 2 m from 13.5 cm to
+  1.5 cm (`figures/profile_candidate.pdf`). The fast neutrons and hard photons
+  of the big upstream showers then reach the surface. The borated
+  polyethylene moderates and captures slow neutrons, but it cannot replace the
+  tungsten that stops the fast ones.
+* **Thicker cladding adds nothing** once the tip has moved (tip + cladding:
+  energy 0.99, photons 0.92, neutrons 1.05).
+* **Starting the tip at 10 cm** is the survivor: the 4 cm knife edge, under
+  1.7 cm thick, simply goes. Photons 0.92 ± 0.04 held out, 0.95 ± 0.03 over
+  all events; energy 0.94 and 0.92 ± 0.04; neutrons unchanged. The hidden
+  polar angle does not change, because the outer surface stays on the same
+  10° line. The open gap between the tips grows from ±6 to ±10 cm, which the
+  2.3 cm Be pipe already covers.
+
+`figures/heldout_leak_vs_z.pdf` shows where the candidate's extra energy
+enters. `figures/profile_tip_z10.pdf` is the recommended tip against k4geo.
+
 
 ### What this means for the nozzle
 
@@ -129,11 +169,16 @@ HELDOUT_SECTION
    hard core that passes the opposite waist and by the spray out of the
    mouth, and every bore change tried trades one against the other for the
    worse.
-2. **Tip position, cladding and liner are second-order** (≤ 15%) at fixed
-   acceptance. The liner should stay: without it the neutron leak nearly
-   doubles (×1.9 ± 0.2), and that is the one layering result well outside
-   the noise. HELDOUT_RECOMMENDATION
-3. **The outer cone angle is the real knob**, and it is an acceptance
+2. **Keep the tungsten core and the liner as they are.** Without the BCH2
+   liner the neutron leak nearly doubles (×1.9 ± 0.2). Thickening the liner
+   *inward* costs core tungsten and raises the energy leak (×1.20 held out).
+   Thicker cladding brings nothing measurable.
+3. **Start the tip at z = 10 cm instead of 6 cm.** It is the one fixed-
+   acceptance change that survives the held-out test: about 5% fewer photons
+   and about 8% less energy into the detector, at about 2σ, with unchanged
+   acceptance and less material. A larger sample should confirm it before
+   anyone builds it.
+4. **The outer cone angle is the real knob**, and it is an acceptance
    decision: 8° → 10° → 12° gives photons 1.33 → 1 → 0.80, energy
    1.15 → 1 → 0.71 and neutrons 1.17 → 1 → 0.66.
 
