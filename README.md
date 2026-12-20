@@ -207,14 +207,38 @@ geant4:
   exit_volume: WaterPhantom_vol # default World = everything that escapes
   exit_min_ke: "1 MeV"          # skip soft crossings (a shower exit is mostly them)
   exit_kill: true               # stop tracks at the surface (staged runs)
+  exit_enter: true              # record tracks ENTERING exit_volume instead
 ```
+
+`exit_enter` turns the surface around: with `exit_volume: Detector` and
+`exit_kill: true` it counts every particle a shield radiates into a detector
+envelope, once, where it crosses.
 
 Then replay it as the primaries of the next run — different geometry, different
 physics list, whatever the stage needs:
 
 ```bash
 gtp $GEANT4 run --config stage1.yaml -o stage1     # writes stage1/exit.hepmc
-# stage 2: a macro with /gun/hepmcFile stage1/exit.hepmc, or external backend
+# stage 2: geant4.hepmc_input: stage1/exit.hepmc   (or the external backend)
+```
+
+### Large showers and magnet apertures
+
+Knobs for shielding and machine-detector-interface work (all in the `geant4:`
+block; see `studies/maia_nozzle/` for a full study built on them):
+
+```yaml
+geant4:
+  hepmc_input: source.hepmc     # primaries from a HepMC3 file, one event each
+  record_steps: false           # drop step_* (a TeV shower is ~1e7 steps)
+  record_tracks: false          # drop trk_*
+  synchrotron: true             # G4SynchrotronRadiation for e+- in fields
+  cuts: "0.7 mm"                # /run/setCut
+  volume_fields:                # a field on one logical volume (+ daughters)
+    - {volume: Q1, quad: 115.8}       # G4QuadrupoleMagField, T/m, axis = z
+    - {volume: D1, dipole: "0 2 0"}   # uniform, tesla
+  pre_init: ["/physics_lists/em/GammaNuclear true"]  # before /run/initialize
+  commands: ["/tracking/verbose 0"]                    # before /run/beamOn
 ```
 
 One `GenEvent` per event, one vertex **per crossing** at the point and time that

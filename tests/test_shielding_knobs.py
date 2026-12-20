@@ -1,0 +1,84 @@
+"""Geant4 backend knobs added for shielding / machine studies (studies/maia_nozzle):
+record toggles, entering-track export, synchrotron radiation, per-volume
+magnet fields, production cuts, raw commands and HepMC3 primaries."""
+import sys
+from pathlib import Path
+
+import pytest
+
+from gdmltp import config
+from gdmltp.backends import geant4
+
+
+def _cfg(**g4):
+    return config.RunConfig(gdml="n.gdml", geant4=g4,
+                            run=config.RunSettings(events=10, seed=1))
+
+
+def _lines(mac):
+    return mac.strip().splitlines()
+
+
+def test_synchrotron_and_pre_init_precede_initialize():
+    mac = _lines(geant4.build_macro(_cfg(synchrotron=True, pre_init=["/foo/bar 1"])))
+    init = mac.index("/run/initialize")
+    assert mac.index("/physics_lists/em/SyncRadiation true") < init
+    assert mac.index("/foo/bar 1") < init
+
+
+def test_post_init_knobs():
+    mac = geant4.build_macro(_cfg(
+        record_steps=False, record_tracks=False, cuts="1 mm",
+        volume_fields=[{"volume": "Q1", "quad": 115.8},
+                       {"volume": "D1", "dipole": "0 2 0"}],
+        commands=["/tracking/verbose 0"]))
+    lines = _lines(mac)
+    assert "/analysis/recordSteps false" in lines
+    assert "/analysis/recordTracks false" in lines
+    assert "/run/setCut 1 mm" in lines
+    assert "/detector/volumeField Q1 quad 115.8" in lines
+    assert "/detector/volumeField D1 dipole 0 2 0" in lines
+    assert lines.index("/tracking/verbose 0") < lines.index("/run/beamOn 10")
+    assert lines.index("/run/initialize") < lines.index("/detector/volumeField Q1 quad 115.8")
+
+
+def test_exit_enter_emitted():
+    mac = geant4.build_macro(_cfg(exit_hepmc="leak.hepmc", exit_volume="Detector",
+                                  exit_enter=True, exit_kill=True))
+    assert "/analysis/exitEnter true" in mac
+    assert "/analysis/exitVolume Detector" in mac
+
+
+def test_hepmc_input_replaces_gun_block():
+    mac = geant4.build_macro(_cfg(hepmc_input="some/dir/source.hepmc"))
+    assert "/gun/hepmcFile source.hepmc" in mac
+    assert "/gun/energy" not in mac
+    assert mac.strip().endswith("/run/beamOn 10")
+
+
+@pytest.mark.parametrize("g4, msg", [
+    ({"record_steps": "no"}, "record_steps"),
+    ({"pre_init": "/a/b"}, "pre_init"),
+    ({"volume_fields": [{"volume": "Q1"}]}, "volume_fields"),
+    ({"volume_fields": [{"volume": "Q1", "quad": 1, "dipole": "0 1 0"}]}, "volume_fields"),
+    ({"hepmc_input": ""}, "hepmc_input"),
+    ({"exit_enter": True}, "exit_hepmc"),
+    ({"exit_hepmc": "x.hepmc", "exit_enter": True}, "exit_volume"),
+])
+def test_validation_errors(g4, msg):
+    with pytest.raises(config.ConfigError, match=msg):
+        config.RunConfig(gdml="n.gdml", geant4=g4).validate()
+
+
+def test_maia_nozzle_reference_reproduces_k4geo():
+    """The study's parametric nozzle with default parameters is the k4geo
+    Nozzle_10deg_v0 nozzle, z-plane for z-plane."""
+    study = Path(__file__).resolve().parents[1] / "studies" / "maia_nozzle"
+    sys.path.insert(0, str(study))
+    try:
+        import nozzle
+        assert nozzle.check_reference()
+        text = nozzle.gdml(nozzle.Nozzle())
+        assert 'name="Detector"' in text and "NozzleW_left_s" in text
+    finally:
+        sys.path.remove(str(study))
