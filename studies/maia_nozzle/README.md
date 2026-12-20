@@ -182,6 +182,163 @@ enters. `figures/profile_tip_z10.pdf` is the recommended tip against k4geo.
    decision: 8° → 10° → 12° gives photons 1.33 → 1 → 0.80, energy
    1.15 → 1 → 0.71 and neutrons 1.17 → 1 → 0.66.
 
+## Smooth optimisation: a surrogate over the space of tip shapes
+
+The scan above moves one knob at a time inside a few hand-made families.
+This part treats the tip as a continuous space and lets a Bayesian optimiser
+search it. That needs two things the scan did not have: cheap evaluations and
+a loss smooth enough for a surrogate to learn.
+
+### Staging: 20× cheaper evaluations (`shape.py`, `staged.py`)
+
+Three quarters of the leak enters the detector within 1 m of the IP, but
+most of the CPU goes on the showers of the upstream nozzle beyond 1 m, which
+no tip change touches. So the simulation is cut at |z| = 1 m, where the
+k4geo outer cone ends and the layered section begins:
+
+* **stage A (once, all 3493 source events):** the layered k4geo blocks
+  beyond 1 m, and a vacuum `TipZone` covering everything at |z| < 1 m inside
+  the acceptance line. Tracks entering `TipZone` are recorded (HepMC status 1)
+  and stopped; tracks entering the `Detector` directly are recorded too
+  (status 101), giving a fixed part of every candidate's leak. This needed
+  one engine change: `/analysis/exitVolume` now takes a list of volumes.
+* **stage B (per candidate):** the same geometry with the candidate's
+  tungsten tips in place of `TipZone`, replaying the 3.9 million stage-A
+  particles (2572 TeV) from where they crossed. That is ~0.6 s per event per
+  core, against ~3 s for the full simulation.
+
+Staged against full simulation on the same 1200 events (ratio of the
+variant's effect):
+
+| variant | | energy | photons | neutrons |
+|---|---|---|---|---|
+| k4geo | staged / full, same events | 0.80 ± 0.08 | 0.99 ± 0.03 | 0.79 ± 0.09 |
+| | effect vs k4geo: staged → full | 0.89 → 1.11 | 1.01 → 1.03 | 0.86 → 1.09 |
+| bore 9 mm at z = 15 cm | staged / full, same events | 0.96 ± 0.05 | 1.01 ± 0.03 | 0.90 ± 0.09 |
+| | effect vs k4geo: staged → full | 2.02 → 2.10 | 3.12 → 3.09 | 0.84 → 0.93 |
+| tip at z = 10 cm | staged / full, same events | 1.06 ± 0.04 | 0.99 ± 0.03 | 1.04 ± 0.03 |
+| | effect vs k4geo: staged → full | 0.93 → 0.87 | 0.99 → 1.00 | 0.91 → 0.87 |
+
+(The k4geo row compares against the single full run that fluctuated high in
+energy; its effect column is relative to the average of both full-simulation
+seeds.)
+
+The staged runs reproduce the variant effects within the noise. Photons
+agree to 1–2%.
+
+### The shape space (`shape.py`)
+
+Seven parameters per tip, mirrored for the two nozzles: where the tip starts
+(4–13 cm), the bore radius at the mouth, and the bore radius at z = 15, 30,
+50, 75 and 100 cm. The bore is piecewise linear through these points. The
+outer surface stays on the k4geo 10° line, so **the acceptance is the same
+for every candidate**. The optimiser works on a unit cube mapped onto shapes
+that obey every constraint by construction: every radius at least 3 mm (the
+k4geo minimum aperture), at most min(outer − 3 mm, 15 mm), and the mouth no
+wider than the outer surface there. k4geo is one point in the space. Where
+the bore at 100 cm is wider than 3 mm, the fixed block begins with a step
+down to the k4geo waist.
+
+### Loss and surrogate (`bo.py`)
+
+    L = log( mean( N_photon / N_photon(k4geo), N_neutron / N_neutron(k4geo) ) )
+
+These are the photons and neutrons radiated into the detector per decay. A
+change of −0.1 is about 10% less. The particle counts reproduce between Geant4
+seeds to 1–4% (the k4geo reference and an independent re-run both give 34.8
+photons per decay). The leaked *energy* does not: one escaping particle
+carried 11% of a 3493-event sample. Energy is therefore reported for every
+candidate and checked in the validation, but not optimised on.
+
+* **Surrogate:** a Gaussian process on the unit cube, Matérn 5/2 with one
+  lengthscale per parameter. Per-point noise is the seed reproducibility
+  (σ = 0.03 in L). Every candidate replays the same events, so the
+  event-sampling part of the variance is common to all of them and is not
+  noise for the comparison.
+* **Squashing:** the GP sees 0.5·tanh(L / 0.5). That is about L itself in the
+  region that matters, |L| ≲ 0.3, and it saturates the "cliff" shapes
+  (L up to +2: photons ×12). Without it, those points dragged the
+  lengthscales around and wasted a batch on three more cliff shapes.
+* **Acquisition:** batch Thompson sampling, 4 candidates per batch (one per
+  core). Each candidate is the minimum of a joint posterior draw over 2048
+  Sobol points plus 512 perturbations of the current best.
+* **Budget:** k4geo + 11 Sobol points, then 8 batches of 4. That is 44
+  staged evaluations, ~15 min per batch.
+
+### What the surrogate learned
+
+The 12-point initial design found one shape better than k4geo (e010,
+L = -0.24). The 32 guided evaluations found 19 more. After the target
+squashing went in, 15 of the last 16 beat k4geo. The five best, staged, on
+all 3493 events:
+
+| evaluation | photons | neutrons | energy (not in the loss) | L |
+|---|---|---|---|---|
+| e035 | 0.54 | 0.71 | 0.76 | -0.46 |
+| e036 | 0.56 | 0.72 | 0.73 | -0.45 |
+| e030 | 0.58 | 0.72 | 0.80 | -0.43 |
+| e033 | 0.53 | 0.77 | 0.85 | -0.43 |
+| e037 | 0.55 | 0.76 | 0.76 | -0.42 |
+
+Lengthscales (unit cube; small = the loss changes fast across the range):
+
+| parameter | bore at 30 cm | bore at 50 cm | bore at 15 cm | mouth radius | bore at 100 cm | tip start | bore at 75 cm |
+|---|---|---|---|---|---|---|---|
+| lengthscale | 0.18 | 0.42 | 0.57 | 0.83 | 2.04 | ≥ 20 (flat) | ≥ 20 (flat) |
+
+* **The throat radius at 30 cm is the cliff.** Below about 4 mm the throat
+  reaches into the hard core of flux that squeezes through the opposite
+  nozzle's waist (r < 3.6 mm at the IP; see the probe above). The showers
+  then start at the tip, and photons go ×2–12. One point (e014) is e010's
+  near-twin with a 3.0 mm throat instead of 4.2 mm, and has four times the
+  photons.
+* **Tip start and the bore at 75 cm hardly matter.**
+* **The good region is one topology** that none of the hand-made families
+  contained:
+  1. the tip starts later (11–12 cm instead of 6), with a **wide mouth**
+     (17–20 mm) funnelling down over the first few cm;
+  2. a **throat of 4.5–5.5 mm at 30–50 cm**, outside the hard core but
+     closer to the IP than k4geo's 1 m waist;
+  3. behind the throat, a **pocket**. It is either a ~5 mm straight pipe
+     (the robust optimum) or a 15 mm cavity (the best evaluated shape,
+     e030). Either way it ends on a flat wall at 1 m, where the fixed block
+     steps down to the 3 mm waist.
+
+  The physics: the hard core and the spray that pass the opposite nozzle
+  are stopped on the throat's converging face and on the wall at 1 m. Both
+  lie deep in thick tungsten, and the narrow throat shields the IP from
+  their albedo. k4geo's long converging cone instead meets the core at
+  grazing angles close to the IP, and its knife-edge mouth sprays the beam
+  pipe.
+
+`figures/bo_convergence.pdf`, `bo_sensitivity.pdf`, `bo_slices.pdf` (the
+surrogate along the four most influential parameters, through the robust
+optimum) and `bo_profile.pdf` (the shapes).
+
+### Choosing a design: robust, not just best
+
+The surrogate minimum sits close to the throat cliff. `bo.py` therefore also
+reports a **robust optimum**: the shape that minimises the surrogate's mean
+loss when every radius is jittered by σ = 0.5 mm and the tip start by
+σ = 1 cm, plus one standard deviation of the surrogate. Those tolerances
+stand in for machining, alignment and changing beam conditions.
+
+Robust optimum: tip from z = 11.9 cm; bore 16.7 mm at the mouth,
+10.6 mm at 15 cm, 4.7 mm at 30 cm, 4.9 mm at 50 cm,
+5.2 mm at 75 cm and 4.6 mm at 100 cm (then the step to 3 mm). The
+surrogate predicts a jittered-mean loss of -0.45 and a
+90th percentile of -0.32, unsquashed. Its throat is about
+1 mm wider than the cliff, so a ±0.5 mm error stays clear of it.
+
+### Validation on fresh decays, full simulation (`validate_bo.py`)
+
+The optimiser saw every event of the source. The chosen shapes were
+therefore re-tested on an **independent source** (stage 1 with another
+seed, 1700 triplet decays plus the bore decays) with the **full, unstaged**
+simulation, against k4geo on the same events:
+
+FRESH
+
 ### Caveats
 
 * **The final focus is a model.** It is a matched triplet with the published
