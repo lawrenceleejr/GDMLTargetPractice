@@ -45,8 +45,7 @@ SCAN = {
     # where the 3 mm waist sits
     "waist_50cm": Nozzle(bore=bore((6, 1.0), (15, 0.6), (50, 0.3), (100, 0.3), (595, 1.78)),
                          label="waist from z=50 cm"),
-    "waist_200cm": Nozzle(bore=bore((6, 1.0), (15, 0.6), (200, stay_clear(200)), (595, 1.78)),
-                          label="waist at z=200 cm"),
+    # (the waist moved to z = 2 m is round 2's shadow_R6)
     # where the nozzle starts
     "tip_z10cm": Nozzle(z_tip=10.0, r_tip=1.0 + np.tan(np.radians(10)) * 4.0,
                         bore=bore((10, 0.8222), (15, 0.6), (100, 0.3), (595, 1.78)),
