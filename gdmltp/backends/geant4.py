@@ -5,6 +5,7 @@ seeds, angular spread, arbitrary spectra) -- not just the mono-energy subset the
 old flag-only path produced. Every command here is one g4sim already understands
 (see g4sim/PrimaryGeneratorMessenger.cc, DetectorMessenger.cc, RunActionMessenger.cc).
 """
+import os
 import shutil
 from pathlib import Path
 
@@ -265,7 +266,15 @@ class Geant4Backend(Backend):
                 from ..config import ConfigError
                 raise ConfigError(f"geant4.hepmc_input: no such file {src}")
             if src.resolve().parent != outdir.resolve():
-                shutil.copy(src, outdir / src.name)
+                dst = outdir / src.name
+                if dst.exists():
+                    dst.unlink()
+                # HepMC files of a shower stage run to GB: hard-link when the
+                # run directory is on the same filesystem, copy otherwise
+                try:
+                    os.link(src, dst)
+                except OSError:
+                    shutil.copy(src, dst)
             macro_name = GENERATED_MACRO
             (outdir / macro_name).write_text(build_macro(cfg))
         elif cfg.beam.needs_sampling():
