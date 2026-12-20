@@ -51,4 +51,21 @@ ROUND3 = {
     "lip_7mm": lip(0.70),
 }
 
-STAGES = {"round2": ROUND2, "round3": ROUND3}
+# Round 4 -- follow the tip-position trend (tip_z10cm: -21 % energy, -20 %
+# neutrons). The tip cannot start past z = 13.4 cm, where the 10-degree cone
+# reaches the 2.3 cm Be pipe it must join.
+def tip_at(z_tip, **kw):
+    import math
+    r_tip = 1.0 + math.tan(math.radians(10.0)) * (z_tip - 6.0)
+    r_b = 1.0 + (0.6 - 1.0) * (z_tip - 6.0) / 9.0 if z_tip <= 15 else 0.6
+    pts = [(z_tip, r_b)] + ([(15.0, 0.6)] if z_tip < 15 else []) + [(100.0, 0.3), (595.0, 1.78)]
+    return Nozzle(z_tip=z_tip, r_tip=r_tip, bore=pts,
+                  label=kw.pop("label", f"tip at z={z_tip:g} cm"), **kw)
+
+
+ROUND4 = {
+    "k4geo": Nozzle(),
+    "tip_z13cm": tip_at(13.0),
+}
+
+STAGES = {"round2": ROUND2, "round3": ROUND3, "round4": ROUND4}

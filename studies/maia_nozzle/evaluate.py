@@ -35,7 +35,7 @@ CLASSES = {"gamma": (22,), "neutron": (2112,), "e": (11,), "mu": (13,)}
 M_BY_PDG = {}
 
 
-def split_source(source, n_chunks, out_dir, n_events=None, shuffle_seed=11):
+def split_source(source, n_chunks, out_dir, n_events=None, shuffle_seed=11, first=0):
     """Shuffle source.hepmc (fixed seed: the same order for every variant),
     keep the first n_events, and split into n_chunks files.
 
@@ -46,6 +46,7 @@ def split_source(source, n_chunks, out_dir, n_events=None, shuffle_seed=11):
     events = list(read_events(source))
     order = np.random.default_rng(shuffle_seed).permutation(len(events))
     events = [events[i] for i in order]
+    events = events[first:]
     if n_events:
         events = events[:n_events]
     idx = np.array_split(np.arange(len(events)), n_chunks)
@@ -189,3 +190,25 @@ def paired_ratio(res_a, res_b, n_events, key="E", ke_min=0.0, n_boot=400, seed=2
     r = b.sum() / a.sum()
     rb = b[boot].sum(axis=1) / np.maximum(a[boot].sum(axis=1), 1e-300)
     return float(r), float(rb.std())
+
+
+REGIONS = (("beam pipe, |z| < 14 cm", 0.0, 140.0),
+           ("tip cone, 14 cm-1 m", 140.0, 1000.0),
+           ("cladding, |z| > 1 m", 1000.0, 1e9))
+
+
+def regions(res, n_decays):
+    """Leak per decay by where it enters the detector: upstream (z < 0) or
+    downstream nozzle side x {beam pipe near the IP, tip cone, cladding}.
+    Returns rows (side, region, MeV, photons, neutrons) per decay."""
+    z = res["cx_z"]
+    ke = res["cx_ke"]
+    pdg = np.abs(res["cx_pdg"].astype(int))
+    rows = []
+    for side, s in (("upstream", z < 0), ("downstream", z > 0)):
+        for name, lo, hi in REGIONS:
+            m = s & (np.abs(z) >= lo) & (np.abs(z) < hi)
+            rows.append((side, name, ke[m].sum() / n_decays,
+                         ((pdg == 22) & m).sum() / n_decays,
+                         ((pdg == 2112) & m).sum() / n_decays))
+    return rows

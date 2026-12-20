@@ -79,13 +79,19 @@ def load_stage2_sets():
     STAGES["all"] = allv
 
 
-def run(stage, n_events, work, jobs=4):
+def _tag(n_events, first=0):
+    base = f"n{n_events}" if n_events else "all"
+    return base if not first else f"from{first}_{base}"
+
+
+def run(stage, n_events, work, jobs=4, first=0):
     load_stage2_sets()
     work = Path(work)
     src = work / "source" / "source.hepmc"
     meta = json.loads((work / "source" / "source.json").read_text())
-    tag = f"n{n_events}" if n_events else "all"
-    chunks, e_in, origin = ev.split_source(src, jobs, work / f"chunks_{tag}", n_events or None)
+    tag = _tag(n_events, first)
+    chunks, e_in, origin = ev.split_source(src, jobs, work / f"chunks_{tag}", n_events or None,
+                                           first=first)
     for name, nz in STAGES[stage].items():
         d = work / "runs" / tag / name
         if (d / "result.npz").exists():
@@ -97,13 +103,13 @@ def run(stage, n_events, work, jobs=4):
     return table(stage, n_events, work)
 
 
-def table(stage, n_events, work):
+def table(stage, n_events, work, first=0):
     load_stage2_sets()
     work = Path(work)
     meta = json.loads((work / "source" / "source.json").read_text())
-    tag = f"n{n_events}" if n_events else "all"
+    tag = _tag(n_events, first)
     chunks, e_in, origin = ev.split_source(work / "source" / "source.hepmc", 4,
-                                           work / f"chunks_{tag}", n_events or None)
+                                           work / f"chunks_{tag}", n_events or None, first=first)
     n = len(e_in)
     # decays represented by these events (FF decays that sent nothing to the
     # nozzle are not in the source, but are in the normalisation)
@@ -146,8 +152,9 @@ if __name__ == "__main__":
     ap.add_argument("--events", type=int, default=1200)
     ap.add_argument("--work", default=str(HERE / "work"))
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--first", type=int, default=0, help="skip this many (shuffled) source events")
     a = ap.parse_args()
     if a.cmd == "run":
-        run(a.stage, a.events, a.work, a.jobs)
+        run(a.stage, a.events, a.work, a.jobs, a.first)
     else:
-        table(a.stage, a.events, a.work)
+        table(a.stage, a.events, a.work, a.first)
