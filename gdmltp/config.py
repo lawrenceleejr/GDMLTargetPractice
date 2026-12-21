@@ -302,13 +302,17 @@ class RunConfig:
                     "(gradient in T/m) or {volume: D1, dipole: \"0 2 0\"} (tesla)")
         m = g.get("edep_mesh")
         if m is not None and not isinstance(m, bool):
-            ok = isinstance(m, dict) and set(m) <= {"rmax_cm", "halfz_cm", "n_r", "n_z", "file"}
+            ok = isinstance(m, dict) and set(m) <= {"rmax_cm", "halfz_cm", "n_r", "n_z", "file",
+                                                    "fluence"}
+            ok = ok and all(k in ("charged", "neutron", "gamma")
+                            for k in (m.get("fluence") or []))
             ok = ok and all(isinstance(m[k], (int, float)) and m[k] > 0
                             for k in ("rmax_cm", "halfz_cm", "n_r", "n_z") if k in m)
             if not ok:
                 raise ConfigError(
-                    "geant4.edep_mesh is true or {rmax_cm, halfz_cm, n_r, n_z, file} "
-                    "(positive numbers; a cylinder around the z axis)")
+                    "geant4.edep_mesh is true or {rmax_cm, halfz_cm, n_r, n_z, file, "
+                    "fluence} (positive numbers; a cylinder around the z axis; fluence "
+                    "a list of charged, neutron, gamma)")
         pl = g.get("physics_list")
         if pl is not None and not (isinstance(pl, str) and pl.replace("_", "").isalnum()):
             raise ConfigError("geant4.physics_list must be a Geant4 reference list name, "

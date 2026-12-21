@@ -65,7 +65,8 @@ def split_source(source, n_chunks, out_dir, n_events=None, shuffle_seed=11, firs
 
 # r-z energy-deposition mesh scored in every full simulation (the nozzles
 # end at |z| = 5.95 m and reach r = 55 cm): 5 mm in r, 2 cm in z
-MESH = {"rmax_cm": 60.0, "halfz_cm": 620.0, "n_r": 120, "n_z": 620, "file": "edep_mesh.csv"}
+MESH = {"rmax_cm": 60.0, "halfz_cm": 620.0, "n_r": 120, "n_z": 620, "file": "edep_mesh.csv",
+        "fluence": ["charged", "neutron"]}     # + fluence maps, /cm2 (fluence_<kind>.csv)
 
 
 def read_mesh(path):
@@ -165,10 +166,15 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
     n_tot = sum(n for _, _, n in tasks)
     edep = np.zeros(n_tot)
     rz = None
+    flu = {}
     for d, _, _ in tasks:
         m = d / "run" / MESH["file"]
         if m.exists():
             rz = read_mesh(m) if rz is None else rz + read_mesh(m)
+        for kind in MESH["fluence"]:
+            f = d / "run" / f"fluence_{kind}.csv"
+            if f.exists():
+                flu[kind] = read_mesh(f) + flu.get(kind, 0.0)
     cx = {k: [] for k in ("event", "pdg", "ke", "x", "y", "z", "px", "py", "pz", "t")}
     for d, first, n in tasks:
         edep[first:first + n] = _edep(d / "run")
@@ -190,6 +196,8 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
     if rz is not None:       # deposited energy, MeV summed over all events
         out["edep_rz"] = rz
         out["edep_rz_extent"] = np.array([MESH["rmax_cm"], MESH["halfz_cm"]])
+    for kind, a in flu.items():   # fluence [/cm2] summed over all events
+        out[f"fluence_{kind}_rz"] = a
     out["params"] = np.array(json.dumps(nz.to_dict()))
     np.savez_compressed(res_path, **out)
     return out

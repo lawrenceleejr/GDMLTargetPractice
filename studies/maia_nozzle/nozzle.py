@@ -111,6 +111,9 @@ class Nozzle:
                                                 (100.0, 0.3), (595.0, 1.78)])
     liner_scale: float = 1.0         # BCH2 thickness / k4geo thickness
     clad_t: float = 4.0              # W cladding thickness
+    # hollow core behind the tip: {z0, z1 [cm], wall_in [cm of W kept around
+    # the bore], wall_out [cm of W kept under the liner], fill (material)}
+    cavity: dict | None = None
     label: str = "k4geo MAIA_v0"
 
     # -- profiles ---------------------------------------------------------
@@ -155,9 +158,32 @@ class Nozzle:
         """{name: (material, [(z, rmin, rmax)...])} for the +z nozzle."""
         core = [(z, self.r_bore(z), self.r_out(z))
                 for z in self._zs(self.z_tip, self.z_kink)]
-        core += [(z, self.r_bore(z), self.core_out(z))
-                 for z in self._zs(self.z_kink, self.z_end)]
+        cav = self.cavity
+        if cav is None:
+            core += [(z, self.r_bore(z), self.core_out(z))
+                     for z in self._zs(self.z_kink, self.z_end)]
+        else:
+            z0, z1 = cav["z0"], cav["z1"]
+            hole_in = lambda z: self.r_bore(z) + cav["wall_in"]
+            hole_out = lambda z: self.core_out(z) - cav["wall_out"]
+            for z in self._zs(self.z_kink, self.z_end, extra=(z0, z1)):
+                rb, rc = self.r_bore(z), self.core_out(z)
+                if z == z0:
+                    core += [(z, rb, rc), (z, rb, hole_in(z))]
+                elif z == z1:
+                    core += [(z, rb, hole_in(z)), (z, rb, rc)]
+                elif z0 < z < z1:
+                    core.append((z, rb, hole_in(z)))
+                else:
+                    core.append((z, rb, rc))
         out = {"NozzleW": ("Tungsten_Alloy", core)}
+        if cav is not None:
+            zc = self._zs(cav["z0"], cav["z1"])
+            if cav["wall_out"] > 0:
+                out["NozzleWOuter"] = ("Tungsten_Alloy",
+                                       [(z, hole_out(z), self.core_out(z)) for z in zc])
+            if cav.get("fill", "Vacuum") != "Vacuum":
+                out["NozzleFill"] = (cav["fill"], [(z, hole_in(z), hole_out(z)) for z in zc])
         if self.liner_scale > 0:
             out["NozzleBCH"] = ("BCH2", [
                 (z, self.liner_out(z) - self.liner_t(z), self.liner_out(z))
@@ -179,6 +205,13 @@ class Nozzle:
             rmax = self.r_out(z) if z <= self.z_kink else self.core_out(z)
             if rb > rmax + 1e-9:
                 errs.append(f"bore {rb:.3f} > material {rmax:.3f} at z={z}")
+        if self.cavity is not None:
+            c = self.cavity
+            if not self.z_kink < c["z0"] < c["z1"] < self.z_end:
+                errs.append("cavity must lie inside the layered section")
+            for z in self._zs(c["z0"], c["z1"]):
+                if self.r_bore(z) + c["wall_in"] + 0.5 > self.core_out(z) - c["wall_out"]:
+                    errs.append(f"cavity thinner than 5 mm at z={z}")
         if self.liner_scale > 0:
             for z in (self.z_kink, Z_LINER_MID, self.z_end):
                 if self.liner_out(z) - self.liner_t(z) - 0.01 <= self.r_bore(z):
@@ -247,6 +280,7 @@ MATERIALS = """\
     <element name="B_e"  formula="B"  Z="5"><atom unit="g/mole" value="10.811"/></element>
     <element name="C_e"  formula="C"  Z="6"><atom unit="g/mole" value="12.0107"/></element>
     <element name="Be_e" formula="Be" Z="4"><atom unit="g/mole" value="9.012182"/></element>
+    <element name="Fe_e" formula="Fe" Z="26"><atom unit="g/mole" value="55.845"/></element>
     <element name="Ni_e" formula="Ni" Z="28"><atom unit="g/mole" value="58.6934"/></element>
     <element name="Cu_e" formula="Cu" Z="29"><atom unit="g/mole" value="63.546"/></element>
     <element name="W_e"  formula="W"  Z="74"><atom unit="g/mole" value="183.84"/></element>
@@ -272,6 +306,10 @@ MATERIALS = """\
       <fraction n="0.5"  ref="H_e"/>
       <fraction n="0.25" ref="B_e"/>
       <fraction n="0.25" ref="C_e"/>
+    </material>
+    <material name="Steel" state="solid">
+      <D unit="g/cm3" value="7.87"/>
+      <fraction n="1.0" ref="Fe_e"/>
     </material>
     <material name="Beryllium" state="solid">
       <D unit="g/cm3" value="1.848"/>

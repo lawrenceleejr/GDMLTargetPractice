@@ -120,9 +120,13 @@ def _fixed_blocks(back=None):
     pcs = (back or nzm.Nozzle()).polycones()
     core = pcs["NozzleW"][1]
     k = [i for i, p in enumerate(core) if abs(p[0] - Z_CUT) < 1e-9][-1]   # after the step
-    return {"BlockW": ("Tungsten_Alloy", core[k:]),
-            "BlockBCH": pcs["NozzleBCH"],
-            "BlockWCladding": pcs["NozzleWCladding"]}
+    out = {"BlockW": ("Tungsten_Alloy", core[k:]),
+           "BlockBCH": pcs["NozzleBCH"],
+           "BlockWCladding": pcs["NozzleWCladding"]}
+    for name in ("NozzleWOuter", "NozzleFill"):       # a hollowed core (Nozzle.cavity)
+        if name in pcs:
+            out[name.replace("Nozzle", "Block")] = pcs[name]
+    return out
 
 
 def tipzone_planes():

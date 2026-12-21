@@ -172,15 +172,28 @@ def _edep_mesh_lines(cfg):
 
       edep_mesh: {rmax_cm: 60, halfz_cm: 620, n_r: 120, n_z: 620, file: edep_mesh.csv}
       edep_mesh: true          # the defaults above
+      edep_mesh: {..., fluence: [charged, neutron, gamma]}   # + fluence maps
+                               # (/cm2, fluence_<kind>.csv)
     """
     m = _edep_mesh(cfg)
     if m is None:
         return []
-    return ["/score/create/cylinderMesh edep",
-            f"/score/mesh/cylinderSize {m['rmax_cm']} {m['halfz_cm']} cm",
-            f"/score/mesh/nBin {int(m['n_r'])} {int(m['n_z'])} 1",
-            "/score/quantity/energyDeposit eDep MeV",
-            "/score/close"]
+    lines = ["/score/create/cylinderMesh edep",
+             f"/score/mesh/cylinderSize {m['rmax_cm']} {m['halfz_cm']} cm",
+             f"/score/mesh/nBin {int(m['n_r'])} {int(m['n_z'])} 1",
+             "/score/quantity/energyDeposit eDep MeV"]
+    for kind in m.get("fluence", []) or []:
+        # track length per cell volume = fluence [/cm2]; a filter applies to
+        # the quantity defined just before it
+        lines.append(f"/score/quantity/cellFlux {FLUENCE_Q[kind]} percm2")
+        lines.append(FLUENCE_FILTER[kind])
+    return lines + ["/score/close"]
+
+
+FLUENCE_Q = {"charged": "chFlux", "neutron": "nFlux", "gamma": "gFlux"}
+FLUENCE_FILTER = {"charged": "/score/filter/charged chargedFilter",
+                  "neutron": "/score/filter/particle neutronFilter neutron",
+                  "gamma": "/score/filter/particle gammaFilter gamma"}
 
 
 def _edep_mesh(cfg):
@@ -196,6 +209,8 @@ def _post_run_lines(cfg):
     m = _edep_mesh(cfg)
     if m is not None:
         lines.append(f"/score/dumpQuantityToFile edep eDep {m['file']}")
+        for kind in m.get("fluence", []) or []:
+            lines.append(f"/score/dumpQuantityToFile edep {FLUENCE_Q[kind]} fluence_{kind}.csv")
     lines += list(cfg.geant4.get("post_run", []) or [])
     return lines
 

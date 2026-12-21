@@ -122,3 +122,16 @@ def test_edep_mesh_true_and_hepmc_input():
 def test_edep_mesh_validation(m):
     with pytest.raises(config.ConfigError, match="edep_mesh"):
         config.RunConfig(gdml="n.gdml", geant4={"edep_mesh": m}).validate()
+
+
+def test_edep_mesh_fluence_quantities_and_dumps():
+    lines = _lines(geant4.build_macro(_cfg(edep_mesh={"fluence": ["charged", "neutron"]})))
+    q = lines.index("/score/quantity/cellFlux chFlux percm2")
+    assert lines[q + 1] == "/score/filter/charged chargedFilter"
+    n = lines.index("/score/quantity/cellFlux nFlux percm2")
+    assert lines[n + 1] == "/score/filter/particle neutronFilter neutron"
+    assert n < lines.index("/score/close") < lines.index("/run/beamOn 10")
+    assert lines[-2:] == ["/score/dumpQuantityToFile edep chFlux fluence_charged.csv",
+                          "/score/dumpQuantityToFile edep nFlux fluence_neutron.csv"]
+    with pytest.raises(config.ConfigError, match="edep_mesh"):
+        config.RunConfig(gdml="n.gdml", geant4={"edep_mesh": {"fluence": ["muon"]}}).validate()
