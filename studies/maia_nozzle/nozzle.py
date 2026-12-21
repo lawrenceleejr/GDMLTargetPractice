@@ -250,12 +250,22 @@ MATERIALS = """\
     <element name="Ni_e" formula="Ni" Z="28"><atom unit="g/mole" value="58.6934"/></element>
     <element name="Cu_e" formula="Cu" Z="29"><atom unit="g/mole" value="63.546"/></element>
     <element name="W_e"  formula="W"  Z="74"><atom unit="g/mole" value="183.84"/></element>
+    <element name="U_e"  formula="U"  Z="92"><atom unit="g/mole" value="238.029"/></element>
     <!-- k4geo MuColl/MAIA/compact/MAIA_v0/materials.xml -->
     <material name="Tungsten_Alloy" state="solid">
       <D unit="g/cm3" value="18.0"/>
       <fraction n="0.95"  ref="W_e"/>
       <fraction n="0.035" ref="Ni_e"/>
       <fraction n="0.015" ref="Cu_e"/>
+    </material>
+    <!-- candidate tip materials (bounds on what density buys) -->
+    <material name="Tungsten_Pure" state="solid">
+      <D unit="g/cm3" value="19.3"/>
+      <fraction n="1.0" ref="W_e"/>
+    </material>
+    <material name="Uranium_Depleted" state="solid">
+      <D unit="g/cm3" value="19.05"/>
+      <fraction n="1.0" ref="U_e"/>
     </material>
     <material name="BCH2" state="solid">
       <D unit="g/cm3" value="0.93"/>

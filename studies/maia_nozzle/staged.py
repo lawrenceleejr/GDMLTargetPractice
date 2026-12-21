@@ -138,7 +138,8 @@ def split_tipzone(n_chunks, n_events=None):
     return chunks
 
 
-def evaluate_tip(tip: shape.Tip, workdir, n_events=None, n_chunks=1, seed=7, jobs=1):
+def evaluate_tip(tip: shape.Tip, workdir, n_events=None, n_chunks=1, seed=7, jobs=1,
+                 black=False, tip_material="Tungsten_Alloy"):
     """Stage B for one candidate; returns the full-simulation-like record
     (cx_* arrays over ALL leak, stage A + B, and edep) for events < n_events."""
     workdir = Path(workdir)
@@ -148,7 +149,11 @@ def evaluate_tip(tip: shape.Tip, workdir, n_events=None, n_chunks=1, seed=7, job
     fixed = dict(np.load(STAGEA / "fixed.npz"))
     n = n_events or int(fixed["n_events"])
     chunks = split_tipzone(n_chunks, n_events)
-    gd = shape.gdml(tip)
+    gd = shape.gdml(tip, tip_material=tip_material)
+    # black=True: the tips are perfect absorbers -- a track touching one is
+    # stopped (recorded with status 101/102, not counted): the floor any tip
+    # shape could reach with this outer surface
+    exit_vol = ["Detector", "TipW_right", "TipW_left"] if black else "Detector"
     tasks = []
     for k, (chunk, idx) in enumerate(chunks):
         d = workdir / f"c{k}"
@@ -156,7 +161,7 @@ def evaluate_tip(tip: shape.Tip, workdir, n_events=None, n_chunks=1, seed=7, job
         (d / "tip.gdml").write_text(gd)
         if not (d / chunk.name).exists():
             os.link(chunk, d / chunk.name)
-        tasks.append((d, idx, _cfg("tip.gdml", chunk.name, len(idx), seed + k, "Detector")))
+        tasks.append((d, idx, _cfg("tip.gdml", chunk.name, len(idx), seed + k, exit_vol)))
     with ThreadPoolExecutor(jobs) as pool:
         list(pool.map(lambda t: _gdmltp(t[2], t[0]), tasks))
     sel = fixed["cx_event"] < n

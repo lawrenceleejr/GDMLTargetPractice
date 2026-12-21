@@ -54,8 +54,14 @@ Z_PIPE_IN = 6.0 + (nzm.BEAMPIPE_RIN_CM - 1.0) / TAN10   # 10-deg line meets r = 
 NAMES = ("z_tip", "r_mouth", "r15", "r30", "r50", "r75", "r100")
 
 
-def r_out(z):
-    return 1.0 + TAN10 * (z - 6.0)
+def r_out(z, angle_deg=10.0):
+    """Outer surface: the k4geo line through (6 cm, 1 cm), at angle_deg."""
+    return 1.0 + math.tan(math.radians(angle_deg)) * (z - 6.0)
+
+
+def z_pipe_in(angle_deg=10.0):
+    """Where the outer surface meets the Be pipe's inner radius."""
+    return 6.0 + (nzm.BEAMPIPE_RIN_CM - 1.0) / math.tan(math.radians(angle_deg))
 
 
 @dataclass
@@ -90,9 +96,9 @@ class Tip:
                 out.append(f"bore at z={z}")
         return out
 
-    def polycone(self):
+    def polycone(self, angle_deg=10.0):
         """(z, rmin, rmax) planes of the +z tip, z_tip .. Z_CUT."""
-        return [(z, r, r_out(z)) for z, r in self.bore()]
+        return [(z, r, r_out(z, angle_deg)) for z, r in self.bore()]
 
     def to_dict(self):
         return asdict(self)
@@ -108,9 +114,10 @@ def bounds():
 
 
 # ------------------------------------------------------------------ geometry
-def _fixed_blocks():
-    """k4geo layered section at Z_CUT <= z <= 595 cm (right-hand side)."""
-    pcs = nzm.Nozzle().polycones()
+def _fixed_blocks(back=None):
+    """Layered section at Z_CUT <= z <= 595 cm (right-hand side): k4geo's,
+    or that of `back` (an nzm.Nozzle, e.g. a slimmer outer cone)."""
+    pcs = (back or nzm.Nozzle()).polycones()
     core = pcs["NozzleW"][1]
     k = [i for i, p in enumerate(core) if abs(p[0] - Z_CUT) < 1e-9][-1]   # after the step
     return {"BlockW": ("Tungsten_Alloy", core[k:]),
@@ -123,10 +130,14 @@ def tipzone_planes():
             (Z_PIPE_IN, 0.0, nzm.BEAMPIPE_RIN_CM), (Z_CUT, 0.0, r_out(Z_CUT))]
 
 
-def gdml(tip: Tip | None) -> str:
+def gdml(tip: Tip | None, back=None, tip_material="Tungsten_Alloy") -> str:
+    """back: an nzm.Nozzle for the layered section (its angle_deg also sets
+    the tip's outer cone, so a wider acceptance cone is one consistent solid)."""
+    angle = back.angle_deg if back is not None else 10.0
+    zpi = z_pipe_in(angle)
     """tip=None: stage-A geometry (TipZone absorber); else stage B."""
     ref = nzm.Nozzle()
-    det, _ = nzm.detector_planes(ref)
+    det, _ = nzm.detector_planes(back or ref)
     solids, vols, places = [], [], []
 
     def add(name, mat, planes, mirror):
@@ -136,15 +147,15 @@ def gdml(tip: Tip | None) -> str:
         places.append(f'      <physvol name="{name}_pv"><volumeref ref="{name}"/></physvol>')
 
     for side, mirror in (("right", False), ("left", True)):
-        for name, (mat, planes) in _fixed_blocks().items():
+        for name, (mat, planes) in _fixed_blocks(back).items():
             add(f"{name}_{side}", mat, planes, mirror)
         if tip is not None:
-            add(f"TipW_{side}", "Tungsten_Alloy", tip.polycone(), mirror)
+            add(f"TipW_{side}", tip_material, tip.polycone(angle), mirror)
     if tip is None:
         add("TipZone", "Vacuum", tipzone_planes(), False)
     add("Detector", "Vacuum", det, False)
     solids.append(f'    <tube name="BeamPipe_s" rmin="{nzm.BEAMPIPE_RIN_CM}" '
-                  f'rmax="{nzm.BEAMPIPE_ROUT_CM}" z="{2 * (Z_PIPE_IN - nzm.EPS):.6f}" '
+                  f'rmax="{nzm.BEAMPIPE_ROUT_CM}" z="{2 * (zpi - nzm.EPS):.6f}" '
                   f'deltaphi="360" aunit="deg" lunit="cm"/>')
     vols.append('    <volume name="BeamPipe"><materialref ref="Beryllium"/>'
                 '<solidref ref="BeamPipe_s"/></volume>')
@@ -165,10 +176,12 @@ class TipNozzle:
     """A Tip as a complete nozzle for evaluate.evaluate (full, unstaged
     simulation): the stage-B geometry with the tip, i.e. tip + k4geo blocks."""
 
-    def __init__(self, tip: Tip, label: str):
-        self.tip, self.label = tip, label
+    def __init__(self, tip: Tip, label: str, back=None):
+        self.tip, self.label, self.back = tip, label, back
 
     def validate(self):
+        if self.back is not None:
+            self.back.validate()
         bad = self.tip.violations()
         if bad:
             raise ValueError(f"{self.label}: {bad}")
@@ -176,18 +189,21 @@ class TipNozzle:
 
     def write(self, path):
         from pathlib import Path
-        Path(path).write_text(gdml(self.tip))
+        Path(path).write_text(gdml(self.tip, self.back))
         return path
 
     def to_dict(self):
-        return {"tip": self.tip.to_dict(), "label": self.label}
+        d = {"tip": self.tip.to_dict(), "label": self.label}
+        if self.back is not None:
+            d["back"] = self.back.to_dict()
+        return d
 
     def acceptance_deg(self):
         return nzm.Nozzle().acceptance_deg()     # the outer line is k4geo's
 
     def tungsten_volume_l(self):
         ref = nzm.Nozzle()
-        full = ref.tungsten_volume_l()
+        full = (self.back or ref).tungsten_volume_l()
         def tipvol(planes):
             v = 0.0
             for (z0, a0, b0), (z1, a1, b1) in zip(planes, planes[1:]):
@@ -195,7 +211,8 @@ class TipNozzle:
                 cone = lambda r0, r1: math.pi * h / 3 * (r0 * r0 + r0 * r1 + r1 * r1)
                 v += cone(b0, b1) - cone(a0, a1)
             return v / 1000.0
-        return full - tipvol(Tip().polycone()) + tipvol(self.tip.polycone())
+        a = self.back.angle_deg if self.back is not None else 10.0
+        return full - tipvol(Tip().polycone(a)) + tipvol(self.tip.polycone(a))
 
 
 def check_k4geo():
