@@ -459,6 +459,7 @@ Two GDMLTP stages, so that every nozzle variant is tested against the
 | `shape.py`, `staged.py` | the continuous tip space; staged (two-step) evaluation of a tip |
 | `bo.py`, `bo_plots.py` | Bayesian optimisation over the tip space, its surrogate and figures |
 | `validate_bo.py` | full-simulation check of the optimum on independent decays |
+| `geometry_figs.py` | drawings of the nozzle: full longitudinal section, the first metre of k4geo and the optimised tip, and transverse cross-sections (figures `geom_*`, `xsec_*`) |
 | `probe.py` | diagnostic: the flux crossing the IP plane (a recording, non-stopping disk at z = 0) |
 | `overlay.Dockerfile` | rebuilds this checkout's g4sim on the published image |
 | `results/` | the scan and held-out tables (JSON), the source bookkeeping, and GDML for k4geo, the recommended tip-at-10 cm nozzle and the rejected candidate |
