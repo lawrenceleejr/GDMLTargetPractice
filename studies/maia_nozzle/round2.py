@@ -17,7 +17,7 @@ radius and pocket depth near their maxima). Round 2:
   are all points of this space.
 
     python3 round2.py stageA            # once, ~40 min
-    python3 round2.py run --budget 40   # batches of 4
+    python3 round2.py run --budget 28   # batches of 4, 1000 decays each
     python3 round2.py report
 """
 from __future__ import annotations
@@ -235,13 +235,16 @@ def stage_a(jobs=4, seed=7):
         staged.STAGEA = old
 
 
-def evaluate_tip(tip: Tip2, workdir, n_chunks=1, jobs=1, seed=7):
+N_SUB = 1000   # decays per optimiser evaluation (same subset for every candidate: CRN)
+
+
+def evaluate_tip(tip: Tip2, workdir, n_chunks=1, jobs=1, seed=7, n_events=N_SUB):
     """Stage B through staged.evaluate_tip's machinery, pointed at round 2."""
     old_a, old_gdml = staged.STAGEA, staged.shape.gdml
     staged.STAGEA = STAGEA
     staged.shape.gdml = lambda t, **kw: gdml(t)
     try:
-        return staged.evaluate_tip(tip, workdir, None, n_chunks=n_chunks, jobs=jobs, seed=seed)
+        return staged.evaluate_tip(tip, workdir, n_events, n_chunks=n_chunks, jobs=jobs, seed=seed)
     finally:
         staged.STAGEA, staged.shape.gdml = old_a, old_gdml
 
@@ -303,14 +306,14 @@ def loss(res, ref, n, noise_sd=0.03):
     return float(L), noise_sd ** 2, ratios
 
 
-def run(budget=40, q=4, seed=2027):
+def run(budget=28, q=4, seed=2027):
     fixed = np.load(STAGEA / "fixed.npz")
-    n = int(fixed["n_events"])
+    n = min(N_SUB, int(fixed["n_events"]))
     old = staged.STAGEA
     staged.STAGEA = STAGEA
     try:
-        staged.split_tipzone(1, None)
-        staged.split_tipzone(4, None)
+        staged.split_tipzone(1, N_SUB)
+        staged.split_tipzone(4, N_SUB)
     finally:
         staged.STAGEA = old
     ref = evaluate_tip(from_round1(shape.Tip()), R2 / "ref_k4geo", n_chunks=4, jobs=4)
@@ -373,6 +376,6 @@ if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["stageA", "run", "report"])
-    ap.add_argument("--budget", type=int, default=40)
+    ap.add_argument("--budget", type=int, default=28)
     a = ap.parse_args()
     {"stageA": stage_a, "run": lambda: run(a.budget), "report": report}[a.cmd]()
