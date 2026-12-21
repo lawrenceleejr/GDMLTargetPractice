@@ -431,7 +431,21 @@ reaches the detector without touching a tip.
 * **Denser material helps a little.** Pure tungsten (19.3 g/cm³) instead of
   the 18 g/cm³ alloy: −8% particles, −12% photons. Depleted uranium cuts
   photons by 25% but doubles the neutrons.
-ANGLES
+* **The cone angle is the big lever.** The optimised bore inside a wider
+  outer cone (full simulation, fresh decays, relative to k4geo):
+
+  | outer cone | hidden polar angle | all particles | photons | neutrons | energy |
+  |---|---|---|---|---|---|
+  | 10° | 10.0° | 0.59 ± 0.03 | 0.55 ± 0.04 | 0.73 ± 0.05 | 0.79 ± 0.05 |
+  | 12.5° | 12.3° | 0.41 ± 0.03 | 0.35 ± 0.02 | 0.58 ± 0.07 | 0.62 ± 0.07 |
+  | 15° | 14.7° | 0.26 ± 0.01 | 0.22 ± 0.02 | 0.35 ± 0.03 | 0.40 ± 0.02 |
+
+  Each 2.5° cuts the leak by about a third: the extra tungsten sits exactly
+  where the diagnostics put the photons' birthplaces, between the downstream
+  funnel and the detector. On this trend, another factor of 10 below the
+  optimised 10° nozzle would need a cone of roughly 20–23°. That gives up the
+  forward region down to |η| ≈ 1.6, an acceptance decision rather than a
+  shielding one.
 
 ### What this means for the nozzle
 
