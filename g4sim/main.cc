@@ -28,6 +28,8 @@
 #include "MyExceptionHandler.hh"
 #include "G4EmExtraPhysics.hh"
 #include "G4ParticleTable.hh"
+#include <cstdlib>
+#include <string>
 
 #ifdef USE_CELERITAS
 #include <CeleritasG4.hh>
@@ -66,7 +68,20 @@ int main(int argc, char** argv) {
     auto detector = new DetectorConstruction();
     runManager->SetUserInitialization(detector);
 
-    G4VModularPhysicsList* physics = factory.GetReferencePhysList("FTFP_BERT");
+    // Reference physics list: FTFP_BERT unless GDMLTP_PHYSICS_LIST names another
+    // (e.g. FTFP_BERT_HP or QGSP_BIC_HP for high-precision neutron transport
+    // below 20 MeV). Read here because a list must exist before any macro runs.
+    std::string listName = "FTFP_BERT";
+    if (const char* env = std::getenv("GDMLTP_PHYSICS_LIST")) {
+        if (*env) listName = env;
+    }
+    if (!factory.IsReferencePhysList(listName)) {
+        G4cerr << "g4sim: GDMLTP_PHYSICS_LIST=" << listName
+               << " is not a Geant4 reference physics list" << G4endl;
+        return 2;
+    }
+    G4cout << "g4sim: physics list " << listName << G4endl;
+    G4VModularPhysicsList* physics = factory.GetReferencePhysList(listName);
 
     //auto* nuPhysics = new G4NeutrinoPhysics();
     //physics->RegisterPhysics(nuPhysics);

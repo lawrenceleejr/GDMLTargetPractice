@@ -292,6 +292,9 @@ class Geant4Backend(Backend):
         env = {}
         if self.celer_disable(cfg):
             env["CELER_DISABLE"] = "1"
+        if cfg.geant4.get("physics_list"):
+            # read by g4sim at start-up (a list must exist before the macro runs)
+            env["GDMLTP_PHYSICS_LIST"] = str(cfg.geant4["physics_list"])
 
         return Prepared(argv=[macro_name],
                         image=image or self.image_for(cfg),

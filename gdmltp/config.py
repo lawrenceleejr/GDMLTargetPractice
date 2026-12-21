@@ -300,6 +300,10 @@ class RunConfig:
                 raise ConfigError(
                     "geant4.volume_fields entries look like {volume: Q1, quad: 250} "
                     "(gradient in T/m) or {volume: D1, dipole: \"0 2 0\"} (tesla)")
+        pl = g.get("physics_list")
+        if pl is not None and not (isinstance(pl, str) and pl.replace("_", "").isalnum()):
+            raise ConfigError("geant4.physics_list must be a Geant4 reference list name, "
+                              "e.g. FTFP_BERT_HP")
         hep = g.get("hepmc_input")
         if hep is not None and (not isinstance(hep, str) or not hep.strip()):
             raise ConfigError("geant4.hepmc_input must be a HepMC3 ASCII file name")
