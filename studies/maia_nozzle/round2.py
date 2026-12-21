@@ -335,14 +335,14 @@ def run(budget=28, q=4, seed=2027):
             evals += list(pool.map(lambda iu: do(iu[1], f"r{start + iu[0]:03d}"), enumerate(us)))
         _save(evals)
 
-    if not evals:
+    if len(evals) < 8:      # the seeded initial design; resumes mid-way
         r1 = json.loads((HERE / "results" / "bo_report.json").read_text())
         r1e = json.loads((HERE / "results" / "bo_evals.json").read_text())
         seeds = [from_round1(shape.Tip()),
                  from_round1(shape.Tip(**next(e for e in r1e if e["tag"] == "e030")["tip"])),
                  from_round1(shape.Tip(**r1["robust_minimum"]["tip"]))]
         init = [to_unit(s) for s in seeds] + list(qmc.Sobol(DIM, scramble=True, seed=seed).random(5))
-        for b0 in range(0, len(init), q):
+        for b0 in range(len(evals), len(init), q):
             batch(init[b0:b0 + q])
             print(f"init {len(evals)}: best L = {min(e['loss'] for e in evals):+.3f}", flush=True)
     while len(evals) < budget:

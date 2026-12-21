@@ -80,19 +80,25 @@ def photon_hit_prob(e):
     return np.where(max_deposit(e) >= SI_THR, p, 0.0)
 
 
-def _reaches(x, y, z, px, py, pz, box, steps=400, length=6000.0):
-    """Does the straight ray from (x, y, z) along p pass through the box?"""
-    p = np.sqrt(px ** 2 + py ** 2 + pz ** 2)
-    p = np.where(p > 0, p, 1.0)
+def _reaches(x, y, z, px, py, pz, box, steps=400, length=6000.0, block=20000):
+    """Does the straight ray from (x, y, z) along p pass through the box?
+    Sampled at `steps` points; done in blocks so memory stays ~100 MB even
+    for the millions of particles a closed-bore candidate leaks."""
+    out = np.zeros(len(x), bool)
     s = np.linspace(0, length, steps)[None, :]
-    X = x[:, None] + px[:, None] / p[:, None] * s
-    Y = y[:, None] + py[:, None] / p[:, None] * s
-    Z = z[:, None] + pz[:, None] / p[:, None] * s
-    R = np.sqrt(X * X + Y * Y)
-    inside = (R >= box["rmin"]) & (R <= box["rmax"]) & (np.abs(Z) <= box["zmax"])
-    if "zmin" in box:
-        inside &= np.abs(Z) >= box["zmin"]
-    return inside.any(axis=1)
+    for a in range(0, len(x), block):
+        b = slice(a, a + block)
+        p = np.sqrt(px[b] ** 2 + py[b] ** 2 + pz[b] ** 2)
+        p = np.where(p > 0, p, 1.0)
+        X = x[b, None] + (px[b] / p)[:, None] * s
+        Y = y[b, None] + (py[b] / p)[:, None] * s
+        Z = np.abs(z[b, None] + (pz[b] / p)[:, None] * s)
+        R = np.sqrt(X * X + Y * Y)
+        inside = (R >= box["rmin"]) & (R <= box["rmax"]) & (Z <= box["zmax"])
+        if "zmin" in box:
+            inside &= Z >= box["zmin"]
+        out[b] = inside.any(axis=1)
+    return out
 
 
 def bunch_times(source, n_events=None, first=0):
