@@ -456,6 +456,33 @@ On fresh decays, full simulation, relative to k4geo:
   tracker term (the rest leaves through the beam pipe at the IP).
 * The wider cone works on exactly that: at 15°, tracker 0.21 and ECAL 0.18.
 
+### Standard figures for every design (`standard_figs.py`)
+
+Every design simulated in full is shown with two standard figures:
+
+* **The energy spectrum of what emerges**: kinetic energy of the photons,
+  neutrons and e± entering the detector region, per decay, the designs
+  overlaid (`figures/<set>_spectrum_{photon,neutron,electron}.pdf`). The
+  tracker (15 keV in silicon) and ECAL (0.5 MeV) thresholds are marked.
+* **Where the energy is deposited**: energy density per decay on an r-z
+  mesh (5 mm × 2 cm, r < 60 cm, |z| < 6.2 m; the Geant4 scoring mesh from
+  `geant4.edep_mesh`), with the nozzle outline on it, over the full length
+  and for |z| < 2.5 m (`figures/<set>_edep_<design>_{full,tip}.pdf`), and the
+  ratio to k4geo (`figures/<set>_edep_ratio_<design>.pdf`). The mesh total
+  equals the per-event deposit sum, so nothing deposits outside it.
+
+The maps need runs made since the mesh was added (the HP check and the
+final validation). The spectra exist for every run. On the fresh decays
+(`figures/fresh_spectrum_*.pdf`):
+
+* **Photons:** the optimised tip removes them across 0.3–10 MeV, the band
+  that the ECAL threshold keeps. The 15° cone removes four times more there.
+  The 25 cm back adds photons at 1–100 MeV, from the upstream back section,
+  but they leave far from the tracker and the ECAL acceptance (see the
+  occupancy table).
+* **Neutrons:** they peak at 0.1–1 MeV (evaporation), with a second bump at
+  30–300 MeV. Slimming the back raises both; the wider cone lowers both.
+
 ### How far can the shape take it? (`bounds.py`)
 
 To bound what *any* tip shape could do, the staged simulation was re-run
