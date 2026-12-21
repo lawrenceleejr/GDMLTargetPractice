@@ -406,6 +406,56 @@ the full simulation, relative to k4geo:
 * Even at 7.8 t (−73%) the optimised tip sends fewer particles into the
   detector than the full k4geo nozzle, but the leaked energy is ×1.7.
 
+### What the tracker and the ECAL see (`occupancy.py`)
+
+Counting every particle that crosses into the detector region over-weights
+what the detector never sees. `occupancy.py` scores each leaked particle by
+its chance to make a hit, using the MAIA_v0 envelopes in k4geo:
+
+* **prompt only**: arrival within ±1 ns of the bunch crossing, after
+  removing the time of flight from the IP. Slow neutrons (median 60–70 ns
+  late) and capture gammas (µs) drop out;
+* **tracker** (r 30–1500 mm, |z| ≤ 2306 mm), hits per silicon layer:
+  - a charged particle counts if its **helix in the 5 T field can reach
+    r = 30 mm**. A 2 MeV electron curls at 1.3 mm, so most of what leaves
+    through the beam pipe at r = 24 mm spirals along it and never reaches the
+    first vertex layer (k4geo: 1.17 prompt charged per decay leave there,
+    0.46 could reach it);
+  - a photon counts its **probability to interact in 300 µm of silicon**, and
+    only if it **can free charge above threshold**: photoabsorption below
+    60 keV, else the Compton edge, must exceed a 15 keV deposit (~4000
+    electron-hole pairs). Lower-energy photons make no hit and do not count;
+* **ECAL** (barrel and endcaps): prompt photons above 0.5 MeV whose straight
+  path reaches it, counted and summed in energy.
+
+Thresholds and window are parameters at the top of `occupancy.py`. Per
+decay, k4geo gives **0.63 tracker hits per layer** (0.51 from charged
+particles, 0.12 from photons) and **22.5 photons (44 MeV) into the ECAL**.
+On fresh decays, full simulation, relative to k4geo:
+
+| design | tracker hits | ECAL photons | ECAL energy | prompt particles | all particles | W per nozzle |
+|---|---|---|---|---|---|---|
+| k4geo | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 | 1.00 | 28.5 t |
+| e030 (10 deg) | 0.49 ± 0.04 | 0.49 ± 0.04 | 0.46 ± 0.04 | 0.50 | 0.59 | 28.5 t |
+| robust optimum | 0.76 ± 0.06 | 0.59 ± 0.06 | 0.58 ± 0.06 | 0.62 | 0.69 | 28.5 t |
+| e030, back 45 cm | 0.49 ± 0.04 | 0.50 ± 0.04 | 0.48 ± 0.04 | 0.52 | 0.67 | 19.7 t |
+| e030, back 35 cm | 0.52 ± 0.04 | 0.51 ± 0.04 | 0.49 ± 0.04 | 0.53 | 0.70 | 12.8 t |
+| e030, back 25 cm | 0.52 ± 0.04 | 0.50 ± 0.04 | 0.48 ± 0.04 | 0.52 | 0.87 | 7.8 t |
+| e030, 12.5 deg | 0.34 ± 0.03 | 0.29 ± 0.02 | 0.28 ± 0.02 | 0.32 | 0.41 | 31.8 t |
+| e030, 15 deg | 0.21 ± 0.02 | 0.18 ± 0.02 | 0.16 ± 0.02 | 0.20 | 0.26 | 35.6 t |
+
+* **The back sections beyond 1 m put nothing into the tracker or the
+  ECAL**, in every design. So the slimmer back costs no occupancy: **with the
+  optimised tip, a 25 cm back (7.8 t of tungsten per nozzle, −73%) gives the
+  same tracker and ECAL occupancy (0.52, 0.50) as the full 28.5 t nozzle.**
+  What slimming does raise is the slow-neutron and energy leak into the
+  HCAL and muon endcaps and the forward region ("all particles" 0.59 → 0.87).
+  Check that against their radiation budget before choosing the radius.
+* With the optimised tip at 10°, what is left comes from the **downstream
+  tip cone**: 9.6 of the 11 ECAL photons per decay, and about half the
+  tracker term (the rest leaves through the beam pipe at the IP).
+* The wider cone works on exactly that: at 15°, tracker 0.21 and ECAL 0.18.
+
 ### How far can the shape take it? (`bounds.py`)
 
 To bound what *any* tip shape could do, the staged simulation was re-run
