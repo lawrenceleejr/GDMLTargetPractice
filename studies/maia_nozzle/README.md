@@ -359,6 +359,80 @@ simulation, against k4geo on the same events:
   (+0.7) and out of the downstream cladding (+0.6), where the pocket wall at
   1 m now stops part of the core.
 
+## Mass, cost and how far the leak can go down
+
+### What the remaining leak is (`diag.py`)
+
+A full simulation with `/analysis/exitInfo` records, for every particle that
+enters the detector, where its track was born, with what energy, by which
+process and in which volume. Optimised tip (e030), 1000 fresh decays, per
+decay:
+
+* **17 photons, prompt.** 93% arrive within 1 ns of the bunch crossing, so
+  they are not late neutron-capture gammas. 12 are born in the
+  **downstream** tip at z = 5–50 cm, mostly 0.5–5 cm under its outer surface,
+  by bremsstrahlung and annihilation in showers. Lines that get past the
+  upstream nozzle strike the downstream funnel at 20–50 cm, where the 10°
+  cone leaves only 3–9 cm of tungsten, and ~1 MeV photons need about 1 cm per
+  factor of 3.
+* **8.8 neutrons, slow** (median 60–70 ns after the crossing; about 1 per
+  decay is within 1 ns), from neutron-inelastic reactions in the tungsten.
+  They leave through the tip cones (6) and the back sections (2.8).
+
+### Mass (`mass.py`)
+
+98% of the tungsten is in the layered section beyond 1 m, and there the
+outer cone (17.6 cm at 1 m to 55 cm at 5.95 m) is far inside the 10°
+acceptance, which would allow about 1 m of radius at 5.95 m. Its size is a
+shielding choice. With the optimised tip, the same liner thickness and 4 cm
+of cladding under a smaller outer radius at 5.95 m, on fresh decays with
+the full simulation, relative to k4geo:
+
+| back radius at 5.95 m | W per nozzle | all particles | photons | neutrons | energy |
+|---|---|---|---|---|---|
+| 55 cm (k4geo) | 28.5 t | 0.59 ± 0.03 | 0.55 ± 0.04 | 0.73 ± 0.05 | 0.79 ± 0.05 |
+| 45 cm | 19.7 t | 0.67 ± 0.04 | 0.58 ± 0.04 | 0.91 ± 0.10 | 1.11 ± 0.11 |
+| 35 cm | 12.8 t | 0.70 ± 0.04 | 0.64 ± 0.04 | 0.88 ± 0.06 | 1.17 ± 0.09 |
+| 25 cm | 7.8 t | 0.87 ± 0.05 | 0.81 ± 0.05 | 1.04 ± 0.08 | 1.66 ± 0.12 |
+
+* The outer tungsten is not free: slimming raises the leak. All of the extra
+  leak leaves the **upstream** back section, near its far end (where the
+  final-focus flux enters) and just behind the tip; the downstream back
+  section's leak does not change.
+* The 35 cm back section is a good trade: **12.8 t instead of 28.5 t of
+  tungsten per nozzle (−55%)**, and still 30% fewer particles into the
+  detector than k4geo. The leaked energy is then 17% above k4geo's, mostly as
+  neutrons and photons out of the upstream back section.
+* Even at 7.8 t (−73%) the optimised tip sends fewer particles into the
+  detector than the full k4geo nozzle, but the leaked energy is ×1.7.
+
+### How far can the shape take it? (`bounds.py`)
+
+To bound what *any* tip shape could do, the staged simulation was re-run
+with the tips as perfect absorbers: a track touching tip tungsten is stopped
+and not counted. What remains is the leak of the back sections and of what
+reaches the detector without touching a tip.
+
+| optimised bore, staged, all 3493 events | all particles | photons | neutrons | energy |
+|---|---|---|---|---|
+| tungsten alloy, 18 g/cm³ (as validated) | 0.617 ± 0.033 | 0.580 ± 0.037 | 0.721 ± 0.040 | 0.799 ± 0.039 |
+| pure tungsten, 19.3 g/cm³ | 0.567 ± 0.030 | 0.512 ± 0.032 | 0.717 ± 0.038 | 0.753 ± 0.031 |
+| depleted uranium, 19.05 g/cm³ | 0.700 ± 0.050 | 0.437 ± 0.028 | 1.457 ± 0.143 | 0.854 ± 0.061 |
+| perfectly absorbing tip (floor) | 0.100 ± 0.006 | 0.055 ± 0.005 | 0.236 ± 0.014 | 0.320 ± 0.021 |
+| perfectly absorbing k4geo tip (floor) | 0.093 ± 0.007 | 0.050 ± 0.005 | 0.223 ± 0.019 | 0.320 ± 0.021 |
+
+* **The floor at the 10° acceptance is 0.10 of k4geo's particles.** The
+  optimised tip is at 0.60, so no tip shape can gain more than ~6× from
+  here, and a real tungsten tip will stay well above a perfect absorber.
+  **Another order of magnitude below the current optimum (≈ 0.06 of k4geo)
+  is below that floor:** it cannot come from reshaping the tip at this
+  acceptance. It needs the back sections, the acceptance, or measures
+  outside the nozzle as well.
+* **Denser material helps a little.** Pure tungsten (19.3 g/cm³) instead of
+  the 18 g/cm³ alloy: −8% particles, −12% photons. Depleted uranium cuts
+  photons by 25% but doubles the neutrons.
+ANGLES
+
 ### What this means for the nozzle
 
 1. **Reshape the tip; keep everything behind 1 m.** Recommended: **e030**
