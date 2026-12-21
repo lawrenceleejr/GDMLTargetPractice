@@ -61,6 +61,20 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fExitEnterCmd->SetDefaultValue(true);
     fExitEnterCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
+    fExitKillFirstCmd = new G4UIcmdWithABool("/analysis/exitKillFirstOnly", this);
+    fExitKillFirstCmd->SetGuidance("With exitKill: stop tracks only at the FIRST exit volume;");
+    fExitKillFirstCmd->SetGuidance("  the others are scoring planes, recorded and passed through.");
+    fExitKillFirstCmd->SetParameterName("on", true);
+    fExitKillFirstCmd->SetDefaultValue(true);
+    fExitKillFirstCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+    fExitPdgSecCmd = new G4UIcmdWithAString("/analysis/exitPdgSecondary", this);
+    fExitPdgSecCmd->SetGuidance("PDG codes (comma separated) recorded at the 2nd..n-th exit");
+    fExitPdgSecCmd->SetGuidance("  volumes, e.g. 13,-13; empty = all particles.");
+    fExitPdgSecCmd->SetParameterName("pdgs", true);
+    fExitPdgSecCmd->SetDefaultValue("");
+    fExitPdgSecCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
     fExitInfoCmd = new G4UIcmdWithAString("/analysis/exitInfo", this);
     fExitInfoCmd->SetGuidance("CSV of provenance for each recorded crossing: creator process,");
     fExitInfoCmd->SetGuidance("  creation vertex, energy and volume, and the volume left.");
@@ -91,6 +105,8 @@ RunActionMessenger::~RunActionMessenger()
     delete fExitMinKECmd;
     delete fExitKillCmd;
     delete fExitEnterCmd;
+    delete fExitKillFirstCmd;
+    delete fExitPdgSecCmd;
     delete fExitInfoCmd;
     delete fRecordStepsCmd;
     delete fRecordTracksCmd;
@@ -115,6 +131,10 @@ void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
     } else if (cmd == fExitEnterCmd) {
         fRunAction->GetExitWriter()->SetRecordEntering(
             fExitEnterCmd->GetNewBoolValue(val));
+    } else if (cmd == fExitKillFirstCmd) {
+        fRunAction->GetExitWriter()->SetKillFirstOnly(fExitKillFirstCmd->GetNewBoolValue(val));
+    } else if (cmd == fExitPdgSecCmd) {
+        fRunAction->GetExitWriter()->SetSecondaryPdgs(val);
     } else if (cmd == fExitInfoCmd) {
         fRunAction->GetExitWriter()->SetInfoFile(val);
     } else if (cmd == fRecordStepsCmd) {

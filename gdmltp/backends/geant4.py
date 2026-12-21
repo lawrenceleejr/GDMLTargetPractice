@@ -113,6 +113,15 @@ def _exit_hepmc_lines(cfg):
         lines.append("/analysis/exitKill true")
     if cfg.geant4.get("exit_enter"):
         lines.append("/analysis/exitEnter true")
+    if "exit_kill_first_only" in cfg.geant4:
+        # with several exit volumes: stop tracks at the first only, the others
+        # are scoring planes that record and pass tracks through
+        lines.append("/analysis/exitKillFirstOnly "
+                     f"{'true' if cfg.geant4['exit_kill_first_only'] else 'false'}")
+    pdgs = cfg.geant4.get("exit_pdg_secondary")
+    if pdgs:
+        # only these particles are recorded at the 2nd..n-th exit volumes
+        lines.append("/analysis/exitPdgSecondary " + ",".join(str(int(p)) for p in pdgs))
     if cfg.geant4.get("exit_info"):
         lines.append(f"/analysis/exitInfo {cfg.geant4['exit_info']}")
     return lines

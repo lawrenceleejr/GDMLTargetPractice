@@ -1,3 +1,4 @@
+#include <sstream>
 #include "ExitWriter.hh"
 
 #include "G4SystemOfUnits.hh"
@@ -140,4 +141,15 @@ void ExitWriter::EndEvent(int eventID, int primaryPDG, double primaryEnergy,
 
     fWriter->write_event(evt);
     ++fEvents;
+}
+
+
+void ExitWriter::SetSecondaryPdgs(const G4String& list)
+{
+    fSecondaryPdgs.clear();
+    std::string item;
+    std::string text(list);
+    for (char& ch : text) if (ch == ',') ch = ' ';
+    std::istringstream in(text);
+    while (in >> item) fSecondaryPdgs.push_back(std::stoi(item));
 }

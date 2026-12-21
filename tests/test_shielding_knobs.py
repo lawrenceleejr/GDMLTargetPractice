@@ -135,3 +135,17 @@ def test_edep_mesh_fluence_quantities_and_dumps():
                           "/score/dumpQuantityToFile edep nFlux fluence_neutron.csv"]
     with pytest.raises(config.ConfigError, match="edep_mesh"):
         config.RunConfig(gdml="n.gdml", geant4={"edep_mesh": {"fluence": ["muon"]}}).validate()
+
+
+def test_scoring_planes_pass_tracks_and_filter_pdg():
+    mac = _lines(geant4.build_macro(_cfg(
+        exit_hepmc="leak.hepmc", exit_volume=["Detector", "TagPlane1"], exit_enter=True,
+        exit_kill=True, exit_kill_first_only=True, exit_pdg_secondary=[13, -13])))
+    assert "/analysis/exitKillFirstOnly true" in mac
+    assert "/analysis/exitPdgSecondary 13,-13" in mac
+    assert mac.index("/analysis/exitPdgSecondary 13,-13") < mac.index("/run/beamOn 10")
+    for bad in ({"exit_hepmc": "x.hepmc", "exit_volume": "D", "exit_pdg_secondary": "13"},
+                {"exit_hepmc": "x.hepmc", "exit_volume": "D", "exit_kill_first_only": "yes"},
+                {"exit_kill_first_only": True}):
+        with pytest.raises(config.ConfigError):
+            config.RunConfig(gdml="n.gdml", geant4=bad).validate()

@@ -74,6 +74,19 @@ public:
     /// false (default): record tracks LEAVING the volume; true: record tracks
     /// ENTERING it -- e.g. the flux into a detector envelope from its shielding.
     void SetRecordEntering(bool enter) { fEnter = enter; }
+    /// true: /analysis/exitKill stops tracks only at the FIRST watched volume
+    /// (e.g. the detector envelope); the others (status >= 101) are recorded
+    /// and transported on -- thin scoring planes inside a shield.
+    void SetKillFirstOnly(bool v) { fKillFirstOnly = v; }
+    /// PDG codes recorded at the 2nd..n-th watched volumes (empty: all), e.g.
+    /// "13,-13" to keep only muons on scoring planes inside a shower.
+    void SetSecondaryPdgs(const G4String& list);
+    bool KillFirstOnly() const { return fKillFirstOnly; }
+    bool SecondaryPdgAccepted(int pdg) const {
+        if (fSecondaryPdgs.empty()) return true;
+        for (int p : fSecondaryPdgs) if (p == pdg) return true;
+        return false;
+    }
 
     bool Enabled() const { return fEnabled; }
     const G4String& Volume() const { return fVolume; }   ///< empty/"World" = the world boundary
@@ -103,6 +116,8 @@ private:
     double fMinKE = 0.0;
     bool fKill = false;
     bool fEnter = false;
+    bool fKillFirstOnly = false;
+    std::vector<int> fSecondaryPdgs;
 
     std::unique_ptr<HepMC3::WriterAscii> fWriter;
     std::vector<Crossing> fCrossings;

@@ -249,7 +249,8 @@ class RunConfig:
         g = self.geant4
         path = g.get("exit_hepmc")
         if path is None:
-            for key in ("exit_volume", "exit_min_ke", "exit_kill", "exit_enter", "exit_info"):
+            for key in ("exit_volume", "exit_min_ke", "exit_kill", "exit_enter", "exit_info",
+                        "exit_kill_first_only", "exit_pdg_secondary"):
                 if key in g:
                     raise ConfigError(
                         f"geant4.{key} only means something with "
@@ -257,7 +258,12 @@ class RunConfig:
             return
         if not isinstance(path, str) or not path.strip():
             raise ConfigError("geant4.exit_hepmc must be a file name, e.g. exit.hepmc")
-        for key in ("exit_kill", "exit_enter"):
+        pdgs = g.get("exit_pdg_secondary")
+        if pdgs is not None and not (isinstance(pdgs, list) and all(
+                isinstance(p, int) and not isinstance(p, bool) for p in pdgs)):
+            raise ConfigError("geant4.exit_pdg_secondary must be a list of PDG codes, "
+                              "e.g. [13, -13]")
+        for key in ("exit_kill", "exit_enter", "exit_kill_first_only"):
             if key in g and not isinstance(g[key], bool):
                 raise ConfigError(
                     f"geant4.{key} must be true or false, got {g[key]!r}")

@@ -199,6 +199,7 @@ void SteppingAction::RecordExitCrossing(const G4Step* step)
     if (!leaving) return;
 
     auto* def = track->GetDefinition();
+    if (hepStatus != 1 && !writer->SecondaryPdgAccepted(def->GetPDGEncoding())) return;
     ExitWriter::Crossing c;
     c.pdg = def->GetPDGEncoding();
     c.trackID = track->GetTrackID();
@@ -225,5 +226,6 @@ void SteppingAction::RecordExitCrossing(const G4Step* step)
 
     // Stop here when asked: for a staged run the next stage continues from this
     // surface, so transporting past it in THIS stage would double count.
-    if (writer->KillAtBoundary()) track->SetTrackStatus(fStopAndKill);
+    if (writer->KillAtBoundary() && (hepStatus == 1 || !writer->KillFirstOnly()))
+        track->SetTrackStatus(fStopAndKill);
 }
