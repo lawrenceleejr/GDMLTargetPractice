@@ -290,7 +290,7 @@ class RunConfig:
         for key in ("record_steps", "record_tracks", "synchrotron"):
             if key in g and not isinstance(g[key], bool):
                 raise ConfigError(f"geant4.{key} must be true or false, got {g[key]!r}")
-        for key in ("pre_init", "commands"):
+        for key in ("pre_init", "commands", "post_run"):
             if key in g and not (isinstance(g[key], list)
                                  and all(isinstance(c, str) for c in g[key])):
                 raise ConfigError(f"geant4.{key} must be a list of macro command strings")
@@ -300,6 +300,15 @@ class RunConfig:
                 raise ConfigError(
                     "geant4.volume_fields entries look like {volume: Q1, quad: 250} "
                     "(gradient in T/m) or {volume: D1, dipole: \"0 2 0\"} (tesla)")
+        m = g.get("edep_mesh")
+        if m is not None and not isinstance(m, bool):
+            ok = isinstance(m, dict) and set(m) <= {"rmax_cm", "halfz_cm", "n_r", "n_z", "file"}
+            ok = ok and all(isinstance(m[k], (int, float)) and m[k] > 0
+                            for k in ("rmax_cm", "halfz_cm", "n_r", "n_z") if k in m)
+            if not ok:
+                raise ConfigError(
+                    "geant4.edep_mesh is true or {rmax_cm, halfz_cm, n_r, n_z, file} "
+                    "(positive numbers; a cylinder around the z axis)")
         pl = g.get("physics_list")
         if pl is not None and not (isinstance(pl, str) and pl.replace("_", "").isalnum()):
             raise ConfigError("geant4.physics_list must be a Geant4 reference list name, "

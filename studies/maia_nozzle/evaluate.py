@@ -63,7 +63,34 @@ def split_source(source, n_chunks, out_dir, n_events=None, shuffle_seed=11, firs
     return chunks, e_in, origins
 
 
-def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, info=False, physics_list=None):
+# r-z energy-deposition mesh scored in every full simulation (the nozzles
+# end at |z| = 5.95 m and reach r = 55 cm): 5 mm in r, 2 cm in z
+MESH = {"rmax_cm": 60.0, "halfz_cm": 620.0, "n_r": 120, "n_z": 620, "file": "edep_mesh.csv"}
+
+
+def read_mesh(path):
+    """G4ScoringManager CSV dump of the cylinder mesh -> array [n_r, n_z] (MeV)."""
+    cols = None
+    rows = []
+    with open(path) as f:
+        for line in f:
+            if line.startswith("#"):
+                if "," in line:
+                    cols = [c.strip().split()[0].split("(")[0] for c in line[1:].split(",")]
+                continue
+            if line.strip():
+                rows.append([float(v) for v in line.split(",")])
+    a = np.array(rows)
+    names = [c.lower() for c in cols]
+    ir, iz = a[:, names.index("ir")].astype(int), a[:, names.index("iz")].astype(int)
+    val = a[:, names.index("total")]
+    out = np.zeros((ir.max() + 1, iz.max() + 1))
+    np.add.at(out, (ir, iz), val)
+    return out
+
+
+def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, info=False, physics_list=None,
+                  mesh=True):
     g4 = {
         "hepmc_input": chunk_name,
         "record_steps": False,
@@ -79,6 +106,8 @@ def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, info=False, physics
         g4["exit_info"] = "leak_info.csv"
     if physics_list:
         g4["physics_list"] = physics_list
+    if mesh:
+        g4["edep_mesh"] = dict(MESH)
     return {"generator": "geant4", "geometry": {"gdml": gdml_name},
             "beam": {"particle": "e-", "energy": "1 GeV"},
             "run": {"events": int(n), "output": "output.root", "seed": int(seed)},
@@ -135,6 +164,11 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
 
     n_tot = sum(n for _, _, n in tasks)
     edep = np.zeros(n_tot)
+    rz = None
+    for d, _, _ in tasks:
+        m = d / "run" / MESH["file"]
+        if m.exists():
+            rz = read_mesh(m) if rz is None else rz + read_mesh(m)
     cx = {k: [] for k in ("event", "pdg", "ke", "x", "y", "z", "px", "py", "pz", "t")}
     for d, first, n in tasks:
         edep[first:first + n] = _edep(d / "run")
@@ -153,6 +187,9 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
                 f.unlink()
     out = {f"cx_{k}": np.array(v) for k, v in cx.items()}
     out["edep"] = edep
+    if rz is not None:       # deposited energy, MeV summed over all events
+        out["edep_rz"] = rz
+        out["edep_rz_extent"] = np.array([MESH["rmax_cm"], MESH["halfz_cm"]])
     out["params"] = np.array(json.dumps(nz.to_dict()))
     np.savez_compressed(res_path, **out)
     return out

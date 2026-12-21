@@ -5,6 +5,7 @@
 #include "G4NeutrinoTau.hh"
 #include "G4AntiNeutrinoTau.hh"
 #include "G4RunManager.hh"
+#include "G4ScoringManager.hh"
 #include "G4UImanager.hh"
 #include "G4VisExecutive.hh"
 #include "G4UIExecutive.hh"
@@ -64,6 +65,10 @@ int main(int argc, char** argv) {
 
   // Create the run manager
     G4RunManager* runManager = new G4RunManager;
+    // Enables the /score/ command-based scoring meshes (e.g. an energy
+    // deposition map; gdmltp's geant4.edep_mesh). Costs nothing unless a
+    // mesh is defined.
+    G4ScoringManager::GetScoringManager();
 
     auto detector = new DetectorConstruction();
     runManager->SetUserInitialization(detector);

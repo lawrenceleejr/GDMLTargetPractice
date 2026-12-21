@@ -98,3 +98,27 @@ def test_physics_list_goes_to_the_engine_environment(tmp_path):
 def test_physics_list_validation():
     with pytest.raises(config.ConfigError, match="physics_list"):
         config.RunConfig(gdml="n.gdml", geant4={"physics_list": "FTFP BERT; rm"}).validate()
+
+
+def test_edep_mesh_defined_after_initialize_and_dumped_after_the_run():
+    lines = _lines(geant4.build_macro(_cfg(edep_mesh={"rmax_cm": 30, "n_r": 60},
+                                           post_run=["/control/echo done"])))
+    init, beam = lines.index("/run/initialize"), lines.index("/run/beamOn 10")
+    create = lines.index("/score/create/cylinderMesh edep")
+    assert init < create < beam
+    assert "/score/mesh/cylinderSize 30 620.0 cm" in lines
+    assert "/score/mesh/nBin 60 620 1" in lines
+    assert lines.index("/score/dumpQuantityToFile edep eDep edep_mesh.csv") > beam
+    assert lines[-1] == "/control/echo done"
+
+
+def test_edep_mesh_true_and_hepmc_input():
+    lines = _lines(geant4.build_macro(_cfg(edep_mesh=True, hepmc_input="s.hepmc")))
+    assert lines[-1] == "/score/dumpQuantityToFile edep eDep edep_mesh.csv"
+    assert "/score/mesh/nBin 120 620 1" in lines
+
+
+@pytest.mark.parametrize("m", [{"rmax": 3}, {"n_r": 0}, "yes"])
+def test_edep_mesh_validation(m):
+    with pytest.raises(config.ConfigError, match="edep_mesh"):
+        config.RunConfig(gdml="n.gdml", geant4={"edep_mesh": m}).validate()

@@ -157,11 +157,59 @@ def _post_init_lines(cfg):
         else:
             b = str(f["dipole"]).replace(",", " ")
             lines.append(f"/detector/volumeField {f['volume']} dipole {b}")
+    lines += _edep_mesh_lines(cfg)
     lines += list(g.get("commands", []) or [])
     return lines
 
 
+EDEP_MESH_DEFAULTS = {"rmax_cm": 60.0, "halfz_cm": 620.0, "n_r": 120, "n_z": 620,
+                      "file": "edep_mesh.csv"}
+
+
+def _edep_mesh_lines(cfg):
+    """`geant4.edep_mesh`: deposited energy on a cylindrical r-z mesh around
+    the beam (z) axis, written after the run as CSV (G4ScoringManager).
+
+      edep_mesh: {rmax_cm: 60, halfz_cm: 620, n_r: 120, n_z: 620, file: edep_mesh.csv}
+      edep_mesh: true          # the defaults above
+    """
+    m = _edep_mesh(cfg)
+    if m is None:
+        return []
+    return ["/score/create/cylinderMesh edep",
+            f"/score/mesh/cylinderSize {m['rmax_cm']} {m['halfz_cm']} cm",
+            f"/score/mesh/nBin {int(m['n_r'])} {int(m['n_z'])} 1",
+            "/score/quantity/energyDeposit eDep MeV",
+            "/score/close"]
+
+
+def _edep_mesh(cfg):
+    m = cfg.geant4.get("edep_mesh")
+    if not m:
+        return None
+    return {**EDEP_MESH_DEFAULTS, **(m if isinstance(m, dict) else {})}
+
+
+def _post_run_lines(cfg):
+    """After /run/beamOn: dump the scoring mesh, then `post_run` verbatim."""
+    lines = []
+    m = _edep_mesh(cfg)
+    if m is not None:
+        lines.append(f"/score/dumpQuantityToFile edep eDep {m['file']}")
+    lines += list(cfg.geant4.get("post_run", []) or [])
+    return lines
+
+
+def _with_post_run(cfg, text):
+    tail = _post_run_lines(cfg)
+    return text + ("\n".join(tail) + "\n" if tail else "")
+
+
 def build_macro(cfg, beam_file=None) -> str:
+    return _with_post_run(cfg, _build_macro(cfg, beam_file))
+
+
+def _build_macro(cfg, beam_file=None) -> str:
     """Render `cfg` to Geant4 macro text.
 
     Order matters only in that /analysis/neutrinoMode, the seed and the field
