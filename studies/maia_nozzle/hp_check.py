@@ -8,7 +8,8 @@ with HP, neutrons thermalise and are captured in the tungsten and the
 borated liner, and their capture gammas arrive microseconds late.
 
     python3 hp_check.py run [--with-round2]
-    python3 hp_check.py table
+    python3 hp_check.py table      # also draws the standard figures
+    python3 hp_check.py figs
 """
 import json, sys
 from pathlib import Path
@@ -126,9 +127,25 @@ def table(with_round2=False):
               f" | k4geo-normalised per decay: all {row['per_decay_all']['N']:.1f}, "
               f"prompt {row['per_decay_prompt']['N']:.1f}")
     (WORK / "table_hp.json").write_text(json.dumps(out, indent=1, default=float))
+    figs(with_round2)
     return out
+
+
+LABELS = {"k4geo": "k4geo", "e030": "e030", "e030_r35": "e030, back 35 cm",
+          "e030_15deg": "e030, 15° cone", "round2": "round 2"}
+
+
+def figs(with_round2=False):
+    """Standard figures (standard_figs.py): emerging spectra, r-z deposition
+    maps and ratio maps to k4geo, all with FTFP_BERT_HP."""
+    import standard_figs
+    meta = json.loads((WORK / "source2" / "source.json").read_text())
+    n_dec = N_EV * meta["n_decays"] / meta["n_events"]
+    runs = [(LABELS[k], HP / k) for k in designs(with_round2) if (HP / k / "result.npz").exists()]
+    for p in standard_figs.make(runs, n_dec, "hp"):
+        print(p)
 
 
 if __name__ == "__main__":
     w = "--with-round2" in sys.argv
-    run(w) if sys.argv[1] == "run" else table(w)
+    {"run": run, "table": table, "figs": figs}[sys.argv[1]](w)
