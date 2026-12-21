@@ -82,3 +82,19 @@ def test_maia_nozzle_reference_reproduces_k4geo():
         assert 'name="Detector"' in text and "NozzleW_left_s" in text
     finally:
         sys.path.remove(str(study))
+
+
+def test_physics_list_goes_to_the_engine_environment(tmp_path):
+    from gdmltp.backends.geant4 import Geant4Backend
+    (tmp_path / "n.gdml").write_text("<gdml/>")
+    cfg = config.RunConfig(gdml=str(tmp_path / "n.gdml"),
+                           geant4={"physics_list": "FTFP_BERT_HP"},
+                           run=config.RunSettings(events=1, seed=1))
+    cfg.validate()
+    prep = Geant4Backend().prepare(cfg, tmp_path)
+    assert prep.env["GDMLTP_PHYSICS_LIST"] == "FTFP_BERT_HP"
+
+
+def test_physics_list_validation():
+    with pytest.raises(config.ConfigError, match="physics_list"):
+        config.RunConfig(gdml="n.gdml", geant4={"physics_list": "FTFP BERT; rm"}).validate()
