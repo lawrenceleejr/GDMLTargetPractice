@@ -44,6 +44,11 @@ void ExitWriter::BeginRun()
     }
     fWritten = 0;
     fEvents = 0;
+    if (!fInfoPath.empty()) {
+        fInfo = std::make_unique<std::ofstream>(fInfoPath);
+        *fInfo << "event,status,pdg,ke_MeV,x_mm,y_mm,z_mm,t_ns,vx_mm,vy_mm,vz_mm,vertex_ke_MeV,"
+                  "creator,vertex_volume,from_volume\n";
+    }
     G4cout << "Exit HepMC3: recording particles "
            << (fEnter ? "entering " : "leaving ")
            << (fVolume.empty() ? G4String("the world") : fVolume)
@@ -55,6 +60,7 @@ void ExitWriter::BeginRun()
 
 void ExitWriter::EndRun()
 {
+    if (fInfo) { fInfo->close(); fInfo.reset(); }
     if (!fWriter) return;
     fWriter->close();
     fWriter.reset();
@@ -70,6 +76,17 @@ void ExitWriter::EndEvent(int eventID, int primaryPDG, double primaryEnergy,
     HepMC3::GenEvent evt(HepMC3::Units::MEV, HepMC3::Units::MM);
     evt.set_event_number(eventID);
 
+    if (fInfo) {
+        for (const auto& c : fCrossings) {
+            *fInfo << eventID << ',' << c.status << ',' << c.pdg << ','
+                   << (c.energy - c.mass) / MeV << ','
+                   << c.position.x() / mm << ',' << c.position.y() / mm << ','
+                   << c.position.z() / mm << ',' << c.time / ns << ','
+                   << c.vertex.x() / mm << ',' << c.vertex.y() / mm << ','
+                   << c.vertex.z() / mm << ',' << c.vertexKE / MeV << ','
+                   << c.creator << ',' << c.vertexVolume << ',' << c.fromVolume << '\n';
+        }
+    }
     for (const auto& c : fCrossings) {
         // HepMC3 stores the vertex time as a length (x0 = c*t); the reader
         // divides by c to recover ns (see PrimaryGenerator::LoadEventFile).

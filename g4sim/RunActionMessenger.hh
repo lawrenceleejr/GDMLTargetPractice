@@ -25,6 +25,7 @@ private:
     G4UIcmdWithADoubleAndUnit* fExitMinKECmd;
     G4UIcmdWithABool* fExitKillCmd;
     G4UIcmdWithABool* fExitEnterCmd;
+    G4UIcmdWithAString* fExitInfoCmd;
     // Per-step / per-track ntuple records (off for very large showers).
     G4UIcmdWithABool* fRecordStepsCmd;
     G4UIcmdWithABool* fRecordTracksCmd;

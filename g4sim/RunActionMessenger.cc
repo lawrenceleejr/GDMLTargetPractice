@@ -61,6 +61,13 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fExitEnterCmd->SetDefaultValue(true);
     fExitEnterCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
+    fExitInfoCmd = new G4UIcmdWithAString("/analysis/exitInfo", this);
+    fExitInfoCmd->SetGuidance("CSV of provenance for each recorded crossing: creator process,");
+    fExitInfoCmd->SetGuidance("  creation vertex, energy and volume, and the volume left.");
+    fExitInfoCmd->SetParameterName("file", true);
+    fExitInfoCmd->SetDefaultValue("");
+    fExitInfoCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
     fRecordStepsCmd = new G4UIcmdWithABool("/analysis/recordSteps", this);
     fRecordStepsCmd->SetGuidance("Fill the per-step step_* vectors (default true).");
     fRecordStepsCmd->SetGuidance("  Turn off for TeV showers: ~1e7 steps per event.");
@@ -84,6 +91,7 @@ RunActionMessenger::~RunActionMessenger()
     delete fExitMinKECmd;
     delete fExitKillCmd;
     delete fExitEnterCmd;
+    delete fExitInfoCmd;
     delete fRecordStepsCmd;
     delete fRecordTracksCmd;
 }
@@ -107,6 +115,8 @@ void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
     } else if (cmd == fExitEnterCmd) {
         fRunAction->GetExitWriter()->SetRecordEntering(
             fExitEnterCmd->GetNewBoolValue(val));
+    } else if (cmd == fExitInfoCmd) {
+        fRunAction->GetExitWriter()->SetInfoFile(val);
     } else if (cmd == fRecordStepsCmd) {
         fRunAction->SetRecordSteps(fRecordStepsCmd->GetNewBoolValue(val));
     } else if (cmd == fRecordTracksCmd) {

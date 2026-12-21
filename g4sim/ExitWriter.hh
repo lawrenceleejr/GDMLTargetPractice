@@ -4,6 +4,7 @@
 #include "globals.hh"
 #include "G4ThreeVector.hh"
 #include <memory>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -44,6 +45,12 @@ public:
         double time = 0;                 ///< global time [ns]
         int status = 1;                  ///< HepMC status: 1 for the first watched
                                          ///< volume, 100+i for the i-th (i >= 1)
+        // provenance, for the optional info file (/analysis/exitInfo)
+        G4ThreeVector vertex;            ///< where the track was created [mm]
+        double vertexKE = 0;             ///< its kinetic energy there [MeV]
+        std::string creator;             ///< creator process ("primary" for primaries)
+        std::string vertexVolume;        ///< logical volume it was created in
+        std::string fromVolume;          ///< physical volume it crossed out of
     };
 
     ExitWriter();
@@ -51,6 +58,11 @@ public:
 
     // --- configuration (messenger) ---
     void SetFile(const G4String& path) { fPath = path; fEnabled = !path.empty(); }
+    /// Optional CSV beside the HepMC3 file: one line per recorded crossing
+    /// with where and how the track was born (creator process, vertex,
+    /// volume) and the volume it left -- for finding what leaks and why.
+    void SetInfoFile(const G4String& path) { fInfoPath = path; }
+    bool InfoEnabled() const { return !fInfoPath.empty(); }
     /// One volume, or a comma-separated list. Crossings of the FIRST are
     /// written with HepMC status 1 (what /gun/hepmcFile replays); of the i-th
     /// (i >= 1) with status 100 + i, so one run can both stage particles into
@@ -85,6 +97,8 @@ private:
     bool fEnabled = false;
     G4String fPath;
     G4String fVolume = "World";
+    G4String fInfoPath;
+    std::unique_ptr<std::ofstream> fInfo;
     std::vector<G4String> fVolumes{"World"};
     double fMinKE = 0.0;
     bool fKill = false;

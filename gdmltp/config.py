@@ -249,7 +249,7 @@ class RunConfig:
         g = self.geant4
         path = g.get("exit_hepmc")
         if path is None:
-            for key in ("exit_volume", "exit_min_ke", "exit_kill", "exit_enter"):
+            for key in ("exit_volume", "exit_min_ke", "exit_kill", "exit_enter", "exit_info"):
                 if key in g:
                     raise ConfigError(
                         f"geant4.{key} only means something with "

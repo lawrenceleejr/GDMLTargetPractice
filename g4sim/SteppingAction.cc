@@ -212,6 +212,15 @@ void SteppingAction::RecordExitCrossing(const G4Step* step)
     c.position = post->GetPosition();
     c.time = post->GetGlobalTime();
     c.status = hepStatus;
+    if (writer->InfoEnabled()) {
+        c.vertex = track->GetVertexPosition();
+        c.vertexKE = track->GetVertexKineticEnergy();
+        const auto* cp = track->GetCreatorProcess();
+        c.creator = cp ? std::string(cp->GetProcessName()) : std::string("primary");
+        const auto* lv = track->GetLogicalVolumeAtVertex();
+        c.vertexVolume = lv ? std::string(lv->GetName()) : std::string("?");
+        c.fromVolume = preVol ? std::string(preVol->GetName()) : std::string("?");
+    }
     writer->Record(c);
 
     // Stop here when asked: for a staged run the next stage continues from this

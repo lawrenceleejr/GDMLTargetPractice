@@ -113,6 +113,8 @@ def _exit_hepmc_lines(cfg):
         lines.append("/analysis/exitKill true")
     if cfg.geant4.get("exit_enter"):
         lines.append("/analysis/exitEnter true")
+    if cfg.geant4.get("exit_info"):
+        lines.append(f"/analysis/exitInfo {cfg.geant4['exit_info']}")
     return lines
 
 
