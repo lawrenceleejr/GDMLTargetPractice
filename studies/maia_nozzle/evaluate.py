@@ -138,7 +138,7 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
              physics_list=None):
     """Run the variant on every chunk; return the per-event / per-crossing
     record (dict of numpy arrays) and save it as workdir/result.npz."""
-    workdir = Path(workdir)
+    workdir = Path(workdir).resolve()   # gdmltp runs in the chunk dir
     workdir.mkdir(parents=True, exist_ok=True)
     res_path = workdir / "result.npz"
     if res_path.exists():
