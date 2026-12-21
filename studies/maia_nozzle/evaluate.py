@@ -135,7 +135,7 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
 
     n_tot = sum(n for _, _, n in tasks)
     edep = np.zeros(n_tot)
-    cx = {k: [] for k in ("event", "pdg", "ke", "x", "y", "z", "pz", "t")}
+    cx = {k: [] for k in ("event", "pdg", "ke", "x", "y", "z", "px", "py", "pz", "t")}
     for d, first, n in tasks:
         edep[first:first + n] = _edep(d / "run")
         for i, ev in enumerate(read_events(d / "run" / "leak.hepmc")):
@@ -146,6 +146,7 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
                 cx["pdg"].append(p["pdg"])
                 cx["ke"].append(p["e"] - p["m"])
                 cx["x"].append(p["x"]); cx["y"].append(p["y"]); cx["z"].append(p["z"])
+                cx["px"].append(p["px"]); cx["py"].append(p["py"])
                 cx["pz"].append(p["pz"]); cx["t"].append(p["t"])
         if not keep:
             for f in (d / "run").glob("*.root"):

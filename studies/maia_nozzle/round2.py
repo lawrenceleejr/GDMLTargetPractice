@@ -10,8 +10,9 @@ radius and pocket depth near their maxima). Round 2:
   (100/102 can make a step), plus the tip start and the mouth: 10 parameters;
 * the bore may open to 20 mm radius (round 1: 15 mm), always leaving at
   least 3 mm of tungsten and never below the 3 mm k4geo aperture;
-* the loss is ALL particles entering the detector (neutrinos excluded):
-  L = log(N / N_k4geo);
+* the loss is detector occupancy (occupancy.py): the mean of prompt
+  tracker hits per layer and prompt photons into the ECAL, each relative to
+  k4geo -- the 5 T reach and the silicon threshold included;
 * the search is seeded with k4geo, e030 and round 1's robust optimum, which
   are all points of this space.
 
@@ -282,11 +283,24 @@ def _save(e):
     (R2 / "evals.json").write_text(json.dumps(e, indent=1))
 
 
+_TBX = None
+
+
 def loss(res, ref, n, noise_sd=0.03):
+    """Occupancy loss: L = log(mean(tracker hits, ECAL photons)), each
+    relative to k4geo, prompt only (occupancy.py); counts reported too."""
+    import occupancy as occ
+    global _TBX
+    if _TBX is None:
+        _TBX = occ.bunch_times(WORK / "source" / "source.hepmc")
     a = ev.per_event(ref, n)
     b = ev.per_event(res, n)
     ratios = {k: float(b[k].sum() / a[k].sum()) for k in ("N", "N_gamma", "N_neutron", "E")}
-    return float(math.log(ratios["N"])), noise_sd ** 2, ratios
+    oa, ob = occ.per_event(ref, _TBX, n), occ.per_event(res, _TBX, n)
+    for k in ("trk_total", "trk_charged", "trk_photon", "ecal_n", "ecal_E", "prompt_n"):
+        ratios[k] = float(ob[k].sum() / oa[k].sum())
+    L = math.log(0.5 * (ratios["trk_total"] + ratios["ecal_n"]))
+    return float(L), noise_sd ** 2, ratios
 
 
 def run(budget=40, q=4, seed=2027):

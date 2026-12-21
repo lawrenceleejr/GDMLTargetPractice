@@ -78,7 +78,7 @@ def collect_stage_a():
     stage-A detector crossings (the fixed part of every candidate's leak) and
     the event map."""
     tip_events, index = [], []
-    cx = {k: [] for k in ("event", "pdg", "ke", "x", "y", "z")}
+    cx = {k: [] for k in ("event", "pdg", "ke", "x", "y", "z", "px", "py", "pz", "t")}
     edep = []
     n_total = 0
     for d in sorted(STAGEA.glob("c*")):
@@ -100,7 +100,7 @@ def collect_stage_a():
                 else:
                     cx["event"].append(i); cx["pdg"].append(p["pdg"])
                     cx["ke"].append(p["e"] - p["m"])
-                    for c in ("x", "y", "z"):
+                    for c in ("x", "y", "z", "px", "py", "pz", "t"):
                         cx[c].append(p[c])
             if replay:
                 tip_events.append({"particles": replay})
@@ -165,7 +165,10 @@ def evaluate_tip(tip: shape.Tip, workdir, n_events=None, n_chunks=1, seed=7, job
     with ThreadPoolExecutor(jobs) as pool:
         list(pool.map(lambda t: _gdmltp(t[2], t[0]), tasks))
     sel = fixed["cx_event"] < n
-    cx = {k: [fixed[f"cx_{k}"][sel]] for k in ("event", "pdg", "ke", "x", "y", "z")}
+    keys = ("event", "pdg", "ke", "x", "y", "z", "px", "py", "pz", "t")
+    # records collected before momenta were kept carry NaN for them
+    cx = {k: [fixed[f"cx_{k}"][sel] if f"cx_{k}" in fixed else np.full(sel.sum(), np.nan)]
+          for k in keys}
     edep = fixed["edep"][:n].copy()
     for d, idx, _ in tasks:
         ed = ev._edep(d / "run")
@@ -176,7 +179,7 @@ def evaluate_tip(tip: shape.Tip, workdir, n_events=None, n_chunks=1, seed=7, job
             cx["event"].append(np.full(len(parts), src))
             cx["pdg"].append(np.array([p["pdg"] for p in parts], dtype=int))
             cx["ke"].append(np.array([p["e"] - p["m"] for p in parts]))
-            for c in ("x", "y", "z"):
+            for c in ("x", "y", "z", "px", "py", "pz", "t"):
                 cx[c].append(np.array([p[c] for p in parts]))
         for f in (d / "run").glob("*.root"):
             f.unlink()

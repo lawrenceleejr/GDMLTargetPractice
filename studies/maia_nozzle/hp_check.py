@@ -105,6 +105,9 @@ def table(with_round2=False):
     res = {k: dict(np.load(HP / k / "result.npz", allow_pickle=True))
            for k in designs(with_round2) if (HP / k / "result.npz").exists()}
     ref = res["k4geo"]
+    import occupancy as occ
+    tbx_o = occ.bunch_times(WORK / "source2" / "source.hepmc", N_EV)
+    oref = occ.per_event(ref, tbx_o, n)
     out = {}
     for k, r in res.items():
         row = {"per_decay_all": ev.summary(r, n, n_dec),
@@ -112,7 +115,11 @@ def table(with_round2=False):
         for q in ("N", "N_gamma", "N_neutron", "E"):
             row[q] = ev.paired_ratio(ref, r, n, q)
             row[q + "_prompt"] = ev.paired_ratio(prompt(ref, tbx), prompt(r, tbx), n, q)
+        row["occupancy"] = occ.compare(oref, occ.per_event(r, tbx_o, n))
         out[k] = row
+        o = row["occupancy"]
+        print(f"{k:11s} OCCUPANCY tracker {o['trk_total'][0]:.2f}+-{o['trk_total'][1]:.2f} "
+              f"ECAL photons {o['ecal_n'][0]:.2f}+-{o['ecal_n'][1]:.2f} ECAL E {o['ecal_E'][0]:.2f}")
         print(f"{k:11s} all: N {row['N'][0]:.2f}+-{row['N'][1]:.2f} g {row['N_gamma'][0]:.2f} "
               f"n {row['N_neutron'][0]:.2f} E {row['E'][0]:.2f} | prompt: N {row['N_prompt'][0]:.2f}"
               f"+-{row['N_prompt'][1]:.2f} g {row['N_gamma_prompt'][0]:.2f} n {row['N_neutron_prompt'][0]:.2f}"
