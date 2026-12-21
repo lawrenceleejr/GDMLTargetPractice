@@ -114,6 +114,9 @@ class Nozzle:
     # hollow core behind the tip: {z0, z1 [cm], wall_in [cm of W kept around
     # the bore], wall_out [cm of W kept under the liner], fill (material)}
     cavity: dict | None = None
+    # z [cm] of 1 mm vacuum discs filling an EMPTY cavity's cross-section:
+    # scoring planes for a forward muon tagger (NozzleTag<k>)
+    tag_planes: tuple = ()
     label: str = "k4geo MAIA_v0"
 
     # -- profiles ---------------------------------------------------------
@@ -184,6 +187,9 @@ class Nozzle:
                                        [(z, hole_out(z), self.core_out(z)) for z in zc])
             if cav.get("fill", "Vacuum") != "Vacuum":
                 out["NozzleFill"] = (cav["fill"], [(z, hole_in(z), hole_out(z)) for z in zc])
+            for k, zt in enumerate(self.tag_planes):
+                out[f"NozzleTag{k}"] = ("Vacuum", [(z, hole_in(z) + 0.05, hole_out(z) - 0.05)
+                                                   for z in (zt, zt + 0.1)])
         if self.liner_scale > 0:
             out["NozzleBCH"] = ("BCH2", [
                 (z, self.liner_out(z) - self.liner_t(z), self.liner_out(z))
@@ -205,6 +211,11 @@ class Nozzle:
             rmax = self.r_out(z) if z <= self.z_kink else self.core_out(z)
             if rb > rmax + 1e-9:
                 errs.append(f"bore {rb:.3f} > material {rmax:.3f} at z={z}")
+        if self.tag_planes and (self.cavity is None
+                                or self.cavity.get("fill", "Vacuum") != "Vacuum"
+                                or not all(self.cavity["z0"] < z < self.cavity["z1"] - 0.1
+                                           for z in self.tag_planes)):
+            errs.append("tag planes need an empty cavity around them")
         if self.cavity is not None:
             c = self.cavity
             if not self.z_kink < c["z0"] < c["z1"] < self.z_end:

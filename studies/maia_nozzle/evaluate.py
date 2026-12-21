@@ -90,8 +90,15 @@ def read_mesh(path):
     return out
 
 
+# muon pairs from photons (Bethe-Heitler) and from positron annihilation are
+# off by default in the reference lists; a TeV shower in tungsten makes real
+# ones, the background of a forward muon tagger. On in every full simulation
+# since the tagger study (factors > 1 bias the rate; tagger.py reweights).
+MUON_PHYSICS = ["/physics_lists/em/GammaToMuons true", "/physics_lists/em/PositronToMuons true"]
+
+
 def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, info=False, physics_list=None,
-                  mesh=True):
+                  mesh=True, extra=None):
     g4 = {
         "hepmc_input": chunk_name,
         "record_steps": False,
@@ -109,6 +116,8 @@ def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, info=False, physics
         g4["physics_list"] = physics_list
     if mesh:
         g4["edep_mesh"] = dict(MESH)
+    g4["pre_init"] = list(MUON_PHYSICS)
+    g4.update(extra or {})
     return {"generator": "geant4", "geometry": {"gdml": gdml_name},
             "beam": {"particle": "e-", "energy": "1 GeV"},
             "run": {"events": int(n), "output": "output.root", "seed": int(seed)},
@@ -136,7 +145,7 @@ def _edep(run_dir):
 
 
 def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=False, info=False,
-             physics_list=None):
+             physics_list=None, mesh=True, extra=None):
     """Run the variant on every chunk; return the per-event / per-crossing
     record (dict of numpy arrays) and save it as workdir/result.npz."""
     workdir = Path(workdir).resolve()   # gdmltp runs in the chunk dir
@@ -157,7 +166,8 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
         if not link.exists():
             os.link(chunk, link) if chunk.stat().st_dev == d.stat().st_dev else \
                 link.write_bytes(chunk.read_bytes())
-        cfg = stage2_config(gdml_name, chunk.name, n, seed + k, cuts, info, physics_list)
+        cfg = stage2_config(gdml_name, chunk.name, n, seed + k, cuts, info, physics_list,
+                            mesh, extra)
         (d / "stage2.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
         tasks.append((d, first, n))
     with ThreadPoolExecutor(jobs) as pool:
