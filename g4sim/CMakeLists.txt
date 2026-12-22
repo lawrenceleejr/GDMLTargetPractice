@@ -45,6 +45,7 @@ set(SOURCES
     PrimaryGenerator.cc
     PrimaryGeneratorMessenger.cc
     RunAction.cc
+    SensorWriter.cc
     RunActionMessenger.cc
     EventAction.cc
     SplitNeutrinoPhysics.cc

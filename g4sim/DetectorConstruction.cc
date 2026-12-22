@@ -6,6 +6,7 @@
 #include "G4GDMLParser.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4Region.hh"
+#include "G4ProductionCuts.hh"
 #include "G4LogicalVolumeStore.hh"
 #include "G4UserLimits.hh"
 #include "G4NistManager.hh"
@@ -120,6 +121,28 @@ void DetectorConstruction::SetVolumeField(const G4String& volume,
     auto* fm = new G4FieldManager(field);
     fm->CreateChordFinder(field);
     lv->SetFieldManager(fm, true);
+}
+
+void DetectorConstruction::SetRegionCut(G4double cut, const std::vector<G4String>& volumes)
+{
+    static int count = 0;
+    auto* region = new G4Region("cut" + std::to_string(count++));
+    for (const auto& name : volumes) {
+        G4LogicalVolume* lv = G4LogicalVolumeStore::GetInstance()->GetVolume(name, false);
+        if (!lv) {
+            G4Exception("DetectorConstruction::SetRegionCut", "NoVolume", FatalException,
+                        ("no logical volume named '" + name + "' (load the GDML first)").c_str());
+            return;
+        }
+        // Construct() put every non-vacuum volume in the target region
+        if (lv->IsRootRegion() && lv->GetRegion()) lv->GetRegion()->RemoveRootLogicalVolume(lv);
+        region->AddRootLogicalVolume(lv);
+    }
+    auto* cuts = new G4ProductionCuts();
+    cuts->SetProductionCut(cut);
+    region->SetProductionCuts(cuts);
+    G4RunManager::GetRunManager()->GeometryHasBeenModified();
+    G4cout << "Region cut " << cut / um << " um on " << volumes.size() << " volume(s)" << G4endl;
 }
 
 G4VPhysicalVolume* DetectorConstruction::Construct()

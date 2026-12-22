@@ -7,6 +7,7 @@
 #include "TTree.h"
 #include "globals.hh"
 #include "ExitWriter.hh"
+#include "SensorWriter.hh"
 #include <vector>
 #include <string>
 
@@ -34,6 +35,8 @@ public:
     void SetGenerator(PrimaryGenerator* gen) { fGenerator = gen; }
     /// Optional HepMC3 export of particles leaving a volume (see ExitWriter).
     ExitWriter* GetExitWriter() { return &fExitWriter; }
+    /// Optional per-track energy deposits in sensor volumes (see SensorWriter).
+    SensorWriter* GetSensorWriter() { return &fSensorWriter; }
     bool NeutrinoBranchesEnabled() const { return fNeutrinoBranches; }
     void SetRecordSteps(bool on) { fRecordSteps = on; }
     void SetRecordTracks(bool on) { fRecordTracks = on; }
@@ -58,6 +61,7 @@ public:
     double totalEdep = 0;
 
     ExitWriter fExitWriter;
+    SensorWriter fSensorWriter;
 
     // --- Per-track vectors (one entry per track) ---
     std::vector<int> trk_id, trk_parentID, trk_pdg;

@@ -118,6 +118,7 @@ void SteppingAction::UserSteppingAction(const G4Step* step)
     // is the state at the crossing, which is what a downstream stage must start
     // from.
     // -----------------------------
+    if (fRunAction->GetSensorWriter()->Enabled()) fRunAction->GetSensorWriter()->AddStep(step);
     RecordExitCrossing(step);
 
     // -----------------------------

@@ -19,7 +19,10 @@ void EventAction::BeginOfEventAction(const G4Event* event)
     // Per-event collections
     steps.clear();
     trackTable.clear();
-    if (fRunAction) fRunAction->GetExitWriter()->BeginEvent();
+    if (fRunAction) {
+        fRunAction->GetExitWriter()->BeginEvent();
+        fRunAction->GetSensorWriter()->BeginEvent();
+    }
 
     // Primary kinematics
     E = x = y = z = 0;
@@ -124,6 +127,7 @@ void EventAction::EndOfEventAction(const G4Event*)
     // before the ntuple fill so both records describe the same event.
     fRunAction->GetExitWriter()->EndEvent(eventID, primaryPDG, E, primaryMass,
                                           G4ThreeVector(px, py, pz));
+    fRunAction->GetSensorWriter()->EndEvent(eventID);
 
     // --- Event scalars ---
     fRunAction->eventID = eventID;

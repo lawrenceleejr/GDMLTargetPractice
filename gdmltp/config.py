@@ -306,6 +306,15 @@ class RunConfig:
                 raise ConfigError(
                     "geant4.volume_fields entries look like {volume: Q1, quad: 250} "
                     "(gradient in T/m) or {volume: D1, dipole: \"0 2 0\"} (tesla)")
+        names = lambda v: (isinstance(v, list) and v
+                           and all(isinstance(n, str) and n.strip() and " " not in n for n in v))
+        for r in g.get("region_cuts", []) or []:
+            if not (isinstance(r, dict) and set(r) == {"volumes", "cut_um"} and names(r["volumes"])
+                    and isinstance(r["cut_um"], (int, float)) and r["cut_um"] > 0):
+                raise ConfigError("geant4.region_cuts entries look like "
+                                  "{volumes: [Si0, Skin0], cut_um: 10}")
+        if "sensors" in g and not names(g["sensors"]):
+            raise ConfigError("geant4.sensors must be a list of volume names")
         m = g.get("edep_mesh")
         if m is not None and not isinstance(m, bool):
             ok = isinstance(m, dict) and set(m) <= {"rmax_cm", "halfz_cm", "n_r", "n_z", "file",

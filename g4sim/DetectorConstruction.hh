@@ -32,6 +32,9 @@ public:
     /// uniform field Bx By Bz [T]. Used for e.g. final-focus magnet apertures.
     void SetVolumeField(const G4String& volume, const G4String& kind,
                         const std::vector<G4double>& values);
+    /// Give some logical volumes their own production cut (range), e.g. 10 um
+    /// in a sensor and the shield's skin next to it, the default elsewhere.
+    void SetRegionCut(G4double cut, const std::vector<G4String>& volumes);
 
 private:
     G4GDMLParser       fParser;

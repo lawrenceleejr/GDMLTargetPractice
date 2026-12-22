@@ -4,6 +4,7 @@
 #include "G4LogicalVolumeStore.hh"
 #include "G4VBiasingOperator.hh"
 #include "G4Material.hh"
+#include "G4SystemOfUnits.hh"
 #include <sstream>
 
 DetectorMessenger::DetectorMessenger(DetectorConstruction* det)
@@ -33,6 +34,12 @@ DetectorMessenger::DetectorMessenger(DetectorConstruction* det)
     fVolumeFieldCmd->SetGuidance("  <volume> dipole <Bx> <By> <Bz> (tesla)");
     fVolumeFieldCmd->SetParameterName("spec", false);
     fVolumeFieldCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+    fRegionCutCmd = new G4UIcmdWithAString("/detector/regionCut", this);
+    fRegionCutCmd->SetGuidance("Production cut (range) of some logical volumes only:");
+    fRegionCutCmd->SetGuidance("  <cut in um> <volume> [<volume> ...]   (after /run/initialize)");
+    fRegionCutCmd->SetParameterName("spec", false);
+    fRegionCutCmd->AvailableForStates(G4State_Idle);
 }
 
 DetectorMessenger::~DetectorMessenger()
@@ -40,6 +47,7 @@ DetectorMessenger::~DetectorMessenger()
     delete fReadGDMLCmd;
     delete fGlobalFieldCmd;
     delete fVolumeFieldCmd;
+    delete fRegionCutCmd;
 }
 
 void DetectorMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
@@ -56,6 +64,17 @@ void DetectorMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
         G4double v;
         while (in >> v) values.push_back(v);
         fDetector->SetVolumeField(volume, kind, values);
+    } else if (cmd == fRegionCutCmd) {
+        std::istringstream in(val);
+        G4double cut = 0;
+        in >> cut;
+        std::vector<G4String> volumes;
+        G4String name;
+        while (in >> name) volumes.push_back(name);
+        if (cut <= 0 || volumes.empty())
+            G4Exception("DetectorMessenger::SetNewValue", "BadCut", FatalException,
+                        "usage: /detector/regionCut <cut in um> <volume> [<volume> ...]");
+        fDetector->SetRegionCut(cut * um, volumes);
     }
 }
 

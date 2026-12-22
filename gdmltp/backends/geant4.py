@@ -150,6 +150,10 @@ def _post_init_lines(cfg):
       volume_fields:        # magnet apertures: one field per logical volume
         - {volume: Q1vac, quad: 250}          # gradient, T/m
         - {volume: D1vac, dipole: "0 2 0"}    # tesla
+      region_cuts:          # production cut of some volumes only
+        - {volumes: [Si0, Skin0], cut_um: 10}
+      sensors: [Si0]        # per-track energy deposits -> sensor_file
+      sensor_file: sensors.csv
       commands: [...]       # anything else, verbatim
     """
     g = cfg.geant4
@@ -166,6 +170,11 @@ def _post_init_lines(cfg):
         else:
             b = str(f["dipole"]).replace(",", " ")
             lines.append(f"/detector/volumeField {f['volume']} dipole {b}")
+    for r in g.get("region_cuts", []) or []:
+        lines.append(f"/detector/regionCut {float(r['cut_um'])} " + " ".join(r["volumes"]))
+    if g.get("sensors"):
+        lines.append("/analysis/sensorVolumes " + ",".join(g["sensors"]))
+        lines.append(f"/analysis/sensorFile {g.get('sensor_file', 'sensors.csv')}")
     lines += _edep_mesh_lines(cfg)
     lines += list(g.get("commands", []) or [])
     return lines

@@ -82,6 +82,18 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fExitInfoCmd->SetDefaultValue("");
     fExitInfoCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
+    fSensorVolumesCmd = new G4UIcmdWithAString("/analysis/sensorVolumes", this);
+    fSensorVolumesCmd->SetGuidance("Logical volumes (comma separated) whose energy deposits are");
+    fSensorVolumesCmd->SetGuidance("  written per track, e.g. thin silicon layers; empty = off.");
+    fSensorVolumesCmd->SetParameterName("volumes", true);
+    fSensorVolumesCmd->SetDefaultValue("");
+    fSensorVolumesCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+    fSensorFileCmd = new G4UIcmdWithAString("/analysis/sensorFile", this);
+    fSensorFileCmd->SetGuidance("CSV file for the sensor deposits (default sensors.csv).");
+    fSensorFileCmd->SetParameterName("file", false);
+    fSensorFileCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
     fRecordStepsCmd = new G4UIcmdWithABool("/analysis/recordSteps", this);
     fRecordStepsCmd->SetGuidance("Fill the per-step step_* vectors (default true).");
     fRecordStepsCmd->SetGuidance("  Turn off for TeV showers: ~1e7 steps per event.");
@@ -108,6 +120,8 @@ RunActionMessenger::~RunActionMessenger()
     delete fExitKillFirstCmd;
     delete fExitPdgSecCmd;
     delete fExitInfoCmd;
+    delete fSensorVolumesCmd;
+    delete fSensorFileCmd;
     delete fRecordStepsCmd;
     delete fRecordTracksCmd;
 }
@@ -137,6 +151,10 @@ void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
         fRunAction->GetExitWriter()->SetSecondaryPdgs(val);
     } else if (cmd == fExitInfoCmd) {
         fRunAction->GetExitWriter()->SetInfoFile(val);
+    } else if (cmd == fSensorVolumesCmd) {
+        fRunAction->GetSensorWriter()->SetVolumes(val);
+    } else if (cmd == fSensorFileCmd) {
+        fRunAction->GetSensorWriter()->SetFile(val);
     } else if (cmd == fRecordStepsCmd) {
         fRunAction->SetRecordSteps(fRecordStepsCmd->GetNewBoolValue(val));
     } else if (cmd == fRecordTracksCmd) {

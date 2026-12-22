@@ -149,3 +149,16 @@ def test_scoring_planes_pass_tracks_and_filter_pdg():
                 {"exit_kill_first_only": True}):
         with pytest.raises(config.ConfigError):
             config.RunConfig(gdml="n.gdml", geant4=bad).validate()
+
+
+def test_sensors_and_region_cuts():
+    mac = _lines(geant4.build_macro(_cfg(
+        region_cuts=[{"volumes": ["Si0", "Skin0"], "cut_um": 10}], sensors=["Si0", "Si1"])))
+    init, beam = mac.index("/run/initialize"), mac.index("/run/beamOn 10")
+    assert init < mac.index("/detector/regionCut 10.0 Si0 Skin0") < beam
+    assert init < mac.index("/analysis/sensorVolumes Si0,Si1") < beam
+    assert "/analysis/sensorFile sensors.csv" in mac
+    for bad in ({"region_cuts": [{"volumes": "Si0", "cut_um": 10}]},
+                {"region_cuts": [{"volumes": ["Si0"], "cut_um": 0}]}, {"sensors": "Si0"}):
+        with pytest.raises(config.ConfigError):
+            config.RunConfig(gdml="n.gdml", geant4=bad).validate()

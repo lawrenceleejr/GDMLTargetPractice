@@ -28,6 +28,8 @@ private:
     G4UIcmdWithABool* fExitKillFirstCmd;
     G4UIcmdWithAString* fExitPdgSecCmd;
     G4UIcmdWithAString* fExitInfoCmd;
+    G4UIcmdWithAString* fSensorVolumesCmd = nullptr;
+    G4UIcmdWithAString* fSensorFileCmd = nullptr;
     // Per-step / per-track ntuple records (off for very large showers).
     G4UIcmdWithABool* fRecordStepsCmd;
     G4UIcmdWithABool* fRecordTracksCmd;

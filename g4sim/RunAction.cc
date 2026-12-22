@@ -42,6 +42,7 @@ void RunAction::BeginOfRunAction(const G4Run* run) {
 
     // JTR: Adding filenaming from a macro if desired, helps avoid overwrites
     fExitWriter.BeginRun();
+    fSensorWriter.BeginRun();
 
     // Robust check: True for MT-Workers, AND true for Sequential mode
     bool isEventProcessor = true; 
@@ -190,6 +191,7 @@ void RunAction::EndOfRunAction(const G4Run* run) {
     celeritas::TrackingManagerIntegration::Instance().EndOfRunAction(run);
 #endif
     fExitWriter.EndRun();
+    fSensorWriter.EndRun();
 
     bool isEventProcessor = true; 
     if (G4Threading::IsMultithreadedApplication()) {
