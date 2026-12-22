@@ -118,6 +118,9 @@ def read_sensors(path, first=0):
     d["plane"] = np.array([int(s.split("_")[0].removeprefix("BlockSi")) for s in d["sensor"]])
     d["right"] = np.array([s.endswith("right") for s in d["sensor"]])
     d["kind"] = kinds(d)
+    neutral = np.isin(d["pdg"], (22, 2112, -2112))     # deposits where it interacts, not on its way
+    for c in "xyz":
+        d[c + "0"] = np.where(neutral, d[c + "1"], d[c + "0"])
     return d
 
 
@@ -174,12 +177,14 @@ def load(name):
 
 
 def check(d):
-    """No pass may lose less than a minimum-ionising particle along its straight
+    """No charged pass may lose less than a minimum-ionising particle along its straight
     line: lines joining separate passes of a curling track once did."""
     path = 1e3 * np.sqrt(sum((d[c + "1"] - d[c + "0"]) ** 2 for c in "xyz"))      # um
-    low = np.mean(d["edep"] / np.maximum(path, 1.0) < 0.1)
+    charged = ~np.isin(d["pdg"], (22, 2112, -2112))
+    path = path[charged]
+    low = np.mean(d["edep"][charged] / np.maximum(path, 1.0) < 0.1)
     n25, n50 = (len(fired(d, CELLS[c])["r"]) for c in ("25 um pixels", "50 um pixels"))
-    print(f"check: {100 * low:.1f}% of {len(path)} passes below 0.1 keV/um; pixels fired "
+    print(f"check: {100 * low:.1f}% of {len(path)} charged passes below 0.1 keV/um; pixels fired "
           f"{n25} (25 um) {n50} (50 um)")
     assert low < 0.05 and n25 >= n50, "deposits smeared along false tracks"
 
