@@ -77,12 +77,17 @@ def plane_of(status):
     return ("downstream", i - 1) if i <= n else ("upstream", i - 1 - n)
 
 
-def extra(info=False, bias=1.0):
+# what the planes record in the background run: muons for the tag, and all the
+# shower debris that would light up a silicon plane (tagger_debris.py)
+DEBRIS_PDG = [11, -11, 13, -13, 22, 211, -211, 321, -321, 2212, 2112]
+
+
+def extra(info=False, bias=1.0, pdgs=(13, -13)):
     pre = list(ev.MUON_PHYSICS)
     if bias != 1.0:
         pre += [f"/physics_lists/em/GammaToMuonsFactor {bias}",
                 f"/physics_lists/em/PositronToMuonsFactor {bias}"]
-    x = {"exit_volume": VOLUMES, "exit_kill_first_only": True, "exit_pdg_secondary": [13, -13],
+    x = {"exit_volume": VOLUMES, "exit_kill_first_only": True, "exit_pdg_secondary": list(pdgs),
          "pre_init": pre}
     if info:
         x["exit_info"] = "leak_info.csv"
@@ -136,7 +141,7 @@ def _plain_chunks(path, n_chunks, out_dir):
     return chunks, None, None
 
 
-def _run(chunks, workdir, info, bias, mesh, seed=7, wall=5.0):
+def _run(chunks, workdir, info, bias, mesh, seed=7, wall=5.0, pdgs=(13, -13)):
     """One gdmltp run per chunk; the per-chunk directories keep leak.hepmc."""
     from concurrent.futures import ThreadPoolExecutor
     import os
@@ -151,7 +156,7 @@ def _run(chunks, workdir, info, bias, mesh, seed=7, wall=5.0):
         if not (c / chunk.name).exists():
             os.link(chunk, c / chunk.name)
         cfg = ev.stage2_config("nozzle.gdml", chunk.name, n, seed + k, mesh=mesh,
-                               extra=extra(info, bias))
+                               extra=extra(info, bias, pdgs))
         (c / "stage2.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
         tasks.append(c)
     with ThreadPoolExecutor(len(tasks) or 1) as pool:
@@ -164,7 +169,8 @@ def _run(chunks, workdir, info, bias, mesh, seed=7, wall=5.0):
 
 def run_background(wall):
     chunks, _, _ = ev.split_source(SRC / "source.hepmc", 4, WORK / "chunks_s2")
-    _run(chunks, out_dir(wall) / "bib", info=True, bias=BIAS, mesh=False, wall=wall)
+    _run(chunks, out_dir(wall) / "bib", info=True, bias=BIAS, mesh=False, wall=wall,
+         pdgs=DEBRIS_PDG)
 
 
 def run():
@@ -175,8 +181,8 @@ def run():
 
 
 # ------------------------------------------------------------------ records
-def crossings(workdir, chunk_firsts):
-    """Muon plane crossings: dict of arrays (event, side, plane, x, y, z [mm],
+def crossings(workdir, chunk_firsts, pdgs=(13, -13)):
+    """Plane crossings of `pdgs` (muons): dict of arrays (event, side, plane, x, y, z [mm],
     px, py, pz [MeV], t [ns], ke)."""
     cols = {k: [] for k in ("event", "status", "x", "y", "z", "px", "py", "pz", "t", "ke", "pdg")}
     statuses = tuple(range(101, 101 + 2 * len(PLANES)))
@@ -184,6 +190,8 @@ def crossings(workdir, chunk_firsts):
         f = Path(workdir) / f"c{k}" / "run" / "leak.hepmc"
         for e in read_events(f, statuses=statuses):
             for p in e["particles"]:
+                if p["pdg"] not in pdgs:
+                    continue
                 cols["event"].append(first + e["number"])
                 cols["status"].append(p["status"])
                 for c in ("x", "y", "z", "px", "py", "pz", "t"):
@@ -286,7 +294,7 @@ def _creators(workdir, firsts):
         f = Path(workdir) / f"c{k}" / "run" / "leak_info.csv"
         with open(f) as fh:
             for row in csv.DictReader(fh):
-                if int(row["status"]) < 101:
+                if int(row["status"]) < 101 or abs(int(row["pdg"])) != 13:
                     continue
                 out[(first + int(row["event"]), int(row["status"]), int(row["pdg"]),
                      round(float(row["x_mm"])), round(float(row["y_mm"])))] = row["creator"]
