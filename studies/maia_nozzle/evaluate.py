@@ -226,7 +226,7 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
             f = rd / f"fluence_{kind}.csv"
             if f.exists():
                 flu[kind] = read_mesh(f) + flu.get(kind, 0.0)
-        if not keep:
+        if not keep and mesh and n_mesh is not None:   # the main runs' files are read below
             for f in rd.glob("*.root"):
                 f.unlink()
     scale = n_tot / n_scored        # mesh sums stand for the whole run
