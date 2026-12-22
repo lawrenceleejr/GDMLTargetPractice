@@ -9,7 +9,12 @@ radius and pocket depth near their maxima). Round 2:
 * the bore has control points at z = 15, 30, 50, 75, 100, 102, 150, 200 cm
   (100/102 can make a step), plus the tip start and the mouth: 10 parameters;
 * the bore may open to 20 mm radius (round 1: 15 mm), always leaving at
-  least 3 mm of tungsten and never below the 3 mm k4geo aperture;
+  least 3 mm of tungsten and never inside the beam stay-clear: the 3 mm
+  k4geo aperture up to 1 m, the 5-sigma line beyond (nozzle.stay_clear).
+  THE FIRST 28 EVALUATIONS (r000-r027) ONLY ENFORCED THE FLAT 3 mm, so most
+  of the best of them cut into the beam (r016 at 3.1 sigma, r019 at 2.5).
+  They stay in the surrogate as training data (the physics is right) but
+  `feasible` keeps them out of the report and of every new proposal;
 * the loss is detector occupancy (occupancy.py): the mean of prompt
   tracker hits per layer and prompt photons into the ECAL, each relative to
   k4geo -- the 5 T reach and the silicon threshold included;
@@ -77,7 +82,7 @@ class Tip2:
         if not R_FLOOR <= self.r_mouth <= shape.r_out(self.z_tip) + 1e-9:
             out.append("mouth")
         for z, r in zip(Z_CTRL, self.radii):
-            if not R_FLOOR - 1e-9 <= r <= min(material_r(z) - WALL, R_CAP) + 1e-9:
+            if not nzm.stay_clear(z) - 1e-9 <= r <= min(material_r(z) - WALL, R_CAP) + 1e-9:
                 out.append(f"bore at {z}")
         return out
 
@@ -114,6 +119,17 @@ def from_round1(t: shape.Tip) -> Tip2:
 # ------------------------------------------------------------- unit cube
 def _hi(z):
     return min(material_r(z) - WALL, R_CAP)
+
+
+def u_min():
+    """Smallest allowed point of the unit cube: the bore on the stay-clear.
+    The cube itself still starts at R_FLOOR, so old evaluations keep their u."""
+    return np.array([0.0, 0.0] + [(nzm.stay_clear(z) - R_FLOOR) / (_hi(z) - R_FLOOR)
+                                  for z in Z_CTRL])
+
+
+def feasible(u):
+    return bool(np.all(np.asarray(u) >= u_min() - 1e-9))
 
 
 def to_tip(u):
@@ -262,9 +278,12 @@ def fit_gp(X, y, noise):
 
 
 def propose(gp, X, q, rng):
+    lo = u_min()
     cand = qmc.Sobol(DIM, scramble=True, seed=int(rng.integers(1 << 30))).random(2048)
-    best = X[np.argsort(gp.predict(X))[:4]]
-    local = np.clip(best[rng.integers(0, len(best), 1024)] + rng.normal(0, 0.06, (1024, DIM)), 0, 1)
+    cand = lo + cand * (1 - lo)
+    Xf = np.maximum(X, lo)          # an evaluation inside the beam -> its nearest legal bore
+    best = Xf[np.argsort(gp.predict(Xf))[:4]]
+    local = np.clip(best[rng.integers(0, len(best), 1024)] + rng.normal(0, 0.06, (1024, DIM)), lo, 1)
     cand = np.vstack([cand, local])
     draws = gp.sample_y(cand, n_samples=q, random_state=int(rng.integers(1 << 30)))
     picks = []
@@ -352,7 +371,7 @@ def run(budget=28, q=4, seed=2027):
         batch(list(propose(gp, X, q, rng)))
         mu = gp.predict(X)
         print(f"{len(evals)} evals: batch {[round(e['loss'], 3) for e in evals[-q:]]}, "
-              f"best observed {min(e['loss'] for e in evals):+.3f}", flush=True)
+              f"best legal {min(e['loss'] for e in evals if feasible(e['u'])):+.3f}", flush=True)
 
 
 def report():
@@ -362,10 +381,12 @@ def report():
     gp = fit_gp(X, y, np.array([e["var"] for e in evals]))
     mu = gp.predict(X)
     order = np.argsort(mu)
-    out = {"n_evals": len(evals),
+    legal = [i for i in order if feasible(evals[i]["u"])]
+    out = {"n_evals": len(evals), "n_legal": len(legal),
+           "rejected_inside_beam": [evals[i]["tag"] for i in order if i not in legal],
            "lengthscales": dict(zip(NAMES, map(float, gp.kernel_.k2.length_scale))),
            "best": [{"tag": evals[i]["tag"], "mu": float(mu[i]), "observed": evals[i]["loss"],
-                     "ratios": evals[i]["ratios"], "tip": evals[i]["tip"]} for i in order[:6]]}
+                     "ratios": evals[i]["ratios"], "tip": evals[i]["tip"]} for i in legal[:6]]}
     (R2 / "report.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
     return out

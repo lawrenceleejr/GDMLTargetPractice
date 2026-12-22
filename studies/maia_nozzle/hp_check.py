@@ -42,6 +42,8 @@ def designs(with_round2=False):
     if with_round2:
         import round2
         rep = json.loads((round2.R2 / "report.json").read_text())
+        if rep["best"][0]["tag"] == "r001":       # e030 itself: nothing new to run
+            return d
         t = rep["best"][0]["tip"]
         tip = round2.Tip2(t["z_tip"], t["r_mouth"], tuple(t[f"r{z:g}"] for z in round2.Z_CTRL))
         d["round2"] = Round2Nozzle(tip, f"round-2 best ({rep['best'][0]['tag']})")

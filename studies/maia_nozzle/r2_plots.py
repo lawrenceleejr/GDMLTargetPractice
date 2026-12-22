@@ -38,16 +38,23 @@ def convergence(evals, gp):
     X = np.array([e["u"] for e in evals])
     i = np.arange(len(y))
     on = y <= TOP
-    ax.plot(i[on], np.exp(y[on]), "o", ms=3, color=INK)
+    ok = np.array([r2.feasible(u) for u in X])
+    ax.plot(i[on & ok], np.exp(y[on & ok]), "o", ms=3, color=INK)
+    ax.plot(i[on & ~ok], np.exp(y[on & ~ok]), "o", ms=3, mfc="white", mec=GREY, mew=0.6)
+    if (on & ~ok).any():
+        j = np.where(on & ~ok)[0][int(np.argmin(y[on & ~ok]))]
+        ax.annotate("open: bore inside the\n5-sigma beam, not usable", (j, math.exp(y[j])),
+                    xytext=(-6, 0), textcoords="offset points", color=GREY, fontsize=7,
+                    ha="right", va="center")
     ax.plot(i[~on], np.full((~on).sum(), math.exp(TOP)), "|", ms=7, color=GREY)
     if (~on).any():
         ax.annotate(f"{(~on).sum()} off scale (bore closed onto the core)",
                     (i[~on][0], math.exp(TOP)), xytext=(3, -10), textcoords="offset points",
                     color=GREY, fontsize=7)
-    mu = gp.predict(X)                        # squashed scale; monotone in the loss
+    mu = np.where(ok, gp.predict(X), np.inf)  # squashed scale; monotone in the loss
     best = [int(np.argmin(mu[:k])) for k in range(1, len(y) + 1)]
     ax.step(i, np.exp(y[best]), where="post", color=ACCENT, lw=1.0)
-    ax.annotate("surrogate's best so far", (i[-1], math.exp(y[best[-1]])), xytext=(0, -11),
+    ax.annotate("best legal shape so far", (i[-1], math.exp(y[best[-1]])), xytext=(0, 4),
                 textcoords="offset points", color=ACCENT, fontsize=8, ha="right")
     ax.axhline(1.0, color=GREY, lw=0.5)
     ax.annotate("k4geo", (i[-1], 1.0), xytext=(0, 3), textcoords="offset points",
@@ -84,6 +91,10 @@ def profiles(evals, best_tag):
         ax.plot(z, r, color=col, lw=lw)
         ax.annotate(lab, (z[k], r[k]), xytext=(2, dy), textcoords="offset points",
                     color=col, fontsize=8)
+    zs = np.linspace(15, 200, 60)
+    ax.plot(zs, [r2.nzm.stay_clear(q) for q in zs], color=GREY, lw=0.6, ls=(0, (2, 2)))
+    ax.annotate("5-sigma beam", (172, r2.nzm.stay_clear(172)), xytext=(0, -5),
+                textcoords="offset points", color=GREY, fontsize=7, ha="center", va="top")
     ax.plot([100, 100], [0, 2.0], color=GREY, lw=0.4, ls=(0, (2, 2)))
     ax.annotate("round-1 cut", (100, 2.0), xytext=(2, -2), textcoords="offset points",
                 color=GREY, fontsize=7, va="top")

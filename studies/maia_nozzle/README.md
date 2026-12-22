@@ -524,6 +524,49 @@ reaches the detector without touching a tip.
   forward region down to |η| ≈ 1.6, an acceptance decision rather than a
   shielding one.
 
+### Round 2, and a constraint it missed (`round2.py`)
+
+Round 2 frees the bore out to 2 m and minimises tracker + ECAL occupancy.
+**Its first 28 evaluations enforced a flat 3 mm minimum bore instead of the
+5σ beam envelope, which k4geo's own bore follows beyond 1 m** (4.5 mm at
+1.5 m, 6.0 mm at 2 m). 15 of the 28 shapes cut into the beam, among them every
+one that beat e030. Two were validated on fresh decays before this was found:
+
+| shape | bore at 2 m | tracker | ECAL | usable? |
+|---|---|---|---|---|
+| e030 (round 1) | 6.0 mm (5.0σ) | 0.48 ± 0.04 | 0.51 ± 0.04 | yes |
+| r016 | 3.7 mm (3.1σ) | 0.23 ± 0.04 | 0.37 ± 0.07 | **no** |
+| r019 | 3.0 mm (2.5σ) | 0.43 ± 0.09 | 0.13 ± 0.03 | **no** |
+
+For a round Gaussian beam 0.8% and 4% of the muons lie outside those radii,
+and the simulation does not include that loss. **e030 remains the best usable
+shape.** What the two do show is that a tighter bore at 1-2 m is worth a
+factor of 2-4, so a smaller beam envelope there (optics, or a lower n-sigma
+requirement) would pay directly. The bore is now held outside the stay-clear;
+the search continues from the same surrogate, which keeps all 28 as training
+data.
+
+### Reaching further forward (`eta_scan.py`)
+
+A nozzle hides |η| > 2.44 today. A narrower cone gives that acceptance back
+and costs occupancy. The scan puts e030's bore in projective cones:
+
+| cone | hidden angle | sees to η | tungsten per nozzle |
+|---|---|---|---|
+| k4geo | 9.97° | 2.44 | 28.5 t |
+| 8.5° | 8.50° | 2.6 | 26.7 t |
+| 7.0° | 6.96° | 2.8 | 24.9 t |
+| 5.7° | 5.70° | 3.0 | 23.6 t |
+
+MAIA's ECAL endcap starts at η = 2.70, so beyond that the detector has to grow
+as well. Occupancies: `results/eta_scan.json` (runs queued).
+
+The muon tagger in the hollow core covers a separate range. Straight lines
+from the IP cross at least 3 of its 5 planes for η = 3.34-4.75 with the 5 cm
+wall around the bore, to 5.15 with 3 cm and 5.44 with 2 cm. That leaves a gap
+at η = 2.44-3.34 which a narrower cone would shrink from one side and planes
+starting closer to the IP from the other.
+
 ### What this means for the nozzle
 
 1. **Reshape the tip; keep everything behind 1 m.** Recommended: **e030**

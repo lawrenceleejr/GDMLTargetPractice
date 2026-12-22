@@ -4,7 +4,6 @@ design), next to k4geo and e030, with the standard figures: emerging
 spectra and r-z energy-deposition maps (standard_figs.py).
 
     python3 final_r2.py run
-    python3 final_r2.py run_extra  # r019, the other round-2 trade-off
     python3 final_r2.py table      # results/final_fresh.json + figures final_*
 """
 import json
@@ -22,11 +21,11 @@ import occupancy as occ  # noqa: E402
 WORK = HERE / "work"
 RUNS = WORK / "runs_final"
 SRC = WORK / "source2"
-LABELS = {"k4geo": "k4geo", "e030": "e030", "round2": "round 2", "r019": "r019"}
-# r019: the round-2 point with the opposite trade-off (fewest ECAL hits,
-# neutrons and particles on the subset, but tracker 0.56); run after the
-# queue with `run_extra`, and tabled only when its result exists.
-EXTRA = ("r019",)
+LABELS = {"k4geo": "k4geo", "e030": "e030", "round2": "round 2"}
+# NOT USABLE: their bores cut into the 5-sigma beam stay-clear between 1 and
+# 2 m (r016 to 3.1 sigma, r019 to 2.5), which round 2 did not enforce at
+# first. Tabled (flagged, no figures) only to record what was simulated.
+EXTRA = ("r016", "r019")
 
 
 def _from_evals(tag):
@@ -40,17 +39,9 @@ def _from_evals(tag):
 
 def designs(extra=False):
     d = hp_check.designs(with_round2=True)
-    out = {k: d[k] for k in LABELS if k in d}
     if extra:
-        out = {k: _from_evals(k) for k in EXTRA}
-    return out
-
-
-def run_extra():
-    ch, _, _ = chunks()
-    for name, nz in designs(extra=True).items():
-        print(name, flush=True)
-        ev.evaluate(nz.validate(), ch, RUNS / name)
+        return {k: _from_evals(k) for k in EXTRA}
+    return {k: d[k] for k in LABELS if k in d}
 
 
 def chunks():
@@ -71,7 +62,7 @@ def table():
     n = len(e_in)
     n_dec = n * meta["n_decays"] / meta["n_events"]
     tbx = occ.bunch_times(SRC / "source.hepmc")
-    keys = [k for k in LABELS if (RUNS / k / "result.npz").exists()]
+    keys = [k for k in (*LABELS, *EXTRA) if (RUNS / k / "result.npz").exists()]
     res = {k: dict(np.load(RUNS / k / "result.npz", allow_pickle=True)) for k in keys}
     ref = res["k4geo"]
     oref = occ.per_event(ref, tbx, n)
@@ -82,6 +73,7 @@ def table():
         row["occupancy"] = occ.compare(oref, o)
         row["per_decay"] = {q: float(o[q].sum() / n_dec) for q in occ.KEYS}
         row["per_decay_leak"] = ev.summary(r, n, n_dec)
+        row["cuts_beam_stay_clear"] = k in EXTRA
         out[k] = row
         c = row["occupancy"]
         print(f"{k:8s} tracker {c['trk_total'][0]:.2f}+-{c['trk_total'][1]:.2f}  "
@@ -90,10 +82,10 @@ def table():
               f"photons {row['N_gamma'][0]:.2f}  neutrons {row['N_neutron'][0]:.2f}  "
               f"energy {row['E'][0]:.2f}", flush=True)
     (HERE / "results" / "final_fresh.json").write_text(json.dumps(out, indent=1, default=float))
-    for p in standard_figs.make([(LABELS[k], RUNS / k) for k in keys], n_dec, "final"):
+    for p in standard_figs.make([(LABELS[k], RUNS / k) for k in keys if k in LABELS], n_dec, "final"):
         print(p)
     return out
 
 
 if __name__ == "__main__":
-    {"run": run, "run_extra": run_extra, "table": table}[sys.argv[1]]()
+    {"run": run, "table": table}[sys.argv[1]]()
