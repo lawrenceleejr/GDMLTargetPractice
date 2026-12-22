@@ -90,7 +90,8 @@ def extra(info=False, bias=1.0):
 
 
 # ------------------------------------------------------------------ signal
-def signal_source(path, n=N_SIG, seed=5):
+def signal_source(path, n=None, seed=5):
+    n = n or N_SIG
     rng = np.random.default_rng(seed)
     eta = rng.uniform(2.5, 7.0, n)
     phi = rng.uniform(0, 2 * np.pi, n)
