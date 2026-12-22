@@ -134,5 +134,48 @@ def table(which=""):
     return res
 
 
+def radial(run, z, edges, per_event_scale):
+    """Charged tracks per cm2 per BX against radius at |z| (both beams), from
+    the fluence map; in solid tungsten this is the rate a thin slot would see."""
+    r = np.load(tagger.WORK / "runs_final" / run / "result.npz", allow_pickle=True)
+    a = r["fluence_charged_rz"] * per_event_scale
+    rmax, halfz = r["edep_rz_extent"]
+    re, ze = np.linspace(0, rmax, a.shape[0] + 1), np.linspace(-halfz, halfz, a.shape[1] + 1)
+    rc, zc = 0.5 * (re[1:] + re[:-1]), 0.5 * (ze[1:] + ze[:-1])
+    out = []
+    for lo, hi in zip(edges, edges[1:]):
+        ii = (rc > lo) & (rc < hi)
+        out.append(sum(np.average(a[ii][:, np.abs(zc - g * z) < 15].mean(1), weights=rc[ii])
+                       for g in (-1, 1)))
+    return np.array(out)
+
+
+def slots(z=530.0):
+    """Figure: the rate in an empty cavity against thin slots in solid tungsten."""
+    import matplotlib.pyplot as plt
+    from tufte_helpers import save_pdf, spines_to_data_range
+    meta = json.loads((tagger.SRC / "source.json").read_text())
+    _, e_in, _ = ev.split_source(tagger.SRC / "source.hepmc", 4, tagger.WORK / "chunks_s2")
+    scale = meta["decays_per_bunch"] / (len(e_in) * meta["n_decays"] / meta["n_events"])
+    edges = np.array([7.0, 9.0, 12.0, 15.0, 20.0, 25.0, 30.0, 38.0])
+    fig, ax = plt.subplots(figsize=(4.8, 3.2))
+    for run, col, lab in (("hollow5_vac", tagger.RED, "empty cavity"),
+                          ("e030", tagger.INK, "solid tungsten (thin slots)")):
+        y = radial(run, z, edges, scale)
+        ax.stairs(y, edges, color=col, lw=1.1, baseline=None)
+        ax.annotate(lab, (edges[4] + 0.5, y[4]), xytext=(0, 5), textcoords="offset points",
+                    color=col, fontsize=9.5)
+        print(run, np.round(y, 1))
+    ax.set_yscale("log")
+    ax.set_ylim(1, 1e3)
+    ax.set_xlim(5, 40)
+    ax.set_xlabel(f"radius of the plane at z = {z / 100:.1f} m [cm]")
+    ax.set_ylabel("charged tracks per cm$^2$\nper bunch crossing")
+    ax.minorticks_off()
+    spines_to_data_range(ax)
+    print(save_pdf(fig, HERE / "figures" / "tagger_slots"))
+    plt.close(fig)
+
+
 if __name__ == "__main__":
-    quick() if sys.argv[1] == "quick" else table(*sys.argv[2:3])
+    {"quick": quick, "table": lambda: table(*sys.argv[2:3]), "slots": slots}[sys.argv[1]]()
