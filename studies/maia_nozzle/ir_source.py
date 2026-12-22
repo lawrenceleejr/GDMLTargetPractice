@@ -87,9 +87,20 @@ def geometry(ir):
     return text, b.fields
 
 
-def config(fields, primaries, n, seed):
+def region_cuts(ir):
+    """Coarser production cuts in the magnets: 2 mm within 15 m of the IP,
+    1 cm beyond, where soft shower debris cannot reach the nozzle (what does
+    is hard: photons and electrons down the bore, and neutrons)."""
+    parts = ("Liner", "MaskA", "MaskB", "Coil", "Yoke", "Cold")
+    near = [m.name + p for m in ir.magnets if m.s0 < 14.7 for p in parts]
+    far = [m.name + p for m in ir.magnets if m.s0 >= 14.7 for p in parts] + ["StraightLiner"]
+    return [{"volumes": near, "cut_um": 2000}, {"volumes": far, "cut_um": 10000}]
+
+
+def config(ir, fields, primaries, n, seed):
     cfg = ffs.stage1_config(type("ff", (), {"quads": []}), "ir.gdml", primaries, n, seed)
     cfg["geant4"]["volume_fields"] = fields
+    cfg["geant4"]["region_cuts"] = region_cuts(ir)
     return cfg
 
 
@@ -119,7 +130,7 @@ def main():
             fo.write_hepmc(d / "primaries.hepmc", {k: v[idx] for k, v in far.items()}, int(idx[0]))
             (d / "ir.gdml").write_text(text)
             (d / "stage1.yaml").write_text(yaml.safe_dump(
-                config(fields, "primaries.hepmc", len(idx), a.seed + 1000 + j), sort_keys=False))
+                config(ir, fields, "primaries.hepmc", len(idx), a.seed + 1000 + j), sort_keys=False))
         jobs.append((d, idx))
 
     def go(job):
