@@ -25,7 +25,7 @@ sys.path.insert(0, str(HERE))
 OUT = HERE / "results"
 PROCS = ("h", "ww", "zz", "wz")
 LABEL = {"h": "H (ZZ fusion)", "ww": "WW", "zz": "ZZ", "wz": "WZ"}
-GREY, INK, BLUE, RED, GREEN = "#9a9a9a", "#1f1f1f", "#4c72b0", "#c44e52", "#55a868"
+GREY, INK, BLUE, RED, GREEN = "#777777", "#1f1f1f", "#4c72b0", "#c44e52", "#55a868"
 COL = {"h": INK, "ww": RED, "zz": BLUE, "wz": GREEN}
 ETA_DET = 2.44
 E_MIN = 500.0            # GeV, the detection threshold of arXiv:2411.00096
@@ -62,7 +62,11 @@ def read_lhe(path):
 def import_(d):
     out = {}
     for p in PROCS:
-        xs, mu, mx = read_lhe(next((Path(d) / p / "Events" / "r1").glob("*.lhe.gz")))
+        lhe = next((Path(d) / p / "Events" / "r1").glob("*.lhe.gz"), None)
+        if lhe is None:
+            print(p, "not generated yet, skipped")
+            continue
+        xs, mu, mx = read_lhe(lhe)
         out[f"{p}_xsec_fb"], out[f"{p}_mu"], out[f"{p}_mx"] = xs, mu.astype("f4"), mx.astype("f4")
         print(p, f"{xs:.1f} fb", len(mx), "events", len(mu), "muons")
     np.savez_compressed(OUT / "vbf_muons.npz", **out)
@@ -72,7 +76,7 @@ def load():
     """{proc: dict(xsec, eta (>0 = along its own beam), e, pt, event, mx)}"""
     f = np.load(OUT / "vbf_muons.npz")
     out = {}
-    for p in PROCS:
+    for p in (p for p in PROCS if f"{p}_mu" in f):
         m = f[f"{p}_mu"].astype(float)
         pt = np.hypot(m[:, 2], m[:, 3])
         eta = np.arcsinh(m[:, 4] / pt)
@@ -136,9 +140,11 @@ def table():
 
     bins = np.linspace(0, 8, 41)
     for tag, cut in (("all", 0.0), ("m1TeV", 1000.0)):
+        if cut and set(d) <= {"h"}:
+            continue
         fig, ax = plt.subplots(figsize=(5.2, 3.0))
         top = 0
-        for k, p in enumerate(PROCS):
+        for k, p in enumerate(d):
             s = d[p]
             if cut and p == "h":
                 continue
@@ -146,14 +152,18 @@ def table():
             h = h / h.sum() / np.diff(bins)
             top = max(top, h.max())
             ax.stairs(h, bins, color=COL[p], lw=1.0, baseline=None)
-            ax.annotate(LABEL[p], (0.02, 0.97 - 0.075 * k), xycoords="axes fraction",
-                        color=COL[p], fontsize=8, va="top")
-        a, b = lay["built: 5 cm wall"]
-        for x0, x1, lab in ((0, ETA_DET, "main detector"), (a, b, "tagger as built")):
-            ax.plot([x0, x1], [-0.035 * top] * 2, color=GREY, lw=2.5, solid_capstyle="butt",
-                    clip_on=False)
-            ax.annotate(lab, (0.5 * (x0 + x1), 0), xytext=(0, 3), textcoords="offset points",
-                        color=GREY, fontsize=7, ha="center")
+            ax.annotate(LABEL[p], (0.02, 0.97 - 0.085 * k), xycoords="axes fraction",
+                        color=COL[p], fontsize=9.5, va="top")
+        import eta_scan
+        import tagger
+        spans = [("main detector", 0, ETA_DET)] + [
+            (f"tagger, {w:g} cm wall", *eta_scan.tagger_reach(w, tagger.PLANES))
+            for w in tagger.WALLS]
+        for k, (lab, x0, x1) in enumerate(spans):     # coverage bars above the curves
+            y = (1.10 + 0.09 * max(k - 1, 0)) * top
+            ax.plot([x0, x1], [y, y], color=GREY, lw=2.5, solid_capstyle="butt")
+            ax.annotate(lab, (x1, y), xytext=(4, 0), textcoords="offset points",
+                        color=GREY, fontsize=8.5, va="center")
         ax.set_xlabel(r"muon $|\eta|$" + (r"   (diboson mass above 1 TeV)" if cut else ""))
         ax.set_ylabel(r"fraction of muons per unit $\eta$")
         spines_to_data_range(ax)

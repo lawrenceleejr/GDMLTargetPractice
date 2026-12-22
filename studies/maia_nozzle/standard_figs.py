@@ -37,7 +37,7 @@ plt.style.use(str(HERE / "tufte.mplstyle"))
 from tufte_helpers import save_pdf, spines_to_data_range  # noqa: E402
 
 OUT = HERE / "figures"
-INK, GREY = "#1f1f1f", "#9a9a9a"
+INK, GREY = "#1f1f1f", "#777777"
 PALETTE = ["#1f1f1f", "#4c72b0", "#c44e52", "#55a868", "#8172b2", "#937860", "#da8bc3"]
 SPECIES = {"photon": ([22], "photons"), "neutron": ([2112], "neutrons"),
            "electron": ([11, -11], "electrons and positrons")}
@@ -75,8 +75,8 @@ def spectra(runs, n_decays, tag):
             ax.stairs(yy, x, color=col, lw=1.0 if i else 0.8)
             # direct label, in the line's colour: a short column in the empty
             # upper-left corner (the curves overlap too much at their peaks)
-            ax.text(0.02, 0.97 - 0.075 * i, _tex(label), transform=ax.transAxes,
-                    color=col, fontsize=7.5, va="top")
+            ax.text(0.02, 0.99 - 0.095 * i, _tex(label), transform=ax.transAxes,
+                    color=col, fontsize=9.5, va="top")
             hi, lo = max(hi, yy.max()), min(lo, yy[yy > 0].min())
             xmin, xmax = min(xmin, x[0]), max(xmax, x[-1])
         if hi == 0:
@@ -85,7 +85,7 @@ def spectra(runs, n_decays, tag):
         for e, lab in THRESH.get(key, []):
             ax.axvline(e, color=GREY, lw=0.4, ls=(0, (2, 2)))
             ax.annotate(lab, (e, max(lo, hi * 1e-6) / 1.5), xytext=(2, 2),
-                        textcoords="offset points", color=GREY, fontsize=6.5,
+                        textcoords="offset points", color=GREY, fontsize=8.5,
                         rotation=90, va="bottom")
         ax.set_xscale("log")
         ax.set_yscale("log")
@@ -165,9 +165,9 @@ def edep_maps(runs, n_decays, tag, gdmls):
             sm = plt.cm.ScalarMappable(norm=norm, cmap="magma_r")
             cb = fig.colorbar(sm, cax=_key(ax))
             cb.outline.set_visible(False)
-            cb.ax.tick_params(width=0.4, length=2, labelsize=7)
-            cb.set_label(r"deposited energy per decay [MeV/cm$^3$]", fontsize=7.5)
-            ax.set_title(_tex(lab), fontsize=8.5, loc="left")
+            cb.ax.tick_params(width=0.4, length=2, labelsize=8)
+            cb.set_label(r"deposited energy per decay [MeV/cm$^3$]", fontsize=8.5)
+            ax.set_title(_tex(lab), fontsize=9.5, loc="left")
             paths.append(save_pdf(fig, OUT / f"{tag}_edep_{safe}_{view}"))
             plt.close(fig)
     ref_lab = next(iter(dens))
@@ -184,11 +184,11 @@ def edep_maps(runs, n_decays, tag, gdmls):
         _map(ax, ratio, r, z, nrm, "RdBu_r", outline(gdmls[lab]), (-2.5, 2.5), 30)
         cb = fig.colorbar(plt.cm.ScalarMappable(norm=nrm, cmap="RdBu_r"), cax=_key(ax),
                           ticks=[-2, -1, 0, 1, 2])
-        cb.ax.set_yticklabels(["1/100", "1/10", "1", "10", "100"], fontsize=7)
+        cb.ax.set_yticklabels(["1/100", "1/10", "1", "10", "100"], fontsize=8)
         cb.outline.set_visible(False)
         cb.ax.tick_params(width=0.4, length=2)
-        cb.set_label(f"deposited energy relative to {ref_lab}", fontsize=7.5)
-        ax.set_title(_tex(f"{lab} / {ref_lab}"), fontsize=8.5, loc="left")
+        cb.set_label(f"deposited energy relative to {ref_lab}", fontsize=8.5)
+        ax.set_title(_tex(f"{lab} / {ref_lab}"), fontsize=9.5, loc="left")
         paths.append(save_pdf(fig, OUT / f"{tag}_edep_ratio_{safe}"))
         plt.close(fig)
     return paths
