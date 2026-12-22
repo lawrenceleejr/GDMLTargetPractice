@@ -330,6 +330,105 @@ def vbf(res):
                       f"{np.nanmedian(occ[:, inside]):.0f}%")
 
 
+# ------------------------------------------------------------------ timing
+PIX = "50 um pixels"
+X0_W = 0.38                             # cm, tungsten alloy
+
+
+def muon_weight(nz, k, r):
+    """For a pixel hit at r [cm] in layer k: the density of Higgs-fusion muons
+    crossing there [1/cm2], normalised over the layer. Summing it over hits
+    gives the hit density a muon meets."""
+    import vbf_muons
+    z = PLANES[k]
+    lo, hi = inner_radius(nz, z) + 0.05, nz.back.core_out(z) - 0.05
+    rm = z * np.tan(2 * np.arctan(np.exp(-vbf_muons.load()["h"]["eta"])))
+    edges = np.r_[lo, R_BINS[(R_BINS > lo + 0.3) & (R_BINS < hi - 0.3)], hi]
+    n = np.histogram(rm, edges)[0]
+    dens = n / n.sum() / (np.pi * (edges[1:] ** 2 - edges[:-1] ** 2))
+    i = np.clip(np.searchsorted(edges, r) - 1, 0, len(dens) - 1)
+    return np.where((r >= lo) & (r < hi), dens[i], 0.0)
+
+
+def road(p_gev, start_cm=None):
+    """Pixels within 3 sigma of where the previous two layers (or, for start_cm
+    of tungsten already crossed, the previous layer and the IP) point, 90 cm on."""
+    theta = lambda cm: 13.6e-3 / p_gev * np.sqrt(cm / X0_W) * (1 + 0.038 * np.log(cm / X0_W))
+    s = 90 * (np.sqrt(2 / 3) * theta(89.0) if start_cm is None
+              else np.sqrt(theta(start_cm) ** 2 + theta(89.0) ** 2 / 3))
+    return np.pi * (3 * s) ** 2 / 0.005 ** 2 + 1
+
+
+def timing():
+    meta = json.loads((SRC / "source.json").read_text())
+    per_bx = meta["decays_per_bunch"] / meta["n_decays"]
+    out = {}
+    for name in ("slots", "cavity"):
+        nz, d = designs()[name], load(name)
+        p = fired(d, CELLS[PIX])
+        z = np.array(PLANES)[p["plane"]]
+        dt = p["t"] - meta["t_bunch_at_ip_ns"] - np.hypot(p["r"], z) / C_CM_NS
+        edges = np.arange(-40.5, 51.5, 1.0)
+        rows = []
+        for k in range(len(PLANES)):
+            m = p["plane"] == k
+            w = muon_weight(nz, k, p["r"][m]) * per_bx * 0.005 ** 2
+            t = dt[m]
+            area = np.pi * ((nz.back.core_out(PLANES[k]) - 0.05) ** 2
+                            - (inner_radius(nz, PLANES[k]) + 0.05) ** 2)
+            h, raw = np.histogram(t, edges, weights=w)[0], np.histogram(t, edges)[0]
+            near = (t > -5) & (t < 10)              # flat enough: averages the few late hits
+            ev_ = p["event"][m][near]
+            per_ev = np.bincount(ev_, weights=w[near]) if near.any() else np.zeros(1)
+            rows.append({"z_cm": PLANES[k], "per_ns": (1 - np.exp(-h)).tolist(), "raw": raw.tolist(),
+                         "hit_before": float(1 - np.exp(-w[t < -1].sum())),
+                         "rate_near": float(w[near].sum() / 15), "raw_near": int(near.sum()),
+                         "decays_near": int((per_ev > 0).sum()),
+                         "rate_near_err": float(np.sqrt((per_ev ** 2).sum()) / 15),
+                         "uniform_rate_near": float(near.sum() * per_bx / area * 0.005 ** 2 / 15),
+                         "n_pixels": float(area / 0.005 ** 2)})
+            r = rows[-1]
+            print(f"{name} {PLANES[k] / 100} m: hit before muon {100 * r['hit_before']:.1f}%, near the muon "
+                  f"{100 * r['rate_near']:.4f} +- {100 * r['rate_near_err']:.4f} %/ns ({r['raw_near']} pixels, "
+                  f"{r['decays_near']} decays); random hits in the road, +-1 ns / +-0.1 ns: "
+                  + ", ".join(f"{e} TeV {road(1e3 * e) * r['rate_near'] * 2:.2g} / "
+                              f"{road(1e3 * e) * r['rate_near'] * 0.2:.2g}" for e in (1, 5)))
+        for label, use in (("last three layers", rows[2:]), ("last four", rows[1:])):
+            for half in (1.0, 0.1):
+                for e in (1, 5):
+                    occ = [r["uniform_rate_near"] * 2 * half for r in use]
+                    f = occ[0] * use[0]["n_pixels"] * road(1e3 * e, use[0]["z_cm"] - 100) * occ[1]
+                    for o in occ[2:]:
+                        f *= road(1e3 * e) * o
+                    print(f"  {name}: accidental tracks per crossing, {label}, +-{half} ns, p > {e} TeV: {f:.2g}")
+        out[name] = {"edges_ns": edges.tolist(), "layers": rows}
+        fig, ax = plt.subplots(figsize=(5.6, 3.3))
+        floor = 1e-4
+        for k, r in enumerate(rows):
+            y = np.maximum(100 * np.array(r["per_ns"]), floor / 3)
+            col = str(0.75 - 0.18 * k) if k < 4 else RED
+            ax.stairs(y, edges, baseline=None, color=col, lw=0.9)
+            i = int(np.argmax(y))
+            ax.annotate(f"{r['z_cm'] / 100:.1f} m", (edges[i] + 0.5, y[i]), xytext=(0, 3),
+                        textcoords="offset points", ha="center", color=col, fontsize=8.5)
+        ax.axvline(0, color=BLUE, lw=0.8)
+        ax.annotate("muon arrives", (0, 60), xytext=(4, 0), textcoords="offset points", color=BLUE,
+                    fontsize=9, va="center")
+        ax.set_yscale("log")
+        ax.set_ylim(floor, 250)
+        ax.set_yticks([1e-4, 1e-2, 1, 100])
+        ax.set_yticklabels(["0.0001%", "0.01%", "1%", "100%"])
+        ax.minorticks_off()
+        ax.set_xlim(-41, 51)
+        ax.set_xticks([-40, -30, -20, -10, 0, 10, 20, 30, 40, 50])
+        ax.set_xlabel("hit time minus the muon's arrival at the layer [ns]")
+        ax.set_ylabel("50 $\\mu$m pixels hit per ns,\nwhere VBF muons cross")
+        spines_to_data_range(ax)
+        save_pdf(fig, HERE / "figures" / f"layers_time_{name}")
+        plt.close(fig)
+    (HERE / "results" / "layers_time.json").write_text(json.dumps(out, indent=1))
+
+
 # ------------------------------------------------------------------- check
 def muons(n=400):
     nz = designs()["slots"].validate()
@@ -363,4 +462,4 @@ def muons(n=400):
 
 
 if __name__ == "__main__":
-    {"run": lambda: run(sys.argv[2:]), "sensors": lambda: run(sys.argv[2:], mesh=False), "table": table, "muons": muons}[sys.argv[1]]()
+    {"run": lambda: run(sys.argv[2:]), "sensors": lambda: run(sys.argv[2:], mesh=False), "table": table, "timing": timing, "muons": muons}[sys.argv[1]]()
