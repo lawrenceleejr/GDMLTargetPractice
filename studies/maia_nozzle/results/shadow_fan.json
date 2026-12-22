@@ -1,0 +1,18 @@
+{
+ "k4geo": {
+  "MeV_per_decay_on_downstream_tip_0_75cm": 7531.425562507508,
+  "MeV_per_decay_75_200cm": 14739.025141259854
+ },
+ "e030": {
+  "MeV_per_decay_on_downstream_tip_0_75cm": 125.91542596552947,
+  "MeV_per_decay_75_200cm": 23998.16600414607
+ },
+ "shadow": {
+  "MeV_per_decay_on_downstream_tip_0_75cm": 1.5279094188976332,
+  "MeV_per_decay_75_200cm": 24137.325073320928
+ },
+ "trap": {
+  "MeV_per_decay_on_downstream_tip_0_75cm": 1.5279094188976332,
+  "MeV_per_decay_75_200cm": 24137.325073320928
+ }
+}
