@@ -46,7 +46,8 @@ def _gdmltp(cfg, d):
 def _cfg(gdml, src, n, seed, exit_volume):
     g4 = {"hepmc_input": src, "record_steps": False, "record_tracks": False,
           "exit_hepmc": "out.hepmc", "exit_volume": exit_volume,
-          "exit_enter": True, "exit_kill": True}
+          "exit_enter": True, "exit_kill": True,
+          "solenoid": dict(ev.SOLENOID)}      # rounds 1 and 2 ran without a field
     return {"generator": "geant4", "geometry": {"gdml": gdml},
             "beam": {"particle": "e-", "energy": "1 GeV"},
             "run": {"events": int(n), "output": "output.root", "seed": int(seed)},

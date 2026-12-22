@@ -388,12 +388,14 @@ def timing():
                          "uniform_rate_near": float(near.sum() * per_bx / area * 0.005 ** 2 / 15),
                          "n_pixels": float(area / 0.005 ** 2)})
             r = rows[-1]
+            roads = "" if name != "slots" else "; random hits in the road, +-1 ns / +-0.1 ns: " + ", ".join(
+                f"{e} TeV {road(1e3 * e) * r['rate_near'] * 2:.2g} / "
+                f"{road(1e3 * e) * r['rate_near'] * 0.2:.2g}" for e in (1, 5))
             print(f"{name} {PLANES[k] / 100} m: hit before muon {100 * r['hit_before']:.1f}%, near the muon "
                   f"{100 * r['rate_near']:.4f} +- {100 * r['rate_near_err']:.4f} %/ns ({r['raw_near']} pixels, "
-                  f"{r['decays_near']} decays); random hits in the road, +-1 ns / +-0.1 ns: "
-                  + ", ".join(f"{e} TeV {road(1e3 * e) * r['rate_near'] * 2:.2g} / "
-                              f"{road(1e3 * e) * r['rate_near'] * 0.2:.2g}" for e in (1, 5)))
-        for label, use in (("last three layers", rows[2:]), ("last four", rows[1:])):
+                  f"{r['decays_near']} decays){roads}")
+        for label, use in (("last three layers", rows[2:]), ("last four", rows[1:])) \
+                if name == "slots" else ():
             for half in (1.0, 0.1):
                 for e in (1, 5):
                     occ = [r["uniform_rate_near"] * 2 * half for r in use]
@@ -402,27 +404,30 @@ def timing():
                         f *= road(1e3 * e) * o
                     print(f"  {name}: accidental tracks per crossing, {label}, +-{half} ns, p > {e} TeV: {f:.2g}")
         out[name] = {"edges_ns": edges.tolist(), "layers": rows}
-        fig, ax = plt.subplots(figsize=(5.6, 3.3))
-        floor = 1e-4
-        for k, r in enumerate(rows):
-            y = np.maximum(100 * np.array(r["per_ns"]), floor / 3)
-            col = str(0.75 - 0.18 * k) if k < 4 else RED
-            ax.stairs(y, edges, baseline=None, color=col, lw=0.9)
+        fig, ax = plt.subplots(figsize=(5.6, 3.5))
+        floor = 1e-3
+        e2 = np.arange(-41.0, 53.0, 2.0)                       # 2 ns bins, one centred on the muon
+        for k, col in ((0, "#aaaaaa"), (2, INK), (4, RED)):
+            m = p["plane"] == k
+            w = muon_weight(nz, k, p["r"][m]) * per_bx * 0.005 ** 2
+            y = 100 * (1 - np.exp(-np.histogram(dt[m], e2, weights=w)[0]))
+            ok = y > 0
+            ax.hlines(y[ok], e2[:-1][ok], e2[1:][ok], color=col, lw=1.6)
             i = int(np.argmax(y))
-            ax.annotate(f"{r['z_cm'] / 100:.1f} m", (edges[i] + 0.5, y[i]), xytext=(0, 3),
-                        textcoords="offset points", ha="center", color=col, fontsize=8.5)
+            ax.annotate(f"{PLANES[k] / 100:.1f} m", (e2[i] + 1, y[i]), xytext=(0, 4),
+                        textcoords="offset points", ha="center", color=col, fontsize=9)
         ax.axvline(0, color=BLUE, lw=0.8)
-        ax.annotate("muon arrives", (0, 60), xytext=(4, 0), textcoords="offset points", color=BLUE,
+        ax.annotate("muon arrives", (0, 30), xytext=(4, 0), textcoords="offset points", color=BLUE,
                     fontsize=9, va="center")
         ax.set_yscale("log")
-        ax.set_ylim(floor, 250)
-        ax.set_yticks([1e-4, 1e-2, 1, 100])
-        ax.set_yticklabels(["0.0001%", "0.01%", "1%", "100%"])
+        ax.set_ylim(floor, 300)
+        ax.set_yticks([1e-3, 1e-2, 0.1, 1, 10, 100])
+        ax.set_yticklabels(["0.001%", "0.01%", "0.1%", "1%", "10%", "100%"])
         ax.minorticks_off()
         ax.set_xlim(-41, 51)
         ax.set_xticks([-40, -30, -20, -10, 0, 10, 20, 30, 40, 50])
         ax.set_xlabel("hit time minus the muon's arrival at the layer [ns]")
-        ax.set_ylabel("50 $\\mu$m pixels hit per ns,\nwhere VBF muons cross")
+        ax.set_ylabel("50 $\\mu$m pixels hit per 2 ns,\nwhere VBF muons cross")
         spines_to_data_range(ax)
         save_pdf(fig, HERE / "figures" / f"layers_time_{name}")
         plt.close(fig)

@@ -24,6 +24,11 @@ radius and pocket depth near their maxima). Round 2:
     python3 round2.py stageA            # once, ~40 min
     python3 round2.py run --budget 28   # batches of 4, 1000 decays each
     python3 round2.py report
+
+Round 3 (`--round 3` after any command) is the same search with the real
+upstream tungsten (ir_source.py) and MAIA's solenoid field, on all its events.
+It starts afresh from k4geo, e030, the robust optimum and the five best shapes
+of round 2, their bores opened to the 5-sigma stay-clear where they cut it.
 """
 from __future__ import annotations
 
@@ -52,6 +57,9 @@ from hepmc_io import read_events, write_events  # noqa: E402
 WORK = HERE / "work"
 STAGEA = WORK / "stageA2"
 R2 = WORK / "round2"
+SRC = WORK / "source"
+CHUNKS = WORK / "chunks_all"
+ROUND = 2
 Z_CUT = 200.0
 Z_CTRL = (15.0, 30.0, 50.0, 75.0, 100.0, 102.0, 150.0, 200.0)
 NAMES = ("z_tip", "r_mouth") + tuple(f"r{z:g}" for z in Z_CTRL)
@@ -229,7 +237,7 @@ def gdml(tip: Tip2 | None) -> str:
 
 # ------------------------------------------------------------- stages
 def stage_a(jobs=4, seed=7):
-    chunks, _, _ = ev.split_source(WORK / "source" / "source.hepmc", jobs, WORK / "chunks_all", None)
+    chunks, _, _ = ev.split_source(SRC / "source.hepmc", jobs, CHUNKS, None)
     gd = gdml(None)
     tasks = []
     for k, (chunk, first, n) in enumerate(chunks):
@@ -251,16 +259,23 @@ def stage_a(jobs=4, seed=7):
         staged.STAGEA = old
 
 
+def use_round3():
+    global ROUND, SRC, CHUNKS, STAGEA, R2, N_SUB
+    ROUND, N_SUB = 3, None
+    SRC, CHUNKS = WORK / "source_ir", WORK / "chunks_ir"
+    STAGEA, R2 = WORK / "stageA3", WORK / "round3"
+
+
 N_SUB = 1000   # decays per optimiser evaluation (same subset for every candidate: CRN)
 
 
-def evaluate_tip(tip: Tip2, workdir, n_chunks=1, jobs=1, seed=7, n_events=N_SUB):
+def evaluate_tip(tip: Tip2, workdir, n_chunks=1, jobs=1, seed=7):
     """Stage B through staged.evaluate_tip's machinery, pointed at round 2."""
     old_a, old_gdml = staged.STAGEA, staged.shape.gdml
     staged.STAGEA = STAGEA
     staged.shape.gdml = lambda t, **kw: gdml(t)
     try:
-        return staged.evaluate_tip(tip, workdir, n_events, n_chunks=n_chunks, jobs=jobs, seed=seed)
+        return staged.evaluate_tip(tip, workdir, N_SUB, n_chunks=n_chunks, jobs=jobs, seed=seed)
     finally:
         staged.STAGEA, staged.shape.gdml = old_a, old_gdml
 
@@ -314,7 +329,7 @@ def loss(res, ref, n, noise_sd=0.03):
     import occupancy as occ
     global _TBX
     if _TBX is None:
-        _TBX = occ.bunch_times(WORK / "source" / "source.hepmc")
+        _TBX = occ.bunch_times(SRC / "source.hepmc")
     a = ev.per_event(ref, n)
     b = ev.per_event(res, n)
     ratios = {k: float(b[k].sum() / a[k].sum()) for k in ("N", "N_gamma", "N_neutron", "E")}
@@ -322,12 +337,16 @@ def loss(res, ref, n, noise_sd=0.03):
     for k in ("trk_total", "trk_charged", "trk_photon", "ecal_n", "ecal_E", "prompt_n"):
         ratios[k] = float(ob[k].sum() / oa[k].sum())
     L = math.log(0.5 * (ratios["trk_total"] + ratios["ecal_n"]))
+    if ROUND == 3:      # paired bootstrap over decays
+        i = np.random.default_rng(5).integers(0, n, (300, n))
+        m = 0.5 * sum(ob[k][i].sum(1) / oa[k][i].sum(1) for k in ("trk_total", "ecal_n"))
+        noise_sd = max(noise_sd, float(np.std(np.log(np.maximum(m, 1e-9)))))
     return float(L), noise_sd ** 2, ratios
 
 
 def run(budget=28, q=4, seed=2027):
     fixed = np.load(STAGEA / "fixed.npz")
-    n = min(N_SUB, int(fixed["n_events"]))
+    n = min(N_SUB or 10 ** 9, int(fixed["n_events"]))
     old = staged.STAGEA
     staged.STAGEA = STAGEA
     try:
@@ -360,7 +379,10 @@ def run(budget=28, q=4, seed=2027):
         seeds = [from_round1(shape.Tip()),
                  from_round1(shape.Tip(**next(e for e in r1e if e["tag"] == "e030")["tip"])),
                  from_round1(shape.Tip(**r1["robust_minimum"]["tip"]))]
-        init = [to_unit(s) for s in seeds] + list(qmc.Sobol(DIM, scramble=True, seed=seed).random(5))
+        old = json.loads((WORK / "round2" / "evals.json").read_text()) if ROUND == 3 else []
+        old = [np.maximum(e["u"], u_min()) for e in sorted(old, key=lambda e: e["loss"])
+               if e["tag"] not in ("r000", "r001", "r002")][:5]
+        init = [to_unit(s) for s in seeds] + (old or list(qmc.Sobol(DIM, scramble=True, seed=seed).random(5)))
         for b0 in range(len(evals), len(init), q):
             batch(init[b0:b0 + q])
             print(f"init {len(evals)}: best L = {min(e['loss'] for e in evals):+.3f}", flush=True)
@@ -398,5 +420,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["stageA", "run", "report"])
     ap.add_argument("--budget", type=int, default=28)
+    ap.add_argument("--round", type=int, default=2, choices=[2, 3])
     a = ap.parse_args()
+    if a.round == 3:
+        use_round3()
     {"stageA": stage_a, "run": lambda: run(a.budget), "report": report}[a.cmd]()
