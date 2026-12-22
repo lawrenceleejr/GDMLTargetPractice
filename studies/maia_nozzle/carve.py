@@ -48,6 +48,7 @@ def cav(wall_in, fill, wall_out=0.0):
 
 VARIANTS = {   # name: (label, cavity)
     "hollow5_vac": ("hollow, 5 cm wall, empty", cav(5.0, "Vacuum")),
+    "hollow2_vac": ("hollow, 2 cm wall, empty", cav(2.0, "Vacuum")),   # reaches VBF muon etas
     "hollow5_bch2": ("hollow, 5 cm wall, BCH2", cav(5.0, "BCH2")),
     "hollow5_steel": ("hollow, 5 cm wall, steel", cav(5.0, "Steel")),
     "hollow10_vac": ("hollow, 10 cm wall, empty", cav(10.0, "Vacuum")),
