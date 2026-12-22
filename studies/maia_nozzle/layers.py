@@ -83,12 +83,12 @@ def chunks():
     return ev.split_source(SRC / "source.hepmc", 4, WORK / "chunks_ir")
 
 
-def run(names):
+def run(names, mesh=True):
     ch, _, _ = chunks()
     for name in names or ["slots", "cavity"]:
         nz = designs()[name].validate()
         print(name, flush=True)
-        ev.evaluate(nz, ch, RUNS / name, extra=extra(nz))
+        ev.evaluate(nz, ch, RUNS / name, extra=extra(nz), mesh=mesh)
 
 
 # ------------------------------------------------------------- deposits -> pixels
@@ -129,7 +129,9 @@ def kinds(d):
     born = d["entered"] == 0
     k[born & np.isin(d["creator"], PHOTON)] = 1
     k[born & ~np.isin(d["creator"], PHOTON + SOFT_LOSS)] = 2
-    key = {(e, s, t): i for i, (e, s, t) in enumerate(zip(d["event"], d["sensor"], d["track"]))}
+    key = {}                    # the first pass of each track (one line per pass)
+    for i, est in enumerate(zip(d["event"], d["sensor"], d["track"])):
+        key.setdefault(est, i)
     for i in np.flatnonzero(k < 0):
         j, hops = i, 0
         while j is not None and k[j] < 0 and hops < 50:
@@ -166,7 +168,20 @@ def load(name):
     parts = [read_sensors(RUNS / name / f"c{k}" / "run" / "sensors.csv", first)
              for k, (_, first, _) in enumerate(ch)]
     parts = [p for p in parts if p is not None]
-    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+    d = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+    check(d)
+    return d
+
+
+def check(d):
+    """No pass may lose less than a minimum-ionising particle along its straight
+    line: lines joining separate passes of a curling track once did."""
+    path = 1e3 * np.sqrt(sum((d[c + "1"] - d[c + "0"]) ** 2 for c in "xyz"))      # um
+    low = np.mean(d["edep"] / np.maximum(path, 1.0) < 0.1)
+    n25, n50 = (len(fired(d, CELLS[c])["r"]) for c in ("25 um pixels", "50 um pixels"))
+    print(f"check: {100 * low:.1f}% of {len(path)} passes below 0.1 keV/um; pixels fired "
+          f"{n25} (25 um) {n50} (50 um)")
+    assert low < 0.05 and n25 >= n50, "deposits smeared along false tracks"
 
 
 def analyse(name, nz, d, meta):
@@ -240,6 +255,7 @@ def muons(n=400):
     (out / "stage2.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     ev._run(out / "stage2.yaml", out / "run", out / "run.log")
     d = read_sensors(out / "run" / "sensors.csv")
+    check(d)
     mu = (np.abs(d["pdg"]) == 13) & (d["entered"] == 1)
     e = d["edep"][mu]
     print(f"muon crossings per event {mu.sum() / n:.2f} (5 layers); deposit median {np.median(e):.1f} "
@@ -251,4 +267,4 @@ def muons(n=400):
 
 
 if __name__ == "__main__":
-    {"run": lambda: run(sys.argv[2:]), "table": table, "muons": muons}[sys.argv[1]]()
+    {"run": lambda: run(sys.argv[2:]), "sensors": lambda: run(sys.argv[2:], mesh=False), "table": table, "muons": muons}[sys.argv[1]]()

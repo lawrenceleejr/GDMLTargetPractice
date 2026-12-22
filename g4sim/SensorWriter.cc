@@ -48,12 +48,15 @@ void SensorWriter::AddStep(const G4Step* step)
     if (sensor < 0) return;
 
     const auto* track = step->GetTrack();
-    auto [it, first] = fDeposits.try_emplace({sensor, track->GetTrackID()});
-    Deposit& d = it->second;
+    auto& passes = fDeposits[{sensor, track->GetTrackID()}];
+    const bool entering = pre->GetStepStatus() == fGeomBoundary;
+    const bool first = passes.empty() || entering;
+    if (first) passes.emplace_back();
+    Deposit& d = passes.back();
     if (first) {
         d.pdg = track->GetDefinition()->GetPDGEncoding();
         d.parent = track->GetParentID();
-        d.entered = pre->GetStepStatus() == fGeomBoundary;
+        d.entered = entering;
         const auto* cp = track->GetCreatorProcess();
         d.creator = cp ? std::string(cp->GetProcessName()) : std::string("primary");
         d.in = pre->GetPosition();
@@ -67,7 +70,7 @@ void SensorWriter::AddStep(const G4Step* step)
 void SensorWriter::EndEvent(int eventID)
 {
     if (!Enabled()) return;
-    for (const auto& [key, d] : fDeposits) {
+    for (const auto& [key, passes] : fDeposits) for (const auto& d : passes) {
         if (d.edep <= 0) continue;
         ++fWritten;
         fOut << eventID << ',' << fVolumes[key.first] << ',' << key.second << ',' << d.parent << ','

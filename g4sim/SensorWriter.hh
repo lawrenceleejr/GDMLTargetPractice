@@ -12,7 +12,8 @@
 class G4Step;
 
 /// Energy each track leaves in thin sensor volumes (/analysis/sensorVolumes),
-/// one CSV line per track and sensor: every particle that ionises counts,
+/// one CSV line per crossing (a track curling in a field crosses a sensor many
+/// times, centimetres apart: each pass is its own line): every particle that ionises counts,
 /// whether it crossed the sensor or was set free inside it by a photon or a
 /// neutron. Enough to digitise into pixels offline.
 class SensorWriter {
@@ -37,7 +38,7 @@ private:
     };
     G4String fPath = "sensors.csv";
     std::vector<G4String> fVolumes;
-    std::map<std::pair<int, int>, Deposit> fDeposits;   // (sensor, track)
+    std::map<std::pair<int, int>, std::vector<Deposit>> fDeposits;   // (sensor, track): passes
     std::ofstream fOut;
     long fWritten = 0;
 };
