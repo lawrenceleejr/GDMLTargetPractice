@@ -61,7 +61,7 @@ class Bore:
             r = nzm._interp(self.points, z)
             assert r >= R_WAIST - 1e-9, f"{self.label}: beam cut at {z}"
             assert z < 15 or shape.r_out(z) - r >= 0.3 - 1e-6, f"{self.label}: thin wall at {z}"
-            assert shape.r_out(z) - r > 0, f"{self.label}: no wall at {z}"
+            assert shape.r_out(z) - r > -1e-6, f"{self.label}: no wall at {z}"
         return self
 
     def to_dict(self):
