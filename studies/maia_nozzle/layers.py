@@ -1,0 +1,254 @@
+"""Muon-tagger silicon in the nozzle: how full is it after one bunch crossing?
+
+Counts everything that ionises, not only charged tracks. Each layer is 100 um
+of real silicon; g4sim writes the energy every track leaves in it (SensorWriter):
+particles crossing it, electrons set free inside it by photons, and recoils from
+neutrons. Tungsten within 1 mm of the silicon and the silicon itself are run with
+a 10 um production cut, so soft electrons leaving the metal are there too. The
+deposits are shared over pixels along each track, summed, and a pixel fires above
+500 electrons (1.8 keV). Source: ir_source.py (the real upstream tungsten).
+
+Designs, both with the optimised tip:
+* slots:  five 1 cm slots through the solid core, 2 cm of tungsten left
+          around the bore;
+* cavity: the core hollowed from 1.5 to 5.6 m, 5 cm left around the bore.
+
+    python3 layers.py muons            # check of the silicon with 100 GeV muons
+    python3 layers.py run [slots|cavity|k4geo|e030 ...]
+    python3 layers.py table            # results/layers.json + figures layers_*
+"""
+import json
+import sys
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+plt.style.use(str(HERE / "tufte.mplstyle"))
+import evaluate as ev  # noqa: E402
+import hp_check  # noqa: E402
+import nozzle as nzm  # noqa: E402
+import shape  # noqa: E402
+from hepmc_io import write_events  # noqa: E402
+from tufte_helpers import save_pdf, spines_to_data_range  # noqa: E402
+
+WORK = HERE / "work"
+SRC = WORK / "source_ir"
+RUNS = WORK / "runs_ir"
+PLANES = (170.0, 260.0, 350.0, 440.0, 530.0)
+CUT_UM = 10.0
+THR_KEV = 1.8
+CELLS = {"25 um pixels": (0.0025, 0.0025), "50 um pixels": (0.005, 0.005),
+         "50 um x 1 mm": (0.005, 0.1), "50 um x 1 cm": (0.005, 1.0)}      # cm
+R_BINS = np.array([3.0, 4.0, 5.0, 7.0, 9.0, 12.0, 16.0, 21.0, 28.0, 40.0])  # cm
+WINDOWS = (0.1, 1.0, 5.0)              # ns around a muon's arrival from the IP
+C_CM_NS = 29.9792458
+INK, GREY, BLUE, RED = "#1f1f1f", "#777777", "#4c72b0", "#c44e52"
+PHOTON = ("compt", "phot", "conv", "Rayl")
+SOFT_LOSS = ("eIoni", "hIoni", "muIoni", "ionIoni", "eBrem", "msc")
+
+
+def designs():
+    slots = nzm.Nozzle(slots={"z": PLANES, "width": 1.0, "wall": 2.0})
+    cav = nzm.Nozzle(cavity={"z0": 150.0, "z1": 560.0, "wall_in": 5.0, "wall_out": 0.0,
+                             "fill": "Vacuum"}, tag_planes=PLANES, silicon=True)
+    return {"slots": shape.TipNozzle(hp_check.e030(), "slots in solid tungsten", back=slots),
+            "cavity": shape.TipNozzle(hp_check.e030(), "open cavity", back=cav),
+            "k4geo": shape.TipNozzle(shape.Tip(), "k4geo"),
+            "e030": shape.TipNozzle(hp_check.e030(), "optimised tip")}
+
+
+def extra(nz):
+    """Sensors and the finer cut, for designs that hold silicon."""
+    pcs = shape._fixed_blocks(nz.back) if nz.back is not None else {}
+    names = [f"{n}_{s}" for n in pcs for s in ("right", "left")]
+    si = [n for n in names if n.startswith("BlockSi")]
+    if not si:
+        return {}
+    skin = [n for n in names if n.startswith("BlockSkin")]
+    return {"sensors": si, "sensor_file": "sensors.csv",
+            "region_cuts": [{"volumes": si + skin, "cut_um": CUT_UM}]}
+
+
+def inner_radius(nz, z):
+    b = nz.back
+    return b.r_bore(z) + (b.slots["wall"] if b.slots else b.cavity["wall_in"])
+
+
+def chunks():
+    return ev.split_source(SRC / "source.hepmc", 4, WORK / "chunks_ir")
+
+
+def run(names):
+    ch, _, _ = chunks()
+    for name in names or ["slots", "cavity"]:
+        nz = designs()[name].validate()
+        print(name, flush=True)
+        ev.evaluate(nz, ch, RUNS / name, extra=extra(nz))
+
+
+# ------------------------------------------------------------- deposits -> pixels
+COLS = ("event", "sensor", "track", "parent", "pdg", "creator", "entered", "x0", "y0", "z0",
+        "x1", "y1", "z1", "t", "ke", "edep")
+
+
+def read_sensors(path, first=0):
+    import csv
+    rows = []
+    with open(path) as f:
+        r = csv.reader(f)
+        next(r)
+        rows = list(r)
+    if not rows:
+        return None
+    a = np.array(rows, dtype=object)
+    d = {c: a[:, i] for i, c in enumerate(COLS)}
+    for c in COLS:
+        if c in ("sensor", "creator"):
+            d[c] = d[c].astype(str)
+        elif c in ("event", "track", "parent", "pdg", "entered"):
+            d[c] = d[c].astype(int)
+        else:
+            d[c] = d[c].astype(float)
+    d["event"] = d["event"] + first
+    d["plane"] = np.array([int(s.split("_")[0].removeprefix("BlockSi")) for s in d["sensor"]])
+    d["right"] = np.array([s.endswith("right") for s in d["sensor"]])
+    d["kind"] = kinds(d)
+    return d
+
+
+def kinds(d):
+    """What made each deposit: 0 a charged particle crossing the layer, 1 a photon
+    interacting in it, 2 a neutron. Knock-on electrons follow their parent."""
+    k = np.full(len(d["event"]), -1)
+    k[d["entered"] == 1] = 0
+    born = d["entered"] == 0
+    k[born & np.isin(d["creator"], PHOTON)] = 1
+    k[born & ~np.isin(d["creator"], PHOTON + SOFT_LOSS)] = 2
+    key = {(e, s, t): i for i, (e, s, t) in enumerate(zip(d["event"], d["sensor"], d["track"]))}
+    for i in np.flatnonzero(k < 0):
+        j, hops = i, 0
+        while j is not None and k[j] < 0 and hops < 50:
+            j, hops = key.get((d["event"][j], d["sensor"][j], d["parent"][j])), hops + 1
+        k[i] = k[j] if j is not None and k[j] >= 0 else 1      # parent left no charge: a photon
+    return k
+
+
+def fired(d, cell, thr=THR_KEV):
+    """Pixels above threshold: dict of arrays (event, plane, right, r [cm], t, kind)."""
+    px, py = cell
+    x0, y0, x1, y1 = (d[c] / 10 for c in ("x0", "y0", "x1", "y1"))
+    n = np.maximum(np.ceil(4 * np.maximum(np.abs(x1 - x0) / px, np.abs(y1 - y0) / py)), 1).astype(int)
+    n = np.minimum(n, 4000)
+    i = np.repeat(np.arange(len(n)), n)
+    frac = (np.concatenate([np.arange(m) for m in n]) + 0.5) / n[i]
+    x, y = x0[i] + frac * (x1 - x0)[i], y0[i] + frac * (y1 - y0)[i]
+    e = (d["edep"] / n)[i]
+    ix, iy = np.floor(x / px).astype(np.int64), np.floor(y / py).astype(np.int64)
+    ids = np.stack([d["event"][i], d["plane"][i], d["right"][i], ix, iy], axis=1)
+    u, inv = np.unique(ids, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    tot = np.bincount(inv, e)
+    order = np.lexsort((-e, inv))
+    lead = i[order[np.r_[True, np.diff(inv[order]) > 0]]]          # largest contributor
+    on = tot > thr
+    r = np.hypot((u[:, 3] + 0.5) * px, (u[:, 4] + 0.5) * py)
+    return {"event": u[on, 0], "plane": u[on, 1], "right": u[on, 2].astype(bool), "r": r[on],
+            "t": d["t"][lead][on], "kind": d["kind"][lead][on]}
+
+
+def load(name):
+    ch, _, _ = chunks()
+    parts = [read_sensors(RUNS / name / f"c{k}" / "run" / "sensors.csv", first)
+             for k, (_, first, _) in enumerate(ch)]
+    parts = [p for p in parts if p is not None]
+    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+
+
+def analyse(name, nz, d, meta):
+    per_bx = meta["decays_per_bunch"] / meta["n_decays"]
+    out = {"label": nz.label, "planes": []}
+    pix = {c: fired(d, size) for c, size in CELLS.items()}
+    for k, z in enumerate(PLANES):
+        lo, hi = inner_radius(nz, z) + 0.05, nz.back.core_out(z) - 0.05
+        edges = np.r_[lo, R_BINS[(R_BINS > lo + 0.3) & (R_BINS < hi - 0.3)], hi]
+        for a, b in [(lo, hi), *zip(edges, edges[1:])]:
+            area = np.pi * (b * b - a * a)
+            row = {"plane": k, "z_cm": z, "r0": a, "r1": b, "whole": (a, b) == (lo, hi)}
+            for c, (px, py) in CELLS.items():
+                p = pix[c]
+                here = (p["plane"] == k) & (p["r"] >= a) & (p["r"] < b)
+                per_cell = per_bx * px * py / area
+                by_ev = np.bincount(p["event"][here])
+                n = here.sum()
+                dt = p["t"] - meta["t_bunch_at_ip_ns"] - np.hypot(p["r"], z) / C_CM_NS
+                row[c] = {"occupancy": float(1 - np.exp(-n * per_cell)), "raw": int(n),
+                          "cells_cm2": float(n * per_bx / area),
+                          "rel_err": float(np.sqrt((by_ev ** 2).sum()) / max(n, 1)),
+                          "by_kind": [float(np.mean(p["kind"][here] == j)) if n else 0.0
+                                      for j in range(3)],
+                          **{f"occupancy_{w:g}ns": float(1 - np.exp(-(here & (np.abs(dt) < w)).sum()
+                                                                    * per_cell)) for w in WINDOWS},
+                          **{f"raw_{w:g}ns": int((here & (np.abs(dt) < w)).sum()) for w in WINDOWS},
+                          "before": float(np.mean(dt[here] < -5)) if n else 0.0}
+            out["planes"].append(row)
+    return out
+
+
+def table():
+    meta = json.loads((SRC / "source.json").read_text())
+    res = {}
+    for name in ("slots", "cavity"):
+        if (RUNS / name / "result.npz").exists():
+            nz = designs()[name]
+            res[name] = analyse(name, nz, load(name), meta)
+    (HERE / "results" / "layers.json").write_text(json.dumps(res, indent=1))
+    for name, d in res.items():
+        print("===", d["label"])
+        for r in d["planes"]:
+            p = r["50 um pixels"]
+            print(f"z {r['z_cm'] / 100:.1f} m r {r['r0']:4.1f}-{r['r1']:4.1f}"
+                  f"{'*' if r['whole'] else ' '} " + " ".join(
+                      f"{c}: {100 * r[c]['occupancy']:6.2f}%" for c in CELLS)
+                  + f" +-{100 * p['rel_err']:.0f}% kinds {np.round(p['by_kind'], 2)} before "
+                  f"{p['before']:.2f} in 1 ns {100 * p['occupancy_1ns']:.3f}% ({p['raw_1ns']})")
+    return res
+
+
+# ------------------------------------------------------------------- check
+def muons(n=400):
+    nz = designs()["slots"].validate()
+    out = WORK / "layers_muons"
+    out.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(3)
+    m, p = 105.6583755, 1e5
+    evs = []
+    for phi, eta in zip(rng.uniform(0, 2 * np.pi, n), rng.uniform(3.8, 4.4, n)):
+        th = 2 * np.arctan(np.exp(-eta))
+        evs.append({"particles": [{"pdg": 13, "px": p * np.sin(th) * np.cos(phi),
+                                   "py": p * np.sin(th) * np.sin(phi), "pz": p * np.cos(th),
+                                   "e": float(np.hypot(p, m)), "m": m, "x": 0.0, "y": 0.0, "z": 0.0,
+                                   "t": 0.0}]})
+    write_events(out / "muons.hepmc", evs)
+    nz.write(out / "nozzle.gdml")
+    import yaml
+    cfg = ev.stage2_config("nozzle.gdml", "muons.hepmc", n, 5, mesh=False, extra=extra(nz))
+    (out / "stage2.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
+    ev._run(out / "stage2.yaml", out / "run", out / "run.log")
+    d = read_sensors(out / "run" / "sensors.csv")
+    mu = (np.abs(d["pdg"]) == 13) & (d["entered"] == 1)
+    e = d["edep"][mu]
+    print(f"muon crossings per event {mu.sum() / n:.2f} (5 layers); deposit median {np.median(e):.1f} "
+          f"keV, 5-95% {np.quantile(e, .05):.1f}-{np.quantile(e, .95):.1f} keV; arrival minus z/c at "
+          f"the last layer {np.median((d['t'] - np.sqrt(d['x0']**2 + d['y0']**2 + d['z0']**2) / 299.792458)[mu]):.4f} ns")
+    f = fired(d, CELLS["50 um pixels"])
+    print("fired pixels per muon and layer:", round(len(f["r"]) / mu.sum(), 2),
+          "| event-layers with a fired pixel:", len(np.unique(f["event"] * 10 + f["plane"])) / mu.sum())
+
+
+if __name__ == "__main__":
+    {"run": lambda: run(sys.argv[2:]), "table": table, "muons": muons}[sys.argv[1]]()

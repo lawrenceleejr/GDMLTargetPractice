@@ -106,7 +106,7 @@ def outline(gdml_path):
     text = Path(gdml_path).read_text()
     out = []
     for name, body in re.findall(r'<polycone name="([^"]+)"[^>]*>(.*?)</polycone>', text, re.S):
-        if name.startswith(("Detector", "TipZone")):
+        if name.startswith(("Detector", "TipZone", "BlockSkin")):
             continue
         pl = [(float(z), float(a), float(b)) for z, a, b in
               re.findall(r'z="([-\d.eE+]+)" rmin="([-\d.eE+]+)" rmax="([-\d.eE+]+)"', body)]
