@@ -233,6 +233,7 @@ def table():
                   f"{p['before']:.2f} in 1 ns {100 * p['occupancy_1ns']:.3f}% ({p['raw_1ns']})")
     if "slots" in res:
         figures(res)
+        vbf(res)
     return res
 
 
@@ -256,13 +257,13 @@ def _axes(ylab):
     return fig, ax
 
 
-def _finish(fig, ax, name, lo=0.03):
+def _finish(fig, ax, name, lo=0.03, xlo=2.8):
     ax.set_ylim(lo, 130)
     ax.set_yticks([t for t in (0.01, 0.1, 1, 10, 100) if t >= lo])
     ax.set_yticklabels([f"{t:g}%" for t in (0.01, 0.1, 1, 10, 100) if t >= lo])
     ax.minorticks_off()
     ax.axhline(100, color=GREY, lw=0.4, ls=(0, (2, 2)))
-    ax.set_xlim(2.8, 6.3)
+    ax.set_xlim(xlo, 6.3)
     ax.set_xticks([3, 4, 5, 6])
     spines_to_data_range(ax)
     save_pdf(fig, HERE / "figures" / name)
@@ -290,8 +291,7 @@ def figures(res):
         ax.stairs(y, x, baseline=None, color=col, lw=0.9)
         ax.annotate(c.replace("um", "$\\mu$m"), (x[0], y[0]), xytext=(-3, 0), textcoords="offset points",
                     ha="right", va="center", color=col, fontsize=9)
-    _finish(fig, ax, "layers_by_cell", 0.03)
-    ax.set_xlim(2.2, 6.3)
+    _finish(fig, ax, "layers_by_cell", 0.03, 2.2)
     fig, ax = _axes("50 $\\mu$m pixels hit, layer at 5.3 m")
     for name, col in (("slots", RED), ("cavity", BLUE)):
         if name in res:
@@ -300,7 +300,29 @@ def figures(res):
             ax.annotate({"slots": "thin slots", "cavity": "open cavity"}[name], (x[0], y[0]),
                         xytext=(-3, 0), textcoords="offset points", ha="right", va="center",
                         color=col, fontsize=9)
-    _finish(fig, ax, "layers_slots_vs_cavity", 0.03)
+    _finish(fig, ax, "layers_slots_vs_cavity", 0.03, 2.4)
+
+
+def vbf(res):
+    """Share of VBF muons that cross at least 3 layers where fewer than 10% (1%)
+    of the pixels are hit, and the pixel occupancy the median tagged muon meets."""
+    import vbf_muons
+    f = vbf_muons.load()
+    for name in res:
+        for c in ("25 um pixels", "50 um pixels"):
+            for proc, mu in f.items():
+                e = mu["eta"]
+                occ = np.full((len(PLANES), len(e)), np.nan)
+                for k in range(len(PLANES)):
+                    x, y = _steps([r for r in res[name]["planes"] if r["plane"] == k], c)
+                    i = np.searchsorted(x, e) - 1
+                    ok = (i >= 0) & (i < len(y))
+                    occ[k, ok] = y[i[ok]]
+                inside = np.isfinite(occ).sum(axis=0) >= 3
+                n = lambda lim: np.mean((np.nan_to_num(occ, nan=1e9) < lim).sum(axis=0) >= 3)
+                print(f"{name} {c} {proc}: 3+ layers {100 * inside.mean():.0f}%, with <10% hit "
+                      f"{100 * n(10):.0f}%, <1% {100 * n(1):.0f}%; median occupancy met "
+                      f"{np.nanmedian(occ[:, inside]):.0f}%")
 
 
 # ------------------------------------------------------------------- check
