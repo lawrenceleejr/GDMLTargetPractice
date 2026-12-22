@@ -152,7 +152,7 @@ def table():
             h = h / h.sum() / np.diff(bins)
             top = max(top, h.max())
             ax.stairs(h, bins, color=COL[p], lw=1.0, baseline=None)
-            ax.annotate(LABEL[p], (0.02, 0.97 - 0.085 * k), xycoords="axes fraction",
+            ax.annotate(LABEL[p], (0.02, 0.72 - 0.085 * k), xycoords="axes fraction",
                         color=COL[p], fontsize=9.5, va="top")
         import eta_scan
         import tagger
@@ -160,9 +160,9 @@ def table():
             (f"tagger, {w:g} cm wall", *eta_scan.tagger_reach(w, tagger.PLANES))
             for w in tagger.WALLS]
         for k, (lab, x0, x1) in enumerate(spans):     # coverage bars above the curves
-            y = (1.10 + 0.09 * max(k - 1, 0)) * top
+            y = (1.10 + 0.10 * k) * top
             ax.plot([x0, x1], [y, y], color=GREY, lw=2.5, solid_capstyle="butt")
-            ax.annotate(lab, (x1, y), xytext=(4, 0), textcoords="offset points",
+            ax.annotate(lab, (x1, y), xytext=(5, 0), textcoords="offset points",
                         color=GREY, fontsize=8.5, va="center")
         ax.set_xlabel(r"muon $|\eta|$" + (r"   (diboson mass above 1 TeV)" if cut else ""))
         ax.set_ylabel(r"fraction of muons per unit $\eta$")

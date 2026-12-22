@@ -89,7 +89,7 @@ def spectra(runs, n_decays, tag):
                         rotation=90, va="bottom")
         ax.set_xscale("log")
         ax.set_yscale("log")
-        ax.set_ylim(max(lo, hi * 1e-6) / 1.5, hi * 2)
+        ax.set_ylim(max(lo, hi * 1e-6) / 1.5, hi * 2 * 6 ** max(len(runs) - 2, 0))
         ax.set_xlim(xmin, xmax * 3)
         ax.set_xlabel(f"kinetic energy of {title} entering the detector [MeV]")
         ax.set_ylabel("per decay, dN / dlog$_{10}$E")

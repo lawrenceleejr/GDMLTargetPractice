@@ -37,13 +37,12 @@ def rejected_bores():
     zz = np.linspace(15, 200, 400)
     ax.fill_between(zz, 0, [nzm.stay_clear(z) for z in zz], color="#ececec", lw=0)
     ax.annotate("5-sigma beam", (197, 0.16), color=GREY, fontsize=9, ha="right", va="center")
-    for tag, col, lab, at in (("r001", INK, "e030", (77, 1.52)),
-                              ("r016", RED, "r016", None), ("r019", BLUE, "r019", None)):
+    for tag, col, lab, at in (("r001", INK, "e030", 75),
+                              ("r016", RED, "r016", 75), ("r019", BLUE, "r019", 50)):
         b = r2.to_tip(np.array(ev[tag]["u"])).bore()
         z, r = np.array([p[0] for p in b]), np.array([p[1] for p in b])
         ax.plot(z, r, color=col, lw=1.1)
-        i = int(np.argmax(np.where((z > 60) & (z < 180), r, -1)))
-        ax.annotate(lab, (z[i], r[i]), xytext=(0, 4), textcoords="offset points",
+        ax.annotate(lab, (at, np.interp(at, z, r)), xytext=(0, 4), textcoords="offset points",
                     color=col, fontsize=9.5, ha="center")
         if tag != "r001":
             rr = np.interp(zz, z, r)
@@ -122,20 +121,18 @@ def eta_cones():
     z = np.r_[0.0, 100.0, 595.0]
     k4 = nzm.Nozzle()
     ax.plot(z / 100, [0, k4.r_out(100), k4.r_out(595)], color=INK, lw=1.2)
-    ax.annotate("k4geo, 2.44", (1.0, k4.r_out(100)), xytext=(-4, 4), textcoords="offset points",
+    ax.annotate("2.44", (1.6, k4.r_out(160)), fontsize=8.5, ha="center", va="center",
+                bbox=dict(fc="white", ec="none", pad=0.8))
+    ax.annotate("k4geo", (1.0, k4.r_out(100)), xytext=(-4, 4), textcoords="offset points",
                 fontsize=9, ha="right")
-    for e in eta_scan.ETAS:
-        nz = eta_scan.nozzle(e)
-        r1 = nz.r_out(100)
-        ax.plot(z / 100, [0, r1, nz.r_out(595)], color=BLUE, lw=0.9)
-        ax.annotate(f"{e:g}", (1.0, r1), xytext=(3, -3), textcoords="offset points",
-                    color=BLUE, fontsize=9, va="top")
+    ax.annotate(r"number on each line: largest $|\eta|$" "\nseen past the nozzle", (0.05, 34),
+                fontsize=8.5, color=GREY)
     ez, er = occ.ECAL_E["zmin"] / 1000, occ.ECAL_E["rmin"] / 10      # mm -> m, cm
-    ax.plot([ez, ez], [er, 45], color=RED, lw=2.5, solid_capstyle="butt")
-    ax.annotate("ECAL endcap\nstops at 2.70", (ez, 45), xytext=(5, 0), textcoords="offset points",
+    ax.plot([ez, ez], [er, 40], color=RED, lw=2.5, solid_capstyle="butt")
+    ax.annotate("ECAL endcap\nstops at 2.70", (ez, 40), xytext=(8, 0), textcoords="offset points",
                 color=RED, fontsize=9, va="top")
     ax.set_xlim(0, 3)
-    ax.set_ylim(0, 45)
+    ax.set_ylim(0, 40)
     ax.set_xlabel("distance from the IP, z [m]")
     ax.set_ylabel("r [cm]")
     spines_to_data_range(ax)
