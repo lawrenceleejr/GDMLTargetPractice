@@ -217,6 +217,8 @@ def table():
             print(f"=== {w:g} cm of tungsten around the bore")
             out[f"wall{w:g}"] = _table(w)
     (HERE / "results" / "tagger.json").write_text(json.dumps(out, indent=1, default=float))
+    import tagger_debris
+    tagger_debris.table()                 # silicon occupancy from the same runs
     return out
 
 
