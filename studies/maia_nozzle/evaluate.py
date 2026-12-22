@@ -144,10 +144,45 @@ def _edep(run_dir):
     raise FileNotFoundError(f"no output.root in {run_dir}")
 
 
+# The scoring mesh is a parallel world navigated at every step: it makes a
+# run ~10x slower whatever its binning (24 events of k4geo: 114 s without,
+# 1160 s with 120x620 bins, 567 s even with 24x62).  So the occupancy run
+# goes without it, and the maps come from a second run with the mesh on the
+# first N_MESH events (spread over the chunks, the same events for every
+# design), scaled by n_events / N_MESH so they stay sums over the whole run.
+N_MESH = 160
+
+
+def _mesh_pass(tasks, chunks, gdml_name, seed, cuts, physics_list, extra, jobs, n_mesh):
+    per = max(1, n_mesh // len(tasks))
+    mtasks = []
+    for k, (d, first, n) in enumerate(tasks):
+        m = min(per, n)
+        md = d / "mesh"
+        md.mkdir(exist_ok=True)
+        src = chunks[k][0]
+        evs = []
+        for e in read_events(src):
+            evs.append(e)
+            if len(evs) >= m:
+                break
+        write_events(md / "mesh_chunk.hepmc", evs)
+        (md / gdml_name).write_bytes((d / gdml_name).read_bytes())
+        cfg = stage2_config(gdml_name, "mesh_chunk.hepmc", m, seed + 1000 + k, cuts, False,
+                            physics_list, True, extra)
+        (md / "stage2.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
+        mtasks.append((md, m))
+    with ThreadPoolExecutor(jobs) as pool:
+        list(pool.map(lambda t: _run(t[0] / "stage2.yaml", t[0] / "run", t[0] / "run.log"), mtasks))
+    return [(md / "run", m) for md, m in mtasks]
+
+
 def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=False, info=False,
-             physics_list=None, mesh=True, extra=None):
+             physics_list=None, mesh=True, extra=None, n_mesh=N_MESH):
     """Run the variant on every chunk; return the per-event / per-crossing
-    record (dict of numpy arrays) and save it as workdir/result.npz."""
+    record (dict of numpy arrays) and save it as workdir/result.npz.
+    With mesh, the r-z maps come from a separate pass on n_mesh events
+    (n_mesh=None: score the mesh in the main run itself)."""
     workdir = Path(workdir).resolve()   # gdmltp runs in the chunk dir
     workdir.mkdir(parents=True, exist_ok=True)
     res_path = workdir / "result.npz"
@@ -167,7 +202,7 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
             os.link(chunk, link) if chunk.stat().st_dev == d.stat().st_dev else \
                 link.write_bytes(chunk.read_bytes())
         cfg = stage2_config(gdml_name, chunk.name, n, seed + k, cuts, info, physics_list,
-                            mesh, extra)
+                            mesh and n_mesh is None, extra)
         (d / "stage2.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
         tasks.append((d, first, n))
     with ThreadPoolExecutor(jobs) as pool:
@@ -177,14 +212,24 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
     edep = np.zeros(n_tot)
     rz = None
     flu = {}
-    for d, _, _ in tasks:
-        m = d / "run" / MESH["file"]
+    if mesh and n_mesh is not None:
+        mruns = _mesh_pass(tasks, chunks, gdml_name, seed, cuts, physics_list, extra, jobs, n_mesh)
+        n_scored = sum(m for _, m in mruns)
+    else:
+        mruns = [(d / "run", n) for d, _, n in tasks]
+        n_scored = n_tot
+    for rd, _ in mruns:
+        m = rd / MESH["file"]
         if m.exists():
             rz = read_mesh(m) if rz is None else rz + read_mesh(m)
         for kind in MESH["fluence"]:
-            f = d / "run" / f"fluence_{kind}.csv"
+            f = rd / f"fluence_{kind}.csv"
             if f.exists():
                 flu[kind] = read_mesh(f) + flu.get(kind, 0.0)
+        if not keep:
+            for f in rd.glob("*.root"):
+                f.unlink()
+    scale = n_tot / n_scored        # mesh sums stand for the whole run
     cx = {k: [] for k in ("event", "pdg", "ke", "x", "y", "z", "px", "py", "pz", "t")}
     for d, first, n in tasks:
         edep[first:first + n] = _edep(d / "run")
@@ -204,10 +249,11 @@ def evaluate(nz: nzm.Nozzle, chunks, workdir, seed=7, jobs=4, cuts=None, keep=Fa
     out = {f"cx_{k}": np.array(v) for k, v in cx.items()}
     out["edep"] = edep
     if rz is not None:       # deposited energy, MeV summed over all events
-        out["edep_rz"] = rz
+        out["edep_rz"] = rz * scale
         out["edep_rz_extent"] = np.array([MESH["rmax_cm"], MESH["halfz_cm"]])
+        out["mesh_events"] = np.array(n_scored)
     for kind, a in flu.items():   # fluence [/cm2] summed over all events
-        out[f"fluence_{kind}_rz"] = a
+        out[f"fluence_{kind}_rz"] = a * scale
     out["params"] = np.array(json.dumps(nz.to_dict()))
     np.savez_compressed(res_path, **out)
     return out
