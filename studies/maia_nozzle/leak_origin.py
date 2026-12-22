@@ -20,9 +20,3 @@ def go(name,rec,pts):
     f=u[2]>0
     for lab,m in [('all',reach),('pz>0',reach&f),('pz<0',reach&~f)]: print('  %-5s'%lab,*('%6d'%h for h in np.histogram(zs[m],bins)[0]))
     print('  zbins',bins)
-L=lambda p:dict(np.load(p+'/result.npz',allow_pickle=True))
-k4=[(6,1.),(15,.6),(100,.3),(200,K4.r_bore(200))]
-t=json.loads(str(L('work/runs_ir_maps/e030')['params']))['tip']
-e0=[(t['z_tip'],t['r_mouth'])]+[(z,t['r%d'%z]) for z in(15,30,50,75,100)]+[(100.01,.3),(200,K4.r_bore(200))]
-go('k4geo',L('work/runs_ir_maps/k4geo'),k4); go('e030',L('work/runs_ir_maps/e030'),e0)
-for s in('shadow100','shadow125','trap100','shadow100_8'): go(s,L('work/shadow/'+s),S.DESIGNS[s].points)

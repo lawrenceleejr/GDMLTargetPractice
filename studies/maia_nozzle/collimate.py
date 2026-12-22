@@ -92,6 +92,16 @@ DESIGNS = {
                    "neck 60-72 cm, wide front"),
     # e030's slope, but down to the deeper neck
     "slope60": Bore(neck(60.0, 72.0, 0.6, [(11.5, 1.95), (15.0, 1.5)]), "neck 60-72 cm, sloped front"),
+    # open50 cut its leak to 0.20 (ECAL) and open60 did not: the shower that
+    # gets past a neck spreads on its way to the far mouth, so depth costs reach
+    "wide50": Bore(neck(49.0, 60.0, 0.6, [(12.0, 2.0), (15.0, 2.05), (30.0, 3.2), (48.9, 3.2)]),
+                   "neck 49-60 cm, wide front"),
+    "open38": Bore(neck(38.0, 60.0, 0.6, MOUTH + [(37.9, 1.6)]), "neck 38-60 cm, open front"),
+    "long50": Bore(neck(49.0, 80.0, 0.6, MOUTH + [(48.9, 1.6)]), "neck 49-80 cm, open front"),
+    "tight50": Bore(neck(49.0, 60.0, 0.5, MOUTH + [(48.9, 1.6)]), "5 mm neck 49-60 cm, open front"),
+    "mouth50": Bore(neck(49.0, 60.0, 0.6, [(12.0, 2.05), (15.0, 2.05), (48.9, 2.05)]),
+                    "neck 49-60 cm, 20 mm front"),
+    "open30": Bore(neck(30.0, 60.0, 0.6, MOUTH + [(29.9, 1.6)]), "neck 30-60 cm, open front"),
 }
 
 
