@@ -237,6 +237,7 @@ geant4:
   volume_fields:                # a field on one logical volume (+ daughters)
     - {volume: Q1, quad: 115.8}       # G4QuadrupoleMagField, T/m, axis = z
     - {volume: D1, dipole: "0 2 0"}   # uniform, tesla
+  solenoid: {tesla: 5, radius_m: 1.68, half_length_m: 2.307}  # finite coil about z, whole geometry
   pre_init: ["/physics_lists/em/GammaNuclear true"]  # before /run/initialize
   commands: ["/tracking/verbose 0"]                    # before /run/beamOn
 ```

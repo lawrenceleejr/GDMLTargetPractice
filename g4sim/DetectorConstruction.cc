@@ -11,6 +11,7 @@
 #include "G4UserLimits.hh"
 #include "G4NistManager.hh"
 #include "G4UniformMagField.hh"
+#include "SolenoidField.hh"
 #include "G4QuadrupoleMagField.hh"
 #include "G4FieldManager.hh"
 #include "G4TransportationManager.hh"
@@ -92,6 +93,26 @@ void DetectorConstruction::SetGlobalField(const G4ThreeVector& fieldValue)
         G4cout << "Global magnetic field disabled." << G4endl;
     }
     delete oldField;
+}
+
+void DetectorConstruction::SetSolenoid(G4double b0, G4double radius, G4double halfLength)
+{
+    auto* fieldMgr =
+        G4TransportationManager::GetTransportationManager()->GetFieldManager();
+    G4MagneticField* oldField = fGlobalField;
+    fGlobalField = new SolenoidField(b0, radius, halfLength);
+    fieldMgr->SetDetectorField(fGlobalField);
+    fieldMgr->CreateChordFinder(fGlobalField);
+    delete oldField;
+    G4cout << "Solenoid field: " << b0 / tesla << " T at the centre, coil radius " << radius / m
+           << " m, half length " << halfLength / m << " m; on axis";
+    for (G4double z : {1.7, 2.6, 3.5, 4.4, 5.3}) {
+        const G4double p[4] = {0, 0, z * m, 0};
+        G4double b[3];
+        fGlobalField->GetFieldValue(p, b);
+        G4cout << "  " << z << " m: " << b[2] / tesla << " T";
+    }
+    G4cout << G4endl;
 }
 
 void DetectorConstruction::SetVolumeField(const G4String& volume,

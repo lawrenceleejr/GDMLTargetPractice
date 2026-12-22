@@ -162,3 +162,14 @@ def test_sensors_and_region_cuts():
                 {"region_cuts": [{"volumes": ["Si0"], "cut_um": 0}]}, {"sensors": "Si0"}):
         with pytest.raises(config.ConfigError):
             config.RunConfig(gdml="n.gdml", geant4=bad).validate()
+
+
+def test_solenoid():
+    sol = {"tesla": 5, "radius_m": 1.68, "half_length_m": 2.307}
+    mac = _lines(geant4.build_macro(_cfg(solenoid=sol)))
+    assert mac.index("/run/initialize") < mac.index("/detector/solenoid 5.0 1.68 2.307") \
+        < mac.index("/run/beamOn 10")
+    for bad in ({"solenoid": {"tesla": 5}}, {"solenoid": dict(sol, radius_m=0)},
+                {"solenoid": sol, "field": "0 0 5 tesla"}):
+        with pytest.raises(config.ConfigError):
+            config.RunConfig(gdml="n.gdml", geant4=bad).validate()

@@ -97,6 +97,12 @@ def read_mesh(path):
 MUON_PHYSICS = ["/physics_lists/em/GammaToMuons true", "/physics_lists/em/PositronToMuons true"]
 
 
+# MAIA's coil (k4geo MAIA_v0: 5 T, inner radius 1.5 m + 3 cm tank, 29.7 cm of
+# coil, half length 2.307 m) as a finite solenoid without iron: 3.9 T on axis at
+# z = 1.7 m, 0.4 T at 5.3 m. Runs before December 22 2026 had no field here.
+SOLENOID = {"tesla": 5.0, "radius_m": 1.678, "half_length_m": 2.307}
+
+
 def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, info=False, physics_list=None,
                   mesh=True, extra=None):
     g4 = {
@@ -117,6 +123,7 @@ def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, info=False, physics
     if mesh:
         g4["edep_mesh"] = dict(MESH)
     g4["pre_init"] = list(MUON_PHYSICS)
+    g4["solenoid"] = dict(SOLENOID)
     g4.update(extra or {})
     return {"generator": "geant4", "geometry": {"gdml": gdml_name},
             "beam": {"particle": "e-", "energy": "1 GeV"},

@@ -17,5 +17,6 @@ private:
     G4UIcmdWithAString* fReadGDMLCmd;
     G4UIcmdWith3VectorAndUnit* fGlobalFieldCmd;
     G4UIcmdWithAString* fVolumeFieldCmd;
+    G4UIcmdWithAString* fSolenoidCmd;
     G4UIcmdWithAString* fRegionCutCmd = nullptr;
 };

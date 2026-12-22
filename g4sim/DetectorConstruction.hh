@@ -27,6 +27,8 @@ public:
     void ReadGDML(const G4String& filename);
     G4Region* GetTargetRegion() const { return fTargetRegion; }
     void SetGlobalField(const G4ThreeVector& fieldValue);
+    /// A finite solenoid's field over the whole geometry (SolenoidField.hh).
+    void SetSolenoid(G4double b0, G4double radius, G4double halfLength);
     /// Attach a field to ONE logical volume (and its daughters): "quad" takes a
     /// gradient [T/m] (G4QuadrupoleMagField, axis = global z), "dipole" a
     /// uniform field Bx By Bz [T]. Used for e.g. final-focus magnet apertures.

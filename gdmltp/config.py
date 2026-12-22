@@ -300,6 +300,15 @@ class RunConfig:
             if key in g and not (isinstance(g[key], list)
                                  and all(isinstance(c, str) for c in g[key])):
                 raise ConfigError(f"geant4.{key} must be a list of macro command strings")
+        s = g.get("solenoid")
+        if s is not None and not (
+                isinstance(s, dict) and set(s) == {"tesla", "radius_m", "half_length_m"}
+                and all(isinstance(v, (int, float)) for v in s.values())
+                and s["radius_m"] > 0 and s["half_length_m"] > 0):
+            raise ConfigError("geant4.solenoid looks like "
+                              "{tesla: 5, radius_m: 1.68, half_length_m: 2.307}")
+        if s is not None and g.get("field"):
+            raise ConfigError("geant4.solenoid and geant4.field exclude each other")
         for f in g.get("volume_fields", []) or []:
             if not isinstance(f, dict) or "volume" not in f or (
                     ("quad" in f) == ("dipole" in f)):

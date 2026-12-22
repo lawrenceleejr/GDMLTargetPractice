@@ -164,6 +164,10 @@ def _post_init_lines(cfg):
         lines.append(f"/analysis/recordTracks {'true' if g['record_tracks'] else 'false'}")
     if g.get("cuts"):
         lines.append(f"/run/setCut {g['cuts']}")
+    if g.get("solenoid"):
+        s = g["solenoid"]
+        lines.append(f"/detector/solenoid {float(s['tesla'])} {float(s['radius_m'])} "
+                     f"{float(s['half_length_m'])}")
     for f in g.get("volume_fields", []) or []:
         if "quad" in f:
             lines.append(f"/detector/volumeField {f['volume']} quad {float(f['quad'])}")

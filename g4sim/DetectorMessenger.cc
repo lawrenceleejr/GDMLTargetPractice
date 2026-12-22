@@ -25,6 +25,12 @@ DetectorMessenger::DetectorMessenger(DetectorConstruction* det)
     fGlobalFieldCmd->SetUnitCategory("Magnetic flux density");
     fGlobalFieldCmd->SetDefaultUnit("tesla");
 
+    fSolenoidCmd = new G4UIcmdWithAString("/detector/solenoid", this);
+    fSolenoidCmd->SetGuidance("Field of a finite solenoid (no iron) about z, centred at the origin:");
+    fSolenoidCmd->SetGuidance("  <tesla at the centre> <coil radius m> <half length m>");
+    fSolenoidCmd->SetParameterName("spec", false);
+    fSolenoidCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
     // Field on one logical volume (string parsed by SetVolumeField):
     //   /detector/volumeField Q1 quad 250          -> 250 T/m quadrupole
     //   /detector/volumeField D1 dipole 0 2 0      -> uniform (0,2,0) T
@@ -47,6 +53,7 @@ DetectorMessenger::~DetectorMessenger()
     delete fReadGDMLCmd;
     delete fGlobalFieldCmd;
     delete fVolumeFieldCmd;
+    delete fSolenoidCmd;
     delete fRegionCutCmd;
 }
 
@@ -56,6 +63,14 @@ void DetectorMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
         fDetector->ReadGDML(val);
     } else if (cmd == fGlobalFieldCmd) {
         fDetector->SetGlobalField(fGlobalFieldCmd->GetNew3VectorValue(val));
+    } else if (cmd == fSolenoidCmd) {
+        std::istringstream in(val);
+        G4double b0 = 0, radius = 0, half = 0;
+        in >> b0 >> radius >> half;
+        if (radius <= 0 || half <= 0)
+            G4Exception("DetectorMessenger::SetNewValue", "BadSolenoid", FatalException,
+                        "usage: /detector/solenoid <T> <coil radius m> <half length m>");
+        fDetector->SetSolenoid(b0 * tesla, radius * m, half * m);
     } else if (cmd == fVolumeFieldCmd) {
         std::istringstream in(val);
         G4String volume, kind;
