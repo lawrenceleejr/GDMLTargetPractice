@@ -211,10 +211,18 @@ def stage(jobs=4, seed=17):
           f"{len(cx['event'])} more direct detector crossings")
 
 
+def design(name):
+    """A hand-drawn shape, or one the search tried (b000...)."""
+    if name in DESIGNS:
+        return DESIGNS[name]
+    ev = json.loads((r2.HERE / "results" / "collimate_bo.json").read_text())["ranked"]
+    return Bore([tuple(p) for p in next(e for e in ev if e["tag"] == name)["points"]], name)
+
+
 def run(names, jobs=4):
     todo = {}
     for n in names:
-        d = DESIGNS[n]
+        d = design(n)
         todo[n] = in_cone(d.points) if CONE != 10 else d.check()
     evaluate(todo, jobs)
 
@@ -235,19 +243,20 @@ KEYS = ("trk_total", "ecal_n", "ecal_E", "ecal_n_intime", "all_n")
 def table():
     n = int(np.load(STAGE / "fixed.npz")["n_events"])
     tb = occ.bunch_times(r2.SRC / "source.hepmc")
-    names = [k for k in DESIGNS if (RUNS / k / "result.npz").exists()]
-    pe = {k: shadow.score(dict(np.load(RUNS / k / "result.npz", allow_pickle=True)), tb, n) for k in names}
-    ref, out = pe["k4geo"], {}
+    load = lambda d: shadow.score(dict(np.load(d / "result.npz", allow_pickle=True)), tb, n)
+    names = sorted((d.parent.name for d in RUNS.glob("*/result.npz")), key=lambda k: (k != "k4geo", k))
+    pe = {k: load(RUNS / k) for k in names}
+    ref, out = load(REF), {}
     boot = np.random.default_rng(3).integers(0, n, (400, n))
-    print(f"{'design':10s}" + "".join(f"{k:>18s}" for k in KEYS) + "   hits")
+    print(f"{RUNS.name}, {n} events\n{'design':10s}" + "".join(f"{k:>18s}" for k in KEYS) + "   hits")
     for name, p in pe.items():
         row = {k: (float(p[k].sum() / ref[k].sum()),
                    float((p[k][boot].sum(1) / ref[k][boot].sum(1)).std())) for k in KEYS}
-        out[name] = {"points": DESIGNS[name].points, "ratios": row,
+        out[name] = {"points": design(name).points, "ratios": row, "cone_deg": CONE,
                      "counts": {k: float(p[k].sum()) for k in KEYS}}
         print(f"{name:10s}" + "".join(f"{v[0]:10.3f}+-{v[1]:.3f} " for v in row.values())
               + f"  {p['trk_total'].sum():.0f}/{p['ecal_n'].sum():.0f}", flush=True)
-    (r2.HERE / "results" / "collimate.json").write_text(json.dumps(out, indent=1))
+    (r2.HERE / "results" / f"{RUNS.name}.json").write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":
