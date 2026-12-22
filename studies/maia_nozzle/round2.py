@@ -209,7 +209,7 @@ def gdml(tip: Tip2 | None) -> str:
 
     for side, mirror in (("right", False), ("left", True)):
         for name, mat, planes in blocks():
-            if name.startswith("Mid") and tip is None:
+            if name.startswith("Mid") and (tip is None or getattr(tip, "solid_mid", False)):
                 continue          # stage A: the 1-2 m layers are inside TipZone
             add(f"{name}_{side}", mat, planes, mirror)
         if tip is not None:
