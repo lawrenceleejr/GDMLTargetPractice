@@ -123,8 +123,8 @@ def _fixed_blocks(back=None):
     out = {"BlockW": ("Tungsten_Alloy", core[k:]),
            "BlockBCH": pcs["NozzleBCH"],
            "BlockWCladding": pcs["NozzleWCladding"]}
-    for name in pcs:          # a hollowed core (Nozzle.cavity) and its tag planes
-        if name in ("NozzleWOuter", "NozzleFill") or name.startswith("NozzleTag"):
+    for name in pcs:          # a hollowed core (Nozzle.cavity) and its layers
+        if name in ("NozzleWOuter", "NozzleFill") or name.startswith(("NozzleTag", "NozzleSi", "NozzleSkin")):
             out[name.replace("Nozzle", "Block")] = pcs[name]
     return out
 

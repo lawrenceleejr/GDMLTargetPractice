@@ -43,6 +43,8 @@ BEAMPIPE_RIN_CM = 2.3
 BEAMPIPE_ROUT_CM = 2.4
 DETECTOR_RMAX_CM = 640.0
 EPS = 1e-4          # cm: 1 um clearance between touching volumes
+SENSOR_T = 0.01     # cm: active silicon of a tracking layer
+SKIN_T = 0.1        # cm: tungsten next to a sensor, simulated with a finer cut
 
 # Beam stay-clear: the k4geo bore from the waist outwards is the 5-sigma
 # envelope of the 5 TeV beam (eps_N = 25 um, beta* = 1.5 mm, sigma ~ z * 0.59
@@ -117,6 +119,11 @@ class Nozzle:
     # z [cm] of 1 mm vacuum discs filling an EMPTY cavity's cross-section:
     # scoring planes for a forward muon tagger (NozzleTag<k>)
     tag_planes: tuple = ()
+    # z [cm] of slots through the core for tracking layers: {z: (...), width,
+    # wall [cm of W kept around the bore]}, each with a silicon disc in its middle
+    slots: dict | None = None
+    # True: tag_planes are silicon, not vacuum
+    silicon: bool = False
     label: str = "k4geo MAIA_v0"
 
     # -- profiles ---------------------------------------------------------
@@ -162,7 +169,9 @@ class Nozzle:
         core = [(z, self.r_bore(z), self.r_out(z))
                 for z in self._zs(self.z_tip, self.z_kink)]
         cav = self.cavity
-        if cav is None:
+        if self.slots is not None:
+            core += self._slotted_core()
+        elif cav is None:
             core += [(z, self.r_bore(z), self.core_out(z))
                      for z in self._zs(self.z_kink, self.z_end)]
         else:
@@ -187,9 +196,21 @@ class Nozzle:
                                        [(z, hole_out(z), self.core_out(z)) for z in zc])
             if cav.get("fill", "Vacuum") != "Vacuum":
                 out["NozzleFill"] = (cav["fill"], [(z, hole_in(z), hole_out(z)) for z in zc])
-            for k, zt in enumerate(self.tag_planes):
+            for k, zt in enumerate(self.tag_planes if self.silicon else ()):
+                out[f"NozzleSi{k}"] = ("Silicon", [(z, hole_in(z) + 0.05, hole_out(z) - 0.05)
+                                                   for z in (zt, zt + SENSOR_T)])
+            for k, zt in enumerate(() if self.silicon else self.tag_planes):
                 out[f"NozzleTag{k}"] = ("Vacuum", [(z, hole_in(z) + 0.05, hole_out(z) - 0.05)
                                                    for z in (zt, zt + 0.1)])
+        if self.slots is not None:
+            wall = self.slots["wall"]
+            ring = lambda z0, z1, g=0.0: [(z, self.r_bore(z) + wall + g, self.core_out(z) - g)
+                                          for z in (z0, z1)]
+            for k, (z0, z1) in enumerate(self.slot_edges()):
+                zt = self.slots["z"][k]
+                out[f"NozzleSkin{k}a"] = ("Tungsten_Alloy", ring(z0 - SKIN_T, z0))
+                out[f"NozzleSkin{k}b"] = ("Tungsten_Alloy", ring(z1, z1 + SKIN_T))
+                out[f"NozzleSi{k}"] = ("Silicon", ring(zt, zt + SENSOR_T, 0.05))
         if self.liner_scale > 0:
             out["NozzleBCH"] = ("BCH2", [
                 (z, self.liner_out(z) - self.liner_t(z), self.liner_out(z))
@@ -198,9 +219,42 @@ class Nozzle:
             (z, self.clad_in(z), self.r_out(z)) for z in (self.z_kink, self.z_end)])
         return out
 
+    def slot_edges(self):
+        w = self.slots["width"]
+        return [(z - w / 2, z + w / 2) for z in self.slots["z"]]
+
+    def _slotted_core(self):
+        """Core planes behind z_kink, opened at every slot (and its skins, the
+        1 mm of tungsten facing the sensor, separate volumes with a finer cut)."""
+        wall = self.slots["wall"]
+        rb, rc = self.r_bore, self.core_out
+        cuts = [(a - SKIN_T, b + SKIN_T) for a, b in self.slot_edges()]
+        planes = []
+        for z in self._zs(self.z_kink, self.z_end, extra=[z for c in cuts for z in c]):
+            hit = next((c for c in cuts if c[0] <= z <= c[1]), None)
+            if hit is None:
+                planes.append((z, rb(z), rc(z)))
+            elif z == hit[0]:
+                planes += [(z, rb(z), rc(z)), (z, rb(z), rb(z) + wall)]
+            elif z == hit[1]:
+                planes += [(z, rb(z), rb(z) + wall), (z, rb(z), rc(z))]
+            else:
+                planes.append((z, rb(z), rb(z) + wall))
+        return planes
+
     # -- checks -------------------------------------------------------------
     def validate(self):
         errs = []
+        if self.slots is not None:
+            if self.cavity is not None or self.tag_planes:
+                errs.append("slots go in a solid core")
+            e = [(a - SKIN_T, b + SKIN_T) for a, b in self.slot_edges()]
+            if any(a[1] >= b[0] for a, b in zip(e, e[1:])) or e[0][0] <= self.z_kink \
+                    or e[-1][1] >= self.z_end:
+                errs.append("slots must be ordered, apart, and inside the layered section")
+            if any(self.r_bore(z) + self.slots["wall"] + 0.5 > self.core_out(z)
+                   for z in self.slots["z"]):
+                errs.append("slot thinner than 5 mm")
         if self.bore[0][0] != self.z_tip or self.bore[-1][0] != self.z_end:
             errs.append("bore must span z_tip..z_end")
         for z in self._zs(self.z_tip, self.z_end, extra=range(10, 600, 5)):
@@ -291,6 +345,9 @@ MATERIALS = """\
     <element name="B_e"  formula="B"  Z="5"><atom unit="g/mole" value="10.811"/></element>
     <element name="C_e"  formula="C"  Z="6"><atom unit="g/mole" value="12.0107"/></element>
     <element name="Be_e" formula="Be" Z="4"><atom unit="g/mole" value="9.012182"/></element>
+    <element name="Si_e" formula="Si" Z="14"><atom unit="g/mole" value="28.0855"/></element>
+    <element name="Nb_e" formula="Nb" Z="41"><atom unit="g/mole" value="92.90637"/></element>
+    <element name="Sn_e" formula="Sn" Z="50"><atom unit="g/mole" value="118.71"/></element>
     <element name="Fe_e" formula="Fe" Z="26"><atom unit="g/mole" value="55.845"/></element>
     <element name="Ni_e" formula="Ni" Z="28"><atom unit="g/mole" value="58.6934"/></element>
     <element name="Cu_e" formula="Cu" Z="29"><atom unit="g/mole" value="63.546"/></element>
@@ -317,6 +374,17 @@ MATERIALS = """\
       <fraction n="0.5"  ref="H_e"/>
       <fraction n="0.25" ref="B_e"/>
       <fraction n="0.25" ref="C_e"/>
+    </material>
+    <material name="Silicon" state="solid">
+      <D unit="g/cm3" value="2.33"/>
+      <fraction n="1.0" ref="Si_e"/>
+    </material>
+    <!-- superconducting cable as in the v0.8 lattice GDML (without its 3% Ta) -->
+    <material name="Nb3Sn_Cable" state="solid">
+      <D unit="g/cm3" value="8.804"/>
+      <fraction n="0.6047" ref="Cu_e"/>
+      <fraction n="0.3169" ref="Nb_e"/>
+      <fraction n="0.0784" ref="Sn_e"/>
     </material>
     <material name="Steel" state="solid">
       <D unit="g/cm3" value="7.87"/>

@@ -104,6 +104,11 @@ def _reaches(x, y, z, px, py, pz, box, steps=400, length=6000.0, block=20000):
 def bunch_times(source, n_events=None, first=0):
     """When the bunch crosses the IP, per event in split_source order [ns]."""
     events = list(read_events(source))
+    meta = Path(source).with_name("source.json")
+    t_ip = json.loads(meta.read_text()).get("t_bunch_at_ip_ns") if meta.exists() else None
+    if t_ip is not None:                    # ir_source.py: one clock for all events
+        n = len(events) - first
+        return np.full(min(n, n_events) if n_events else n, t_ip)
     order = np.random.default_rng(11).permutation(len(events))
     events = [events[i] for i in order][first:]
     if n_events:
