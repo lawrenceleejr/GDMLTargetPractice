@@ -83,7 +83,7 @@ def spectra(runs, n_decays, tag):
             plt.close(fig)
             continue
         for e, lab in THRESH.get(key, []):
-            ax.axvline(e, color=GREY, lw=0.4, ls=(0, (2, 2)))
+            ax.axvline(e, ymax=0.97 - 0.095 * len(runs), color=GREY, lw=0.4, ls=(0, (2, 2)))   # stops below the labels
             ax.annotate(lab, (e, max(lo, hi * 1e-6) / 1.5), xytext=(2, 2),
                         textcoords="offset points", color=GREY, fontsize=8.5,
                         rotation=90, va="bottom")
