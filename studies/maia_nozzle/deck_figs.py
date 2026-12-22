@@ -127,6 +127,11 @@ def eta_cones():
                 fontsize=9, ha="right")
     ax.annotate(r"number on each line: largest $|\eta|$" "\nseen past the nozzle", (0.05, 34),
                 fontsize=8.5, color=GREY)
+    for e in eta_scan.ETAS:
+        nz = eta_scan.nozzle(e)
+        ax.plot(z / 100, [0, nz.r_out(100), nz.r_out(595)], color=BLUE, lw=0.9)
+        ax.annotate(f"{e:.1f}", (1.6, nz.r_out(160)), color=BLUE, fontsize=8.5, ha="center",
+                    va="center", bbox=dict(fc="white", ec="none", pad=0.8))
     ez, er = occ.ECAL_E["zmin"] / 1000, occ.ECAL_E["rmin"] / 10      # mm -> m, cm
     ax.plot([ez, ez], [er, 40], color=RED, lw=2.5, solid_capstyle="butt")
     ax.annotate("ECAL endcap\nstops at 2.70", (ez, 40), xytext=(8, 0), textcoords="offset points",
