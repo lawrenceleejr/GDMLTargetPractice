@@ -231,7 +231,76 @@ def table():
                       f"{c}: {100 * r[c]['occupancy']:6.2f}%" for c in CELLS)
                   + f" +-{100 * p['rel_err']:.0f}% kinds {np.round(p['by_kind'], 2)} before "
                   f"{p['before']:.2f} in 1 ns {100 * p['occupancy_1ns']:.3f}% ({p['raw_1ns']})")
+    if "slots" in res:
+        figures(res)
     return res
+
+
+# ----------------------------------------------------------------- figures
+def eta(r, z):
+    return -np.log(np.tan(np.arctan2(r, z) / 2))
+
+
+def _steps(rows, key, field="occupancy"):
+    """eta edges and values (inner radius = high eta) of one layer."""
+    rows = sorted((r for r in rows if not r["whole"]), key=lambda r: -r["r0"])
+    x = [eta(rows[0]["r1"], rows[0]["z_cm"])] + [eta(r["r0"], r["z_cm"]) for r in rows]
+    return np.array(x), np.array([100 * r[key][field] for r in rows])
+
+
+def _axes(ylab):
+    fig, ax = plt.subplots(figsize=(5.2, 3.2))
+    ax.set_yscale("log")
+    ax.set_xlabel(r"pseudorapidity of a muon through that radius, $|\eta|$")
+    ax.set_ylabel(ylab)
+    return fig, ax
+
+
+def _finish(fig, ax, name, lo=0.03):
+    ax.set_ylim(lo, 130)
+    ax.set_yticks([t for t in (0.01, 0.1, 1, 10, 100) if t >= lo])
+    ax.set_yticklabels([f"{t:g}%" for t in (0.01, 0.1, 1, 10, 100) if t >= lo])
+    ax.minorticks_off()
+    ax.axhline(100, color=GREY, lw=0.4, ls=(0, (2, 2)))
+    ax.set_xlim(2.8, 6.3)
+    ax.set_xticks([3, 4, 5, 6])
+    spines_to_data_range(ax)
+    save_pdf(fig, HERE / "figures" / name)
+    plt.close(fig)
+
+
+def figures(res):
+    """Occupancy of one bunch crossing against the muon's eta: by layer, by cell
+    size (last layer), for all hits and those in time with the muon, slots
+    against the open cavity."""
+    s = res["slots"]["planes"]
+    layer = lambda d, k: [r for r in d if r["plane"] == k]
+    c50 = "50 um pixels"
+    fig, ax = _axes("50 $\\mu$m pixels hit per crossing")
+    for k, z in enumerate(PLANES):
+        x, y = _steps(layer(s, k), c50)
+        col = str(0.75 - 0.18 * k) if k < 4 else RED
+        ax.stairs(y, x, baseline=None, color=col, lw=0.9)
+        ax.annotate(f"{z / 100:.1f} m", (x[0], y[0]), xytext=(-3, 0), textcoords="offset points",
+                    ha="right", va="center", color=col, fontsize=9)
+    _finish(fig, ax, "layers_by_plane", 0.03)
+    fig, ax = _axes("cells hit per crossing, layer at 5.3 m")
+    for c, col in zip(CELLS, (BLUE, RED, GREY, INK)):
+        x, y = _steps(layer(s, 4), c)
+        ax.stairs(y, x, baseline=None, color=col, lw=0.9)
+        ax.annotate(c.replace("um", "$\\mu$m"), (x[0], y[0]), xytext=(-3, 0), textcoords="offset points",
+                    ha="right", va="center", color=col, fontsize=9)
+    _finish(fig, ax, "layers_by_cell", 0.03)
+    ax.set_xlim(2.2, 6.3)
+    fig, ax = _axes("50 $\\mu$m pixels hit, layer at 5.3 m")
+    for name, col in (("slots", RED), ("cavity", BLUE)):
+        if name in res:
+            x, y = _steps(layer(res[name]["planes"], 4), c50)
+            ax.stairs(y, x, baseline=None, color=col, lw=1.0)
+            ax.annotate({"slots": "thin slots", "cavity": "open cavity"}[name], (x[0], y[0]),
+                        xytext=(-3, 0), textcoords="offset points", ha="right", va="center",
+                        color=col, fontsize=9)
+    _finish(fig, ax, "layers_slots_vs_cavity", 0.03)
 
 
 # ------------------------------------------------------------------- check
