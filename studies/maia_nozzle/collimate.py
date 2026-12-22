@@ -19,15 +19,22 @@ To try shapes quickly the staging cut moves in to 1 m: the k4geo section at
     python3 collimate.py stage            # once: stageA3's particles to |z| = 1 m
     python3 collimate.py run NAME...      # one core per shape
     python3 collimate.py table            # results/collimate.json
+
+Environment: CONE=8 puts every bore in an 8-degree cone (solid tungsten out to
+where it meets the k4geo surface, no liner at 1-2 m); its 1-2 m section needs
+its own `stage`. DECAYS=fresh uses work/source_fresh, decays no shape was
+chosen on (`python3 round2.py`'s stage A for it: `collimate.py stageA`).
 """
 from __future__ import annotations
 
 import json
 import math
+import os
 import sys
 import warnings
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -40,9 +47,17 @@ import staged
 from hepmc_io import read_events, write_events
 
 r2.use_round3()
+CONE = float(os.environ.get("CONE", 10))
+DECAYS = os.environ.get("DECAYS", "")
+if DECAYS:
+    r2.SRC, r2.CHUNKS = r2.WORK / f"source_{DECAYS}", r2.WORK / f"chunks_{DECAYS}"
+    r2.STAGEA = r2.WORK / f"stageA3_{DECAYS}"
 SRC_A = r2.STAGEA                       # cut at 2 m
-STAGE = r2.WORK / "stageA3_100"         # cut at 1 m
-RUNS = r2.WORK / "collimate"
+TAG = (f"_{DECAYS}" if DECAYS else "") + (f"_{CONE:g}deg" if CONE != 10 else "")
+STAGE = r2.WORK / f"stageA3_100{TAG}"   # cut at 1 m
+RUNS = r2.WORK / f"collimate{TAG}"
+REF = r2.WORK / ("collimate" + (f"_{DECAYS}" if DECAYS else "")) / "k4geo"   # always k4geo, 10 deg
+K4 = nzm.Nozzle()
 R_WAIST = 0.3
 
 
@@ -66,6 +81,50 @@ class Bore:
 
     def to_dict(self):
         return {"points": self.points, "label": self.label}
+
+
+def cone_gdml(bore):
+    """The staged geometry in a narrower cone (bore None: |z| < 1 m absorbs).
+    `Detector` still starts at the k4geo surface, so leaks are counted at the
+    same place; the space freed by the narrower cone is vacuum."""
+    out = lambda z: min(shape.r_out(z, CONE), K4.r_out(z))
+    zs = [100.0 + 5 * i for i in range(21)]
+    mid = [(z, K4.r_bore(z), out(z)) for z in zs]
+    solids, vols, places = [], [], []
+
+    def add(name, mat, planes, mirror):
+        solids.append(nzm._polycone(name + "_s", planes, mirror))
+        vols.append(f'    <volume name="{name}"><materialref ref="{mat}"/><solidref ref="{name}_s"/></volume>')
+        places.append(f'      <physvol name="{name}_pv"><volumeref ref="{name}"/></physvol>')
+
+    for side, mirror in (("right", False), ("left", True)):
+        add(f"MidW_{side}", "Tungsten_Alloy", mid, mirror)
+        if bore is not None:
+            add(f"TipW_{side}", "Tungsten_Alloy", bore.polycone(CONE), mirror)
+    if bore is None:
+        z0 = 6.0
+        add("TipZone", "Vacuum", [(-100.0, 0.0, out(100.0)), (-z0, 0.0, 1.0), (z0, 0.0, 1.0),
+                                  (100.0, 0.0, out(100.0))], False)
+    # drop round 2's own 2 m TipZone, add ours
+    import re
+    g = r2.gdml(None)
+    g = re.sub(r'\s*<polycone name="TipZone_s".*?</polycone>', "", g, flags=re.S)
+    g = re.sub(r'\s*<volume name="TipZone">.*?</volume>', "", g, flags=re.S)
+    g = re.sub(r'\s*<physvol name="TipZone_pv">.*?</physvol>', "", g, flags=re.S)
+    assert "TipZone" not in g
+    g = g.replace("\n  </solids>", "\n" + "\n".join(solids) + "\n  </solids>")
+    g = g.replace("  <structure>\n", "  <structure>\n" + "\n".join(vols) + "\n")
+    return g.replace('<solidref ref="World_s"/>\n', '<solidref ref="World_s"/>\n' + "\n".join(places) + "\n")
+
+
+def geometry(bore):
+    return shape.gdml(bore) if CONE == 10 else cone_gdml(bore)
+
+
+def in_cone(points):
+    """The same bore with its mouth trimmed to the narrower cone."""
+    pts = [(z, min(r, shape.r_out(z, CONE) - (0.3 if z >= 15 else 0.02))) for z, r in points]
+    return Bore(pts)
 
 
 def neck(z0, z1, r_neck, front, r_back=1.5):
@@ -118,7 +177,7 @@ def stage(jobs=4, seed=17):
         ii = order[k::jobs]
         write_events(d / "in.hepmc", [events[i] for i in ii])
         np.save(d / "idx.npy", index[ii])
-        (d / "stageA.gdml").write_text(shape.gdml(None))
+        (d / "stageA.gdml").write_text(geometry(None))
         tasks.append((d, staged._cfg("stageA.gdml", "in.hepmc", len(ii), seed + k, ["TipZone", "Detector"])))
     with ThreadPoolExecutor(jobs) as pool:
         list(pool.map(lambda t: staged._gdmltp(t[1], t[0]), tasks))
@@ -153,12 +212,21 @@ def stage(jobs=4, seed=17):
 
 
 def run(names, jobs=4):
+    todo = {}
     for n in names:
-        DESIGNS[n].check()
+        d = DESIGNS[n]
+        todo[n] = in_cone(d.points) if CONE != 10 else d.check()
+    evaluate(todo, jobs)
+
+
+def evaluate(todo, jobs=4):
+    """{name: Bore} -> RUNS/name/result.npz"""
     staged.STAGEA = STAGE
     staged.split_tipzone(1)
+    if CONE != 10:
+        staged.shape = SimpleNamespace(gdml=lambda b, **kw: cone_gdml(b), Tip=shape.Tip)
     with ThreadPoolExecutor(jobs) as pool:
-        list(pool.map(lambda n: staged.evaluate_tip(DESIGNS[n], RUNS / n), names))
+        list(pool.map(lambda n: staged.evaluate_tip(todo[n], RUNS / n), todo))
 
 
 KEYS = ("trk_total", "ecal_n", "ecal_E", "ecal_n_intime", "all_n")
@@ -184,4 +252,4 @@ def table():
 
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
-    {"stage": stage, "run": lambda: run(sys.argv[2:]), "table": table}[sys.argv[1]]()
+    {"stageA": r2.stage_a, "stage": stage, "run": lambda: run(sys.argv[2:]), "table": table}[sys.argv[1]]()

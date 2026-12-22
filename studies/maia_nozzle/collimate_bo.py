@@ -89,9 +89,9 @@ def fit(X, y):
 
 
 def propose(gp, X, q, rng):
-    c = qmc.Sobol(len(NAMES), seed=int(rng.integers(1 << 30))).random(4096)
+    c = qmc.Sobol(len(NAMES), seed=int(rng.integers(1 << 30))).random(1024)
     best = X[np.argsort(gp.predict(X))[:4]]
-    near = np.clip(best[rng.integers(0, 4, 2048)] + rng.normal(0, 0.1, (2048, len(NAMES))), 0, 1)
+    near = np.clip(best[rng.integers(0, 4, 512)] + rng.normal(0, 0.1, (512, len(NAMES))), 0, 1)
     c = np.vstack([c, near])
     c = c[[legal(LO + u * (HI - LO)) for u in c]]
     draws = gp.sample_y(c, n_samples=q, random_state=int(rng.integers(1 << 30)))
