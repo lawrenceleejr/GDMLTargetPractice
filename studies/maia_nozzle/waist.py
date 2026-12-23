@@ -64,6 +64,7 @@ def back(z0, z1, dr):
 
 W = {
     "k4geo": [*hs.col.design("k4geo").points, (200.0, sc(200.0))],
+    "e030": [*hs.col.design("e030").points, (100.1, sc(100.1)), (200.0, sc(200.0))],   # the first optimum
     "b024": bore([N, [(100, None), (200, None)]]),
     # blunt waist rings, the funnel behind them recessed to 1.5 m
     "ring105": bore([N, ring(100, 105), BACK]),
