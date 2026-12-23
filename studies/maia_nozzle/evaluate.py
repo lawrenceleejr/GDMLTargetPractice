@@ -132,6 +132,9 @@ def stage2_config(gdml_name, chunk_name, n, seed, cuts=None, info=False, physics
 
 
 def _run(cfg_path, outdir, log):
+    from staged import finished
+    if finished(cfg_path.parent, cfg_path.name):
+        return
     env = dict(os.environ)
     env.setdefault("GDMLTP_IMAGE_GEANT4", "gdmltp-nozzle")
     with open(log, "w") as f:
@@ -139,6 +142,7 @@ def _run(cfg_path, outdir, log):
                            stdout=f, stderr=subprocess.STDOUT, env=env, cwd=cfg_path.parent)
     if r.returncode != 0:
         raise RuntimeError(f"gdmltp run failed: {cfg_path} (log {log})")
+    finished(cfg_path.parent, cfg_path.name, mark=True)
 
 
 def _edep(run_dir):

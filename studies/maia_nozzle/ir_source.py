@@ -13,6 +13,7 @@ the IP at T_IP in every event.
 """
 import argparse
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -104,10 +105,49 @@ def config(ir, fields, primaries, n, seed):
     return cfg
 
 
+def pieces(out, n, k):
+    """[name, first decay, end] of every part, remembered in pieces.json."""
+    f = out / "pieces.json"
+    if not f.exists():
+        e = np.linspace(0, n, k + 1).round().astype(int)
+        f.write_text(json.dumps([[f"stage1_{j}", int(e[j]), int(e[j + 1])] for j in range(k)]))
+    return json.loads(f.read_text())
+
+
+def salvage(out, k):
+    """After an interruption: keep the decays each unfinished part completed
+    (decays are in random order, so the first ones are an unbiased sample) and
+    queue the rest as k new parts."""
+    f, new, rest = out / "pieces.json", [], []
+    for name, lo, hi in json.loads(f.read_text()):
+        d = out / name
+        if not (d / "done").exists():
+            h = d / "run" / "interface.hepmc"
+            text = h.read_text() if h.exists() else ""
+            starts = [m.start() for m in re.finditer(r"^E ", text, flags=re.M)]
+            got = max(len(starts) - 1, 0)       # the last event may be cut short
+            if got:
+                h.write_text(text[:starts[got]])
+                (d / "done").write_text("salvaged")
+                new.append([name, lo, lo + got])
+            rest.append((lo + got, hi))
+            print(f"{name}: {got} of {hi - lo} decays kept")
+        else:
+            new.append([name, lo, hi])
+    n_rest = sum(b - a for a, b in rest)
+    for a, b in rest:
+        m = max(1, round(k * (b - a) / n_rest))
+        e = np.linspace(a, b, m + 1).round().astype(int)
+        new += [[f"stage1_r{e[i]}", int(e[i]), int(e[i + 1])] for i in range(m)]
+    f.write_text(json.dumps(new))
+    print(f"{n_rest} decays left in {len(new)} parts")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--decays", type=int, default=4000)
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--pieces", type=int, default=0, help="split into more parts than jobs; finished parts are kept")
     ap.add_argument("--seed", type=int, default=20261222)
     ap.add_argument("-o", "--out", default="work/source_ir")
     a = ap.parse_args()
@@ -123,8 +163,8 @@ def main():
     near = fo.decay_electrons(ir, n_near, s_lo, S_IFACE, rng)
 
     jobs = []
-    for j, idx in enumerate(np.array_split(np.arange(n_far), a.jobs)):
-        d = out / f"stage1_{j}"
+    for j, (name, lo, hi) in enumerate(pieces(out, n_far, a.pieces or a.jobs)):
+        d, idx = out / name, np.arange(lo, hi)
         d.mkdir(exist_ok=True)
         if not (d / "done").exists():
             fo.write_hepmc(d / "primaries.hepmc", {k: v[idx] for k, v in far.items()}, int(idx[0]))

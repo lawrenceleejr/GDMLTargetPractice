@@ -9,6 +9,7 @@ directly comparable with evaluate.py's full simulations.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -31,9 +32,20 @@ NEUTRINOS = {12, 14, 16}
 NUDGE_MM = 1e-3     # start replayed particles 1 um inside the region they entered
 
 
+def finished(d, cfg, mark=False):
+    """Has d been run to the end with this configuration and geometry?"""
+    key = hashlib.sha256(b"".join(p.read_bytes() for p in [d / cfg, *sorted(d.glob("*.gdml"))])).hexdigest()
+    m = d / "finished"
+    if mark:
+        m.write_text(key)
+    return m.exists() and m.read_text() == key and (d / "run").exists()
+
+
 def _gdmltp(cfg, d):
     d.mkdir(parents=True, exist_ok=True)
     (d / "cfg.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
+    if finished(d, "cfg.yaml"):
+        return
     env = dict(os.environ)
     env.setdefault("GDMLTP_IMAGE_GEANT4", "gdmltp-nozzle")
     with open(d / "run.log", "w") as f:
@@ -41,6 +53,7 @@ def _gdmltp(cfg, d):
                            cwd=d, env=env, stdout=f, stderr=subprocess.STDOUT)
     if r.returncode != 0:
         raise RuntimeError(f"gdmltp run failed in {d}")
+    finished(d, "cfg.yaml", mark=True)
 
 
 def _cfg(gdml, src, n, seed, exit_volume):
