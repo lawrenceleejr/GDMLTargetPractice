@@ -1,12 +1,13 @@
-"""Fast weighted runs: Russian roulette in the showers (/analysis/roulette).
+"""Fast weighted runs: thinned showers (/analysis/roulette).
 
-A shower branch born beyond the waist or deep inside the tungsten survives its
-first drop below BELOW MeV with probability KEEP and then counts 1/KEEP times. The mean number of hits is unchanged; almost all
-of the time goes into soft branches that never make a hit, so the same time buys
-several times more decays or shapes. The scores come from the weighted ancestry
-record, never from result.npz (unweighted).
+Beyond the waist and deep inside the tungsten a shower branch of energy E < E0
+is kept only often enough to carry the weight min(E0/E, 1/KEEP). The mean
+number of hits is unchanged, and the time goes into more decays or shapes
+instead of soft branches that never make a hit. The scores come from the
+weighted ancestry record, never from result.npz (unweighted).
 
     python3 boost.py check std b024          # against the unweighted run, at 1 m
+    python3 boost.py check std k4geo         # the same at 2 m
 """
 import os
 import sys
@@ -24,7 +25,7 @@ import staged
 
 r2 = col.r2
 IMAGE = "gdmltp-nozzle:boost"
-BELOW, KEEP = 100.0, 0.1
+BELOW, KEEP = 1000.0, 0.01
 BEYOND, DEEPER = 105.0, 1.5      # cm: where it is played (see RouletteStacking.hh)
 OUT = r2.WORK / "boost"
 KEYS = ("trk_total", "ecal_n", "ecal_E", "ecal_n_intime")

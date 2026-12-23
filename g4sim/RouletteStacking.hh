@@ -11,16 +11,19 @@
 #include "CLHEP/Units/SystemOfUnits.h"
 #include "Randomize.hh"
 #include "RunAction.hh"
+#include <algorithm>
 #include <cstdlib>
 
-/// Russian roulette in electromagnetic showers (/analysis/roulette E p z d).
+/// Thinning of electromagnetic showers (/analysis/roulette E0 p z d), as in
+/// air-shower codes, with exact weights.
 ///
-/// The first time a shower branch falls below E (a secondary e+-/gamma created
-/// under it by a parent that has not played yet), it survives with probability p
-/// and then carries weight 1/p, which Geant4 hands on to all its descendants.
-/// Expectation values are unchanged; a TeV shower costs ~p of the full time.
-/// It is played only where a soft particle has little chance to matter: born at
-/// |z| > z, or more than d inside dense material (z = 0: everywhere).
+/// A secondary e+-/gamma of kinetic energy E < E0 should carry the weight
+/// w(E) = min(E0/E, 1/p). If it inherited less, it survives with probability
+/// (inherited weight)/w(E) and then carries w(E), which Geant4 hands on to its
+/// descendants. Expectation values are unchanged, and a TeV shower costs about
+/// as much as its few branches above E0. It is played only where a soft
+/// particle has little chance to matter: born at |z| > z, or more than d inside
+/// dense material (z = 0: everywhere).
 /// Only the weighted records may be used: `weight` in the lineage leaks file.
 class RouletteStacking : public G4UserStackingAction {
 public:
@@ -30,12 +33,14 @@ public:
     {
         const double p = fRun->RouletteProbability();
         if (p <= 0 || p >= 1 || track->GetParentID() == 0) return fUrgent;
-        if (track->GetWeight() != 1.0 || track->GetKineticEnergy() >= fRun->RouletteEnergy()) return fUrgent;
+        const double ratio = fRun->RouletteEnergy() / std::max(track->GetKineticEnergy(), 1e-9);
+        const double target = std::min(ratio, 1.0 / p);
+        const double weight = track->GetWeight();
+        if (weight >= target) return fUrgent;
         const int pdg = std::abs(track->GetDefinition()->GetPDGEncoding());
-        if (pdg != 11 && pdg != 22) return fUrgent;
-        if (!Remote(track)) return fUrgent;
-        if (G4UniformRand() < p) {
-            const_cast<G4Track*>(track)->SetWeight(1.0 / p);
+        if ((pdg != 11 && pdg != 22) || !Remote(track)) return fUrgent;
+        if (G4UniformRand() * target < weight) {
+            const_cast<G4Track*>(track)->SetWeight(target);
             return fUrgent;
         }
         if (fRun->GetLineageWriter()->Enabled()) fRun->GetLineageWriter()->Dropped(track->GetParentID());

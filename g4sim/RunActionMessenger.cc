@@ -105,9 +105,10 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fLineageTimeCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
     fRouletteCmd = new G4UIcmdWithAString("/analysis/roulette", this);
-    fRouletteCmd->SetGuidance("Russian roulette in EM showers: <E MeV> <p> <z cm> <d cm>. A secondary e+-/gamma");
-    fRouletteCmd->SetGuidance("  born below E survives with probability p and weight 1/p (once per");
-    fRouletteCmd->SetGuidance("  branch) if born at |z| > z or deeper than d in dense material. Use the weighted lineage leaks, not the ntuple's sums.");
+    fRouletteCmd->SetGuidance("Weighted thinning of EM showers: <E0 MeV> <p> <z cm> <d cm>. A secondary");
+    fRouletteCmd->SetGuidance("  e+-/gamma of energy E < E0, born at |z| > z or deeper than d in dense");
+    fRouletteCmd->SetGuidance("  material, is kept so that it carries weight min(E0/E, 1/p). Use the");
+    fRouletteCmd->SetGuidance("  weighted lineage leaks, not the ntuple's sums.");
     fRouletteCmd->SetParameterName("E p z d", false);
     fRouletteCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 

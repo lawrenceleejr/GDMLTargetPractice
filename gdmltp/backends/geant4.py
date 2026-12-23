@@ -156,8 +156,9 @@ def _post_init_lines(cfg):
 
       record_steps: false   # drop step_* (a TeV shower is ~1e7 steps)
       record_tracks: false  # drop trk_*
-      roulette: {below_MeV: 1000, keep: 0.1}   # follow a tenth of the soft shower
-                            # branches with weight 10 (weights: the lineage leaks file);
+      roulette: {below_MeV: 1000, keep: 0.01, beyond_z_cm: 105, deeper_cm: 1.5}
+                            # thin EM showers: a branch of energy E below 1 GeV carries
+                            # weight min(1000/E, 1/keep) (in the lineage leaks file);
                             # beyond_z_cm, deeper_cm: only those born at larger |z|, or
                             # deeper than that inside dense material
       kill_after_ns: 50     # stop every track later than this (prompt-only scoring)
