@@ -102,6 +102,15 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fLineageTimeCmd->SetDefaultUnit("ns");
     fLineageTimeCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
+    fKillAfterCmd = new G4UIcmdWithADoubleAndUnit("/analysis/killAfter", this);
+    fKillAfterCmd->SetGuidance("Stop every track later than this global time (0: never). With a _HP");
+    fKillAfterCmd->SetGuidance("  physics list this skips the slow neutrons, most of the running time,");
+    fKillAfterCmd->SetGuidance("  when only the prompt particles are scored.");
+    fKillAfterCmd->SetParameterName("t", true);
+    fKillAfterCmd->SetDefaultValue(0.0);
+    fKillAfterCmd->SetDefaultUnit("ns");
+    fKillAfterCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
     fSensorVolumesCmd = new G4UIcmdWithAString("/analysis/sensorVolumes", this);
     fSensorVolumesCmd->SetGuidance("Logical volumes (comma separated) whose energy deposits are");
     fSensorVolumesCmd->SetGuidance("  written per track, e.g. thin silicon layers; empty = off.");
@@ -143,6 +152,7 @@ RunActionMessenger::~RunActionMessenger()
     delete fLineageCmd;
     delete fLineagePdgCmd;
     delete fLineageTimeCmd;
+    delete fKillAfterCmd;
     delete fSensorVolumesCmd;
     delete fSensorFileCmd;
     delete fRecordStepsCmd;
@@ -174,6 +184,8 @@ void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
         fRunAction->GetExitWriter()->SetSecondaryPdgs(val);
     } else if (cmd == fExitInfoCmd) {
         fRunAction->GetExitWriter()->SetInfoFile(val);
+    } else if (cmd == fKillAfterCmd) {
+        fRunAction->SetKillAfter(fKillAfterCmd->GetNewDoubleValue(val));
     } else if (cmd == fLineageCmd) {
         fRunAction->GetLineageWriter()->SetFile(val);
     } else if (cmd == fLineagePdgCmd) {

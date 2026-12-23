@@ -175,6 +175,11 @@ def test_solenoid():
             config.RunConfig(gdml="n.gdml", geant4=bad).validate()
 
 
+def test_kill_after():
+    mac = _lines(geant4.build_macro(_cfg(kill_after_ns=1050)))
+    assert mac.index("/analysis/killAfter 1050.0 ns") < mac.index("/run/beamOn 10")
+
+
 def test_lineage_of_the_crossings():
     mac = _lines(geant4.build_macro(_cfg(
         exit_hepmc="leak.hepmc", exit_volume="Detector", exit_enter=True, exit_kill=True,

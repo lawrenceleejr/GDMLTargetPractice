@@ -9,8 +9,8 @@ that history gives two maps of the tip, r against z:
   birth    where the photon that finally escapes was made or last scattered:
            bright tungsten is what radiates into the detector
 
-Physics: std = FTFP_BERT, hp = FTFP_BERT_HP without the neutrons that are too
-late to matter (T_LATE after the crossing), hpall = HP with all of them.
+Physics: std = FTFP_BERT, hp = FTFP_BERT_HP with everything stopped T_LATE after
+the crossing (too late to be a prompt hit), hpall = HP to the end.
 
     python3 hotspots.py run std b024 [k4geo ...]     # four cores per shape
     python3 hotspots.py reduce std b024              # hits.pkl, maps.npz
@@ -34,9 +34,8 @@ IMAGE = "gdmltp-nozzle:lineage"
 OUT = col.r2.WORK / f"hotspots{col.TAG}"
 T_IP = json.loads((col.r2.SRC / "source.json").read_text())["t_bunch_at_ip_ns"]
 T_LATE = 50.0         # ns; the last prompt hits are 25 ns after the crossing (7.5 m)
-NEUTRON_LIMIT = "/physics_engine/neutron/timeLimit {} ns"
 PHYS = {"std": {},
-        "hp": {"physics_list": "FTFP_BERT_HP", "pre_init": [NEUTRON_LIMIT.format(round(T_IP + T_LATE))]},
+        "hp": {"physics_list": "FTFP_BERT_HP", "kill_after_ns": round(T_IP + T_LATE)},
         "hpall": {"physics_list": "FTFP_BERT_HP"}}
 LINEAGE = {"lineage": "lineage.csv", "lineage_pdg": [22, 11, -11], "lineage_max_ns": round(T_IP + T_LATE)}
 

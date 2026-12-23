@@ -156,6 +156,7 @@ def _post_init_lines(cfg):
 
       record_steps: false   # drop step_* (a TeV shower is ~1e7 steps)
       record_tracks: false  # drop trk_*
+      kill_after_ns: 50     # stop every track later than this (prompt-only scoring)
       cuts: "0.7 mm"        # /run/setCut (production-threshold range)
       volume_fields:        # magnet apertures: one field per logical volume
         - {volume: Q1vac, quad: 250}          # gradient, T/m
@@ -172,6 +173,8 @@ def _post_init_lines(cfg):
         lines.append(f"/analysis/recordSteps {'true' if g['record_steps'] else 'false'}")
     if "record_tracks" in g:
         lines.append(f"/analysis/recordTracks {'true' if g['record_tracks'] else 'false'}")
+    if g.get("kill_after_ns"):
+        lines.append(f"/analysis/killAfter {float(g['kill_after_ns'])} ns")
     if g.get("cuts"):
         lines.append(f"/run/setCut {g['cuts']}")
     if g.get("solenoid"):

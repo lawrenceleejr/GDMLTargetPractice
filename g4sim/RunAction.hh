@@ -36,6 +36,9 @@ public:
     void SetGenerator(PrimaryGenerator* gen) { fGenerator = gen; }
     /// Optional HepMC3 export of particles leaving a volume (see ExitWriter).
     ExitWriter* GetExitWriter() { return &fExitWriter; }
+    /// Stop every track later than this global time (/analysis/killAfter; 0: never).
+    void SetKillAfter(double t) { fKillAfter = t; }
+    double KillAfter() const { return fKillAfter; }
     LineageWriter* GetLineageWriter() { return &fLineageWriter; }
     /// Optional per-track energy deposits in sensor volumes (see SensorWriter).
     SensorWriter* GetSensorWriter() { return &fSensorWriter; }
@@ -64,6 +67,7 @@ public:
 
     ExitWriter fExitWriter;
     LineageWriter fLineageWriter;
+    double fKillAfter = 0;
     SensorWriter fSensorWriter;
 
     // --- Per-track vectors (one entry per track) ---

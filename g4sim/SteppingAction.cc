@@ -122,6 +122,8 @@ void SteppingAction::UserSteppingAction(const G4Step* step)
     auto* lineage = fRunAction->GetLineageWriter();
     if (lineage->Enabled()) lineage->AddStep(step);
     RecordExitCrossing(step);
+    if (fRunAction->KillAfter() > 0 && step->GetPostStepPoint()->GetGlobalTime() > fRunAction->KillAfter())
+        track->SetTrackStatus(fKillTrackAndSecondaries);
     if (lineage->Enabled()) lineage->Finish(step);
 
     // -----------------------------
