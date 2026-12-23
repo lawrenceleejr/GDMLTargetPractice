@@ -11,8 +11,8 @@ as the beam allows, a carved pocket upstream of it, a neck, an open front.
   rim, dr         the neck: radius at its back rim, and how much wider at the front
   rf              radius of the front where it meets the neck (above 2 cm: undercut behind the lip)
 
-Loss = 2/3 ln(ECAL hits) + 1/3 ln(tracker hits), relative to b024 on the same
-decays. Gaussian process on all shapes run so far (waist.py's included when
+Loss = mean of ln(tracker hits), ln(ECAL hits) and ln(ECAL hits in time with a
+collision, which no timing cut removes), relative to b024 on the same decays. Gaussian process on all shapes run so far (waist.py's included when
 they fit the parametrisation), one new shape at a time by Thompson sampling.
 
     python3 search.py run 40                 # up to 40 shapes; resumes
@@ -31,7 +31,7 @@ from waist import sc
 
 NAMES = ("zd", "dl", "flare", "lp", "z0", "ln", "rim", "dr", "rf", "z2", "l2", "zt")
 LO = np.array([75.0, 1.0, 0.00, 0.0, 30.0, 5.0, 0.31, 0.00, 0.8, 110.0, 0.0, 12.0])
-HI = np.array([150.0, 40.0, 0.25, 100.0, 60.0, 46.0, 0.60, 0.40, 4.0, 185.0, 25.0, 26.0])
+HI = np.array([150.0, 40.0, 0.25, 100.0, 60.0, 46.0, 0.60, 0.40, 4.0, 185.0, 25.0, 32.0])
 SEEDS = {   # the hand-drawn shapes in these coordinates
     "b024": (100, 1, 0, 0, 41, 25, .41, .25, 1.35), "ring90_105": (90, 15, 0, 45, 41, 25, .41, .25, 1.35),
     "thick90": (90, 10, 0, 0, 41, 25, .41, .25, 1.35), "ring90_110_200": (90, 20, 0, 90, 41, 25, .41, .25, 1.35),
@@ -41,7 +41,7 @@ SEEDS = {   # the hand-drawn shapes in these coordinates
     "neck_tight": (90, 15, 0, 45, 41, 25, .36, .24, 1.35), "neck_short": (90, 15, 0, 45, 41, 13, .50, .12, 1.35)}
 SEEDS = {n: (*v, 145, 0, 12) for n, v in SEEDS.items()}
 SEEDS["rings"] = (95, 10, 0, 85, 41, 25, .41, .25, 1.35, 140, 10, 12)
-W_ECAL = 2 / 3
+GOAL = ("trk_total", "ecal_n", "ecal_n_intime")
 OUT = P.OUT / "std"
 LOG = Path(P.r2.HERE) / "results" / "search_std.json"
 
@@ -90,13 +90,15 @@ def loss(rec, ref, n_boot=400):
         t = lambda x: x["r"][k].sum() + x["scale"] * x["p"][k].sum()
         u = lambda x: b["r"] @ x["r"][k] + x["scale"] * (b["p"] @ x["p"][k])
         return np.log(t(rec) / t(ref)), np.log(u(rec) / u(ref))
-    (e, be), (t, bt) = f("ecal_n"), f("trk_total")
-    return float(W_ECAL * e + (1 - W_ECAL) * t), float((W_ECAL * be + (1 - W_ECAL) * bt).std())
+    q = [f(k) for k in GOAL]
+    return float(np.mean([a for a, _ in q])), float(np.mean([v for _, v in q], axis=0).std())
 
 
 def evals():
     """[(name, vector, loss, error)] of everything finished, scores cached."""
     done = json.loads(LOG.read_text()) if LOG.exists() else {}
+    for e in done.values():
+        e["vector"] += [12.0] * (len(NAMES) - len(e["vector"]))
     ref = None
     mine = {d.name: json.loads((d / "vector.json").read_text()) for d in OUT.glob("s[0-9]*") if (d / "vector.json").exists()}
     mine = {n: v + [12.0] * (len(NAMES) - len(v)) for n, v in mine.items()}           # before zt was added
