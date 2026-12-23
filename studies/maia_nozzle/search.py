@@ -1,10 +1,11 @@
-"""Eleven-parameter search of the bore to 2 m, on the large electron sample.
+"""Twelve-parameter search of the bore to 2 m, on the large electron sample.
 
 Built from what the hot spots and the one-change tests showed: a ring as tight
 as the beam allows, a carved pocket upstream of it, a neck, an open front.
 
   zd, dl, flare   the ring: its downstream end, length, and opening towards the IP
   lp              length of the pocket upstream of it, then the 5 sigma funnel
+  zt              where the nozzle's tip starts (its lip hugs the 10 degree cone)
   z2, l2          a second tight ring inside that pocket: front and length (< 3 cm: none)
   z0, ln          the neck: its front and its length
   rim, dr         the neck: radius at its back rim, and how much wider at the front
@@ -28,9 +29,9 @@ import pool as P
 import waist
 from waist import sc
 
-NAMES = ("zd", "dl", "flare", "lp", "z0", "ln", "rim", "dr", "rf", "z2", "l2")
-LO = np.array([75.0, 1.0, 0.00, 0.0, 30.0, 5.0, 0.31, 0.00, 0.8, 110.0, 0.0])
-HI = np.array([150.0, 40.0, 0.25, 100.0, 60.0, 36.0, 0.60, 0.40, 4.0, 185.0, 25.0])
+NAMES = ("zd", "dl", "flare", "lp", "z0", "ln", "rim", "dr", "rf", "z2", "l2", "zt")
+LO = np.array([75.0, 1.0, 0.00, 0.0, 30.0, 5.0, 0.31, 0.00, 0.8, 110.0, 0.0, 12.0])
+HI = np.array([150.0, 40.0, 0.25, 100.0, 60.0, 46.0, 0.60, 0.40, 4.0, 185.0, 25.0, 26.0])
 SEEDS = {   # the hand-drawn shapes in these coordinates
     "b024": (100, 1, 0, 0, 41, 25, .41, .25, 1.35), "ring90_105": (90, 15, 0, 45, 41, 25, .41, .25, 1.35),
     "thick90": (90, 10, 0, 0, 41, 25, .41, .25, 1.35), "ring90_110_200": (90, 20, 0, 90, 41, 25, .41, .25, 1.35),
@@ -38,8 +39,8 @@ SEEDS = {   # the hand-drawn shapes in these coordinates
     "ring125": (115, 15, 0, 20, 41, 25, .41, .25, 1.35), "ring150": (140, 10, 0, 50, 41, 25, .41, .25, 1.35),
     "horn": (75, 30, .15, 45, 41, 25, .41, .25, 1.35), "thin97": (97, 4, 0, 49, 41, 25, .41, .25, 1.35),
     "neck_tight": (90, 15, 0, 45, 41, 25, .36, .24, 1.35), "neck_short": (90, 15, 0, 45, 41, 13, .50, .12, 1.35)}
-SEEDS = {n: (*v, 145, 0) for n, v in SEEDS.items()}
-SEEDS["rings"] = (95, 10, 0, 85, 41, 25, .41, .25, 1.35, 140, 10)
+SEEDS = {n: (*v, 145, 0, 12) for n, v in SEEDS.items()}
+SEEDS["rings"] = (95, 10, 0, 85, 41, 25, .41, .25, 1.35, 140, 10, 12)
 W_ECAL = 2 / 3
 OUT = P.OUT / "std"
 LOG = Path(P.r2.HERE) / "results" / "search_std.json"
@@ -59,7 +60,8 @@ def points(v):
             blocks.append([(p["z2"], sc(p["z2"])), (p["z2"] + p["l2"], sc(p["z2"] + p["l2"]))])
         if end < 195:
             blocks.append([(end, sc(end)), (200.0, sc(200.0))])
-    front = [(12.0, 2.05), (15.0, 1.97), (p["z0"] - 0.1, p["rf"])]
+    lip = np.tan(np.radians(10)) * p["zt"] - 0.066
+    front = [(p["zt"], lip), (p["zt"] + 3.0, lip - 0.08), (p["z0"] - 0.1, p["rf"])]
     return [(round(float(z), 3), float(r)) for z, r in waist.bore(blocks, front)]
 
 
@@ -69,7 +71,7 @@ def tip(v, label=""):
 
 def legal(v):
     p = dict(zip(NAMES, v))
-    if p["z0"] + p["ln"] > p["zd"] - 4 or p["rim"] + p["dr"] > p["rf"] or p["zd"] + p["dl"] > 190:
+    if p["zt"] + 5 > p["z0"] or p["z0"] + p["ln"] > p["zd"] - 4 or p["rim"] + p["dr"] > p["rf"] or p["zd"] + p["dl"] > 190:
         return False
     if p["l2"] >= 3 and not (p["zd"] + p["dl"] + 4 < p["z2"] and p["z2"] + p["l2"] + 4 < min(p["zd"] + p["dl"] + p["lp"], 200)):
         return False
@@ -97,6 +99,7 @@ def evals():
     done = json.loads(LOG.read_text()) if LOG.exists() else {}
     ref = None
     mine = {d.name: json.loads((d / "vector.json").read_text()) for d in OUT.glob("s[0-9]*") if (d / "vector.json").exists()}
+    mine = {n: v + [12.0] * (len(NAMES) - len(v)) for n, v in mine.items()}           # before zt was added
     for n, v in {**SEEDS, **mine}.items():
         if n in done or not (OUT / n / "shape.json").exists():
             continue
@@ -154,6 +157,7 @@ def run(budget):
             continue
         if (d / "vector.json").exists():         # interrupted: the same shape again
             v = json.loads((d / "vector.json").read_text())
+            v += [12.0] * (len(NAMES) - len(v))
         else:
             v = propose(evals(), np.random.default_rng(1000 + i))
             d.mkdir(parents=True, exist_ok=True)

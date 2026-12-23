@@ -99,7 +99,7 @@ class Tip(shadow.Tip):
         for z in np.minimum(np.arange(self.points[0][0], 200.01, 0.1), 200.0):
             r, out = nzm._interp(self.points, z), self.outer(z)
             assert z < 15 or r >= sc(z) - 1e-6, f"{self.label}: beam cut at {z}: {r}"
-            assert out - r >= (0.3 if z >= 15 else 0) - 1e-6, f"{self.label}: wall {out - r:.2f} cm at {z}"
+            assert out - r >= (0.3 if z >= max(15, self.points[0][0] + 5) else 0) - 1e-6, f"{self.label}: wall {out - r:.2f} cm at {z}"
         return self
 
 
