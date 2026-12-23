@@ -247,7 +247,7 @@ def route(d, z_waist=-100.0):
     for r, P, pdg, gen, _ in histories(d):
         up = np.flatnonzero(P[:, 2] < z_waist)
         row = [r.source_event, r.trk, r.ecal] + [np.nan] * 5
-        if len(up):
+        if len(up) and up[-1] < len(P) - 1:              # else it left through the far cone's side
             j = up[-1]                                   # last point beyond the waist
             u = np.diff(P[:j + 2, :3], axis=0)
             n = np.linalg.norm(u, axis=1)
