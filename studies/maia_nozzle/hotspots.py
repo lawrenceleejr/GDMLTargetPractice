@@ -281,7 +281,7 @@ def route(d, z_waist=-100.0):
     q.to_pickle(Path(d) / "route.pkl")
     T = q[["trk", "ecal"]].sum()
     print(f"{len(q)} hits from {q.event.nunique()} decays: trk {T.trk:.1f}, ecal {T.ecal:.0f}; percent by last interaction beyond the waist")
-    for c, b in (("z", [-600, -300, -200, -180, -150, -140, -130, -120, -115, -110, -105, -101, -100]), ("above", [-1, 0.0005, 0.002, 0.02, 0.1, 1, 50]),
+    for c, b in (("z", [-600, -300, -200, -180, -150, -140, -130, -120, -115, -110, -105, -101, -100, -95, -90, -85]), ("above", [-1, 0.0005, 0.002, 0.02, 0.1, 1, 50]),
                  ("ke", [0, 1, 10, 100, 1e3, 1e4, 1e5, 1e7]), ("mrad", [0, 1, 3, 10, 30, 100, 4000])):
         g = (100 * q.groupby(pd.cut(q[c], b), observed=True)[["trk", "ecal"]].sum() / T).round(1)
         print(f"  {c:6s}" + "  ".join(f"{k.left:g}..{k.right:g}: {v.trk:.0f}/{v.ecal:.0f}" for k, v in g.iterrows()))
