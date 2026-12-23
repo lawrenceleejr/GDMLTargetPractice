@@ -1,0 +1,204 @@
+<?xml version="1.0"?>
+<!-- MAIA nozzle, round-2 tip {'points': [(14.821, 2.5473421810801593), (17.821, 2.4673421810801592), (44.23, 2.029), (44.33, 0.614), (66.085, 0.374), (66.185, 1.65), (91.364, 1.65), (91.464, 0.368), (100.0, 0.3), (121.594, 0.36456387878787877), (121.694, 1.65), (139.9, 1.65), (140.0, 0.4195959595959596), (157.784, 0.4727683232323232), (157.884, 1.65), (200.0, 1.65)], 'angle': 10.0, 'label': 's017_pipe'}; studies/maia_nozzle/round2.py -->
+<gdml>
+  <materials>
+    <element name="H_e"  formula="H"  Z="1"><atom unit="g/mole" value="1.00794"/></element>
+    <element name="B_e"  formula="B"  Z="5"><atom unit="g/mole" value="10.811"/></element>
+    <element name="C_e"  formula="C"  Z="6"><atom unit="g/mole" value="12.0107"/></element>
+    <element name="Be_e" formula="Be" Z="4"><atom unit="g/mole" value="9.012182"/></element>
+    <element name="Si_e" formula="Si" Z="14"><atom unit="g/mole" value="28.0855"/></element>
+    <element name="Nb_e" formula="Nb" Z="41"><atom unit="g/mole" value="92.90637"/></element>
+    <element name="Sn_e" formula="Sn" Z="50"><atom unit="g/mole" value="118.71"/></element>
+    <element name="Fe_e" formula="Fe" Z="26"><atom unit="g/mole" value="55.845"/></element>
+    <element name="Ni_e" formula="Ni" Z="28"><atom unit="g/mole" value="58.6934"/></element>
+    <element name="Cu_e" formula="Cu" Z="29"><atom unit="g/mole" value="63.546"/></element>
+    <element name="W_e"  formula="W"  Z="74"><atom unit="g/mole" value="183.84"/></element>
+    <element name="U_e"  formula="U"  Z="92"><atom unit="g/mole" value="238.029"/></element>
+    <!-- k4geo MuColl/MAIA/compact/MAIA_v0/materials.xml -->
+    <material name="Tungsten_Alloy" state="solid">
+      <D unit="g/cm3" value="18.0"/>
+      <fraction n="0.95"  ref="W_e"/>
+      <fraction n="0.035" ref="Ni_e"/>
+      <fraction n="0.015" ref="Cu_e"/>
+    </material>
+    <!-- candidate tip materials (bounds on what density buys) -->
+    <material name="Tungsten_Pure" state="solid">
+      <D unit="g/cm3" value="19.3"/>
+      <fraction n="1.0" ref="W_e"/>
+    </material>
+    <material name="Uranium_Depleted" state="solid">
+      <D unit="g/cm3" value="19.05"/>
+      <fraction n="1.0" ref="U_e"/>
+    </material>
+    <material name="BCH2" state="solid">
+      <D unit="g/cm3" value="0.93"/>
+      <fraction n="0.5"  ref="H_e"/>
+      <fraction n="0.25" ref="B_e"/>
+      <fraction n="0.25" ref="C_e"/>
+    </material>
+    <material name="Silicon" state="solid">
+      <D unit="g/cm3" value="2.33"/>
+      <fraction n="1.0" ref="Si_e"/>
+    </material>
+    <!-- superconducting cable as in the v0.8 lattice GDML (without its 3% Ta) -->
+    <material name="Nb3Sn_Cable" state="solid">
+      <D unit="g/cm3" value="8.804"/>
+      <fraction n="0.6047" ref="Cu_e"/>
+      <fraction n="0.3169" ref="Nb_e"/>
+      <fraction n="0.0784" ref="Sn_e"/>
+    </material>
+    <material name="Steel" state="solid">
+      <D unit="g/cm3" value="7.87"/>
+      <fraction n="1.0" ref="Fe_e"/>
+    </material>
+    <material name="Beryllium" state="solid">
+      <D unit="g/cm3" value="1.848"/>
+      <fraction n="1.0" ref="Be_e"/>
+    </material>
+    <material name="Vacuum" state="gas">
+      <D unit="g/cm3" value="1e-25"/>
+      <fraction n="1.0" ref="H_e"/>
+    </material>
+  </materials>
+  <solids>
+    <polycone name="BlockW_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="200.000000" rmin="0.598990" rmax="13.474736"/>
+      <zplane z="204.488240" rmin="0.612409" rmax="13.474736"/>
+      <zplane z="595.000000" rmin="1.780000" rmax="43.000000"/>
+    </polycone>
+    <polycone name="MidBCH_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="100.000000" rmin="13.484736" rmax="13.574736"/>
+      <zplane z="200.000000" rmin="13.484736" rmax="21.059893"/>
+    </polycone>
+    <polycone name="BlockBCH_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="200.000000" rmin="13.484736" rmax="21.059893"/>
+      <zplane z="204.488240" rmin="13.484736" rmax="21.395845"/>
+      <zplane z="595.000000" rmin="43.010000" rmax="51.000000"/>
+    </polycone>
+    <polycone name="MidWCladding_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="100.000000" rmin="13.574736" rmax="17.574736"/>
+      <zplane z="200.000000" rmin="21.135396" rmax="25.135396"/>
+    </polycone>
+    <polycone name="BlockWCladding_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="200.000000" rmin="21.135396" rmax="25.135396"/>
+      <zplane z="595.000000" rmin="51.000000" rmax="55.000000"/>
+    </polycone>
+    <polycone name="TipW_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="14.821000" rmin="2.547342" rmax="2.555380"/>
+      <zplane z="17.821000" rmin="2.467342" rmax="3.084361"/>
+      <zplane z="44.230000" rmin="2.029000" rmax="7.740980"/>
+      <zplane z="44.330000" rmin="0.614000" rmax="7.758613"/>
+      <zplane z="66.085000" rmin="0.374000" rmax="11.594607"/>
+      <zplane z="66.185000" rmin="1.650000" rmax="11.612239"/>
+      <zplane z="91.364000" rmin="1.650000" rmax="16.051976"/>
+      <zplane z="91.464000" rmin="0.368000" rmax="16.069609"/>
+      <zplane z="100.000000" rmin="0.300000" rmax="17.574736"/>
+      <zplane z="100.000000" rmin="0.300000" rmax="13.474736"/>
+      <zplane z="121.594000" rmin="0.364564" rmax="13.474736"/>
+      <zplane z="121.694000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="139.900000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="140.000000" rmin="0.419596" rmax="13.474736"/>
+      <zplane z="157.784000" rmin="0.472768" rmax="13.474736"/>
+      <zplane z="157.884000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="200.000000" rmin="1.650000" rmax="13.474736"/>
+    </polycone>
+    <polycone name="BlockW_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="-595.000000" rmin="1.780000" rmax="43.000000"/>
+      <zplane z="-204.488240" rmin="0.612409" rmax="13.474736"/>
+      <zplane z="-200.000000" rmin="0.598990" rmax="13.474736"/>
+    </polycone>
+    <polycone name="MidBCH_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="-200.000000" rmin="13.484736" rmax="21.059893"/>
+      <zplane z="-100.000000" rmin="13.484736" rmax="13.574736"/>
+    </polycone>
+    <polycone name="BlockBCH_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="-595.000000" rmin="43.010000" rmax="51.000000"/>
+      <zplane z="-204.488240" rmin="13.484736" rmax="21.395845"/>
+      <zplane z="-200.000000" rmin="13.484736" rmax="21.059893"/>
+    </polycone>
+    <polycone name="MidWCladding_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="-200.000000" rmin="21.135396" rmax="25.135396"/>
+      <zplane z="-100.000000" rmin="13.574736" rmax="17.574736"/>
+    </polycone>
+    <polycone name="BlockWCladding_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="-595.000000" rmin="51.000000" rmax="55.000000"/>
+      <zplane z="-200.000000" rmin="21.135396" rmax="25.135396"/>
+    </polycone>
+    <polycone name="TipW_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="-200.000000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="-157.884000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="-157.784000" rmin="0.472768" rmax="13.474736"/>
+      <zplane z="-140.000000" rmin="0.419596" rmax="13.474736"/>
+      <zplane z="-139.900000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="-121.694000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="-121.594000" rmin="0.364564" rmax="13.474736"/>
+      <zplane z="-100.000000" rmin="0.300000" rmax="13.474736"/>
+      <zplane z="-100.000000" rmin="0.300000" rmax="17.574736"/>
+      <zplane z="-91.464000" rmin="0.368000" rmax="16.069609"/>
+      <zplane z="-91.364000" rmin="1.650000" rmax="16.051976"/>
+      <zplane z="-66.185000" rmin="1.650000" rmax="11.612239"/>
+      <zplane z="-66.085000" rmin="0.374000" rmax="11.594607"/>
+      <zplane z="-44.330000" rmin="0.614000" rmax="7.758613"/>
+      <zplane z="-44.230000" rmin="2.029000" rmax="7.740980"/>
+      <zplane z="-17.821000" rmin="2.467342" rmax="3.084361"/>
+      <zplane z="-14.821000" rmin="2.547342" rmax="2.555380"/>
+    </polycone>
+    <polycone name="Detector_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="-595.000000" rmin="55.000100" rmax="640.000000"/>
+      <zplane z="-100.000000" rmin="17.574836" rmax="640.000000"/>
+      <zplane z="-13.939795" rmin="2.400100" rmax="640.000000"/>
+      <zplane z="13.939795" rmin="2.400100" rmax="640.000000"/>
+      <zplane z="100.000000" rmin="17.574836" rmax="640.000000"/>
+      <zplane z="595.000000" rmin="55.000100" rmax="640.000000"/>
+    </polycone>
+    <tube name="BeamPipe_s" rmin="2.3" rmax="2.4" z="26.745133" deltaphi="360" aunit="deg" lunit="cm"/>
+    <polycone name="PipeCone_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="13.372766" rmin="2.199918" rmax="2.299918"/>
+      <zplane z="14.820900" rmin="2.455263" rmax="2.555263"/>
+    </polycone>
+    <polycone name="PipeCone_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
+      <zplane z="-14.820900" rmin="2.455263" rmax="2.555263"/>
+      <zplane z="-13.372766" rmin="2.199918" rmax="2.299918"/>
+    </polycone>
+    <box name="World_s" x="1400" y="1400" z="1490" lunit="cm"/>
+  </solids>
+  <structure>
+    <volume name="BlockW_right"><materialref ref="Tungsten_Alloy"/><solidref ref="BlockW_right_s"/></volume>
+    <volume name="MidBCH_right"><materialref ref="BCH2"/><solidref ref="MidBCH_right_s"/></volume>
+    <volume name="BlockBCH_right"><materialref ref="BCH2"/><solidref ref="BlockBCH_right_s"/></volume>
+    <volume name="MidWCladding_right"><materialref ref="Tungsten_Alloy"/><solidref ref="MidWCladding_right_s"/></volume>
+    <volume name="BlockWCladding_right"><materialref ref="Tungsten_Alloy"/><solidref ref="BlockWCladding_right_s"/></volume>
+    <volume name="TipW_right"><materialref ref="Tungsten_Alloy"/><solidref ref="TipW_right_s"/></volume>
+    <volume name="BlockW_left"><materialref ref="Tungsten_Alloy"/><solidref ref="BlockW_left_s"/></volume>
+    <volume name="MidBCH_left"><materialref ref="BCH2"/><solidref ref="MidBCH_left_s"/></volume>
+    <volume name="BlockBCH_left"><materialref ref="BCH2"/><solidref ref="BlockBCH_left_s"/></volume>
+    <volume name="MidWCladding_left"><materialref ref="Tungsten_Alloy"/><solidref ref="MidWCladding_left_s"/></volume>
+    <volume name="BlockWCladding_left"><materialref ref="Tungsten_Alloy"/><solidref ref="BlockWCladding_left_s"/></volume>
+    <volume name="TipW_left"><materialref ref="Tungsten_Alloy"/><solidref ref="TipW_left_s"/></volume>
+    <volume name="Detector"><materialref ref="Vacuum"/><solidref ref="Detector_s"/></volume>
+    <volume name="BeamPipe"><materialref ref="Beryllium"/><solidref ref="BeamPipe_s"/></volume>
+    <volume name="PipeCone_right"><materialref ref="Beryllium"/><solidref ref="PipeCone_right_s"/></volume>
+    <volume name="PipeCone_left"><materialref ref="Beryllium"/><solidref ref="PipeCone_left_s"/></volume>
+    <volume name="World"><materialref ref="Vacuum"/><solidref ref="World_s"/>
+      <physvol name="BlockW_right_pv"><volumeref ref="BlockW_right"/></physvol>
+      <physvol name="MidBCH_right_pv"><volumeref ref="MidBCH_right"/></physvol>
+      <physvol name="BlockBCH_right_pv"><volumeref ref="BlockBCH_right"/></physvol>
+      <physvol name="MidWCladding_right_pv"><volumeref ref="MidWCladding_right"/></physvol>
+      <physvol name="BlockWCladding_right_pv"><volumeref ref="BlockWCladding_right"/></physvol>
+      <physvol name="TipW_right_pv"><volumeref ref="TipW_right"/></physvol>
+      <physvol name="BlockW_left_pv"><volumeref ref="BlockW_left"/></physvol>
+      <physvol name="MidBCH_left_pv"><volumeref ref="MidBCH_left"/></physvol>
+      <physvol name="BlockBCH_left_pv"><volumeref ref="BlockBCH_left"/></physvol>
+      <physvol name="MidWCladding_left_pv"><volumeref ref="MidWCladding_left"/></physvol>
+      <physvol name="BlockWCladding_left_pv"><volumeref ref="BlockWCladding_left"/></physvol>
+      <physvol name="TipW_left_pv"><volumeref ref="TipW_left"/></physvol>
+      <physvol name="Detector_pv"><volumeref ref="Detector"/></physvol>
+      <physvol name="BeamPipe_pv"><volumeref ref="BeamPipe"/></physvol>
+      <physvol name="PipeCone_right_pv"><volumeref ref="PipeCone_right"/></physvol>
+      <physvol name="PipeCone_left_pv"><volumeref ref="PipeCone_left"/></physvol>
+    </volume>
+  </structure>
+  <setup name="Default" version="1.0">
+    <world ref="World"/>
+  </setup>
+</gdml>
