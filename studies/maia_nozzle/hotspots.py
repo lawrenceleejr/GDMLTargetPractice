@@ -117,8 +117,7 @@ def leaks(d):
     q = pd.concat(out, ignore_index=True)
     rec = {f"cx_{a}": q[b].to_numpy() for a, b in dict(pdg="pdg", ke="ke_MeV", x="x_mm", y="y_mm", z="z_mm",
                                                        px="px", py="py", pz="pz", t="t_ns").items()}
-    rec["cx_event"] = np.arange(len(q))          # one "event" per crossing: weights come back per crossing
-    pe = occ.per_event(rec, np.full(len(q), T_IP), len(q))
+    pe = occ.hits(rec, T_IP)
     w = q.weight.to_numpy() if "weight" in q else 1.0      # roulette (boost.py)
     q["trk"], q["ecal"] = pe["trk_total"] * w, pe["ecal_n"] * w
     return q[(q.trk > 0) | (q.ecal > 0)].reset_index(drop=True)

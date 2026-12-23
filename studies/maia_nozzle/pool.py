@@ -32,6 +32,7 @@ import collimate as col
 import ff_optics as fo
 import ff_source as ffs
 import hotspots as hs
+import occupancy as occ
 import ir_source
 import ir_v08
 import staged
@@ -159,8 +160,7 @@ def score(d, n_pool=N_POOL):
         if not len(q):
             continue
         rec = {f"cx_{a}": q[b].to_numpy() for a, b in boost.FIELDS.items()}
-        rec["cx_event"] = np.arange(len(q))
-        one = col.shadow.score(rec, np.full(len(q), hs.T_IP), len(q))
+        one = occ.hits(rec, hs.T_IP)
         for k in KEYS:
             pe[tag[0]][k] += np.bincount(ids[q.event.to_numpy()], one[k] * q.weight.to_numpy(), minlength=n[tag[0]])
     pe["scale"] = len(m["e"]) / n["p"] / FACTOR
@@ -185,7 +185,7 @@ def table(phys, ref="b024"):
     print(f"{phys}, {N_POOL or "all"} pool electrons: hits per 2000 decays, their ratio to {ref}, (own relative error)")
     for n in sorted(out, key=lambda n: out[n]["ecal_n"][1]):
         print(f"{n:16s}" + "  ".join(f"{k.replace('_total', ''):13s}{v[0]:8.1f} {v[1]:6.3f}+-{v[2]:.3f} ({v[3]:.2f})"
-                                     for k, v in out[n].items() if k != "ecal_E"))
+                                     for k, v in out[n].items() if k not in ("ecal_E", "trk_intime")))
     f = Path(r2.HERE) / "results" / f"pool_{phys}.json"
     f.write_text(json.dumps({n: {"shape": json.loads((OUT / phys / n / "shape.json").read_text()), "to_ref": v}
                              for n, v in out.items()}, indent=1))

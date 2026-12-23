@@ -29,7 +29,7 @@ BELOW, KEEP = 1000.0, 0.01
 NEAR = 300.0, 0.1                # the same, milder, near the surfaces inside the waist
 BEYOND, DEEPER = 105.0, 1.5      # cm: where it is played (see RouletteStacking.hh)
 OUT = r2.WORK / "boost"
-KEYS = ("trk_total", "ecal_n", "ecal_E", "ecal_n_intime")
+KEYS = ("trk_total", "trk_intime", "ecal_n", "ecal_E", "ecal_n_intime")
 FIELDS = dict(pdg="pdg", ke="ke_MeV", x="x_mm", y="y_mm", z="z_mm", px="px", py="py", pz="pz", t="t_ns")
 
 
@@ -61,15 +61,14 @@ def score(d, stage="2m"):
     n = int(fx["n_events"])
     staged.STAGEA = A
     d = Path(d)
-    pe = col.shadow.score(fx, np.full(n, hs.T_IP), n)
-    pe = {k: pe[k].astype(float) for k in KEYS}
+    one = occ.hits(fx, hs.T_IP)
+    pe = {k: np.bincount(fx["cx_event"].astype(int), one[k], minlength=n) for k in KEYS}
     for k, (_, idx) in enumerate(staged.split_tipzone(len(list(d.glob("c*"))))):
         q = pd.read_csv(d / f"c{k}" / "run" / "lineage_leaks.csv")
         if not len(q):
             continue
         rec = {f"cx_{a}": q[b].to_numpy() for a, b in FIELDS.items()}
-        rec["cx_event"] = np.arange(len(q))
-        one = col.shadow.score(rec, np.full(len(q), hs.T_IP), len(q))
+        one = occ.hits(rec, hs.T_IP)
         w = q.weight.to_numpy() if "weight" in q else np.ones(len(q))
         for key in KEYS:
             pe[key] += np.bincount(idx[q.event.to_numpy()], weights=one[key] * w, minlength=n)
@@ -100,7 +99,8 @@ if __name__ == "__main__":
         else:                     # round 3's unweighted reference, cut at 2 m
             q = dict(np.load(r2.R2 / "ref_k4geo" / "result.npz", allow_pickle=True))
             m = int(np.load(r2.STAGEA / "fixed.npz")["n_events"])
-            ref = {k: v for k, v in col.shadow.score(q, np.full(m, hs.T_IP), m).items() if k in KEYS}
+            one = occ.hits(q, hs.T_IP)
+            ref = {k: np.bincount(q["cx_event"].astype(int), one[k], minlength=m) for k in KEYS}
         show("unweighted", ratio(ref, ref))
         below, keep = float(a[3]) if len(a) > 3 else BELOW, float(a[4]) if len(a) > 4 else KEEP
         out = OUT / f"check_{below:g}_{keep:g}" / phys

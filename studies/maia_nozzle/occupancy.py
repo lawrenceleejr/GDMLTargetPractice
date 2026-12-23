@@ -178,6 +178,55 @@ def per_event(rec, tbx, n_events):
     return out
 
 
+def arrival(rec, idx, boxes, t_ip, block=5000):
+    """Lateness [ns] of crossings idx where their straight line first enters one
+    of the boxes, against light from the IP to that point; nan if it never does."""
+    out = np.full(len(idx), np.nan)
+    s = np.linspace(0, 6000, 1201)
+    for a in range(0, len(idx), block):
+        b = idx[a:a + block]
+        p = np.stack([rec[f"cx_p{c}"][b] for c in "xyz"])
+        u = p / np.maximum(np.linalg.norm(p, axis=0), 1e-30)
+        X, Y, Z = (rec[f"cx_{c}"][b, None] + u[i][:, None] * s for i, c in enumerate("xyz"))
+        R, Z = np.hypot(X, Y), np.abs(Z)
+        ins = np.zeros(R.shape, bool)
+        for q in boxes:
+            ins |= (R >= q["rmin"]) & (R <= q["rmax"]) & (Z <= q["zmax"]) & (Z >= q.get("zmin", 0.0))
+        j = ins.argmax(1)
+        d = np.hypot(R, Z)[np.arange(len(b)), j]
+        out[a:a + block] = np.where(ins.any(1), rec["cx_t"][b] - t_ip + (s[j] - d) / C_MM_NS, np.nan)
+    return out
+
+
+def hits(rec, t_ip):
+    """Per crossing, the hits it makes with the timing taken AT THE DETECTOR.
+
+    per_event() above applies its +-1 ns window where the particle leaves the
+    nozzle. A forward particle leaving upstream of the IP is early there and yet
+    can arrive with the collision products, and which shapes that favours depends
+    on where their tips start. Here the window is applied where the particle enters
+    the tracker or the ECAL; what counts as a hit is otherwise the same."""
+    pdg, ke = np.abs(rec["cx_pdg"].astype(int)), rec["cx_ke"]
+    x, y, z, r0 = rec["cx_x"], rec["cx_y"], rec["cx_z"], np.hypot(rec["cx_x"], rec["cx_y"])
+    out = {k: np.zeros(len(ke)) for k in ("trk_total", "trk_intime", "ecal_n", "ecal_E", "ecal_n_intime")}
+    curl = np.hypot(rec["cx_px"], rec["cx_py"]) / (0.3 * B_TESLA)
+    c = np.flatnonzero(np.isin(pdg, list(CHARGED)) & (ke > CH_MIN_KE) & (np.abs(z) <= TRK["zmax"])
+                       & (r0 <= TRK["rmax"]) & (r0 + 2 * curl >= TRK["rmin"]))
+    g = np.flatnonzero(pdg == 22)
+    late = arrival(rec, c, [TRK], t_ip)          # a curler's straight line may miss: its time at the exit
+    here = rec["cx_t"][c] - t_ip - np.sqrt(x[c] ** 2 + y[c] ** 2 + z[c] ** 2) / C_MM_NS
+    for idx, l, w in ((c, np.where(np.isnan(late), here, late), 1.0),
+                      (g, arrival(rec, g, [TRK], t_ip), photon_hit_prob(ke[g]))):
+        out["trk_total"][idx] = w * ((l >= T_MIN) & (l <= T_MAX))
+        out["trk_intime"][idx] = w * ((l > -0.2) & (l < 0.3))
+    g = g[ke[g] > ECAL_MIN]
+    l = arrival(rec, g, [ECAL_B, ECAL_E], t_ip)
+    out["ecal_n"][g] = (l >= T_MIN) & (l <= T_MAX)
+    out["ecal_E"][g] = ke[g] * out["ecal_n"][g]
+    out["ecal_n_intime"][g] = (l > -0.2) & (l < 0.3)
+    return out
+
+
 KEYS = ("trk_total", "trk_charged", "trk_photon", "ecal_n", "ecal_E", "prompt_n", "all_n")
 
 
