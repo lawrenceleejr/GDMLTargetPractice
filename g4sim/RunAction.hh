@@ -40,7 +40,12 @@ public:
     void SetKillAfter(double t) { fKillAfter = t; }
     double KillAfter() const { return fKillAfter; }
     /// Russian roulette in EM showers (RouletteStacking; p outside (0, 1): off).
-    void SetRoulette(double e, double p) { fRouletteE = e; fRouletteP = p; }
+    void SetRoulette(double e, double p, double z, double d)
+    {
+        fRouletteE = e; fRouletteP = p; fRouletteZ = z; fRouletteD = d;
+    }
+    double RouletteZ() const { return fRouletteZ; }
+    double RouletteDepth() const { return fRouletteD; }
     double RouletteEnergy() const { return fRouletteE; }
     double RouletteProbability() const { return fRouletteP; }
     LineageWriter* GetLineageWriter() { return &fLineageWriter; }
@@ -72,7 +77,7 @@ public:
     ExitWriter fExitWriter;
     LineageWriter fLineageWriter;
     double fKillAfter = 0;
-    double fRouletteE = 0, fRouletteP = 0;
+    double fRouletteE = 0, fRouletteP = 0, fRouletteZ = 0, fRouletteD = 0;
     SensorWriter fSensorWriter;
 
     // --- Per-track vectors (one entry per track) ---

@@ -259,7 +259,7 @@ class RunConfig:
         if not isinstance(path, str) or not path.strip():
             raise ConfigError("geant4.exit_hepmc must be a file name, e.g. exit.hepmc")
         r = g.get("roulette")
-        if r is not None and not (isinstance(r, dict) and set(r) == {"below_MeV", "keep"}
+        if r is not None and not (isinstance(r, dict) and {"below_MeV", "keep"} <= set(r) <= {"below_MeV", "keep", "beyond_z_cm", "deeper_cm"}
                                   and 0 < float(r["keep"]) < 1 and g.get("lineage")):
             raise ConfigError("geant4.roulette needs below_MeV and keep (0..1), and geant4.lineage: "
                               "only its leaks file carries the weights")

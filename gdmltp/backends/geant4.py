@@ -157,7 +157,9 @@ def _post_init_lines(cfg):
       record_steps: false   # drop step_* (a TeV shower is ~1e7 steps)
       record_tracks: false  # drop trk_*
       roulette: {below_MeV: 1000, keep: 0.1}   # follow a tenth of the soft shower
-                            # branches with weight 10 (weights: the lineage leaks file)
+                            # branches with weight 10 (weights: the lineage leaks file);
+                            # beyond_z_cm, deeper_cm: only those born at larger |z|, or
+                            # deeper than that inside dense material
       kill_after_ns: 50     # stop every track later than this (prompt-only scoring)
       cuts: "0.7 mm"        # /run/setCut (production-threshold range)
       volume_fields:        # magnet apertures: one field per logical volume
@@ -177,7 +179,8 @@ def _post_init_lines(cfg):
         lines.append(f"/analysis/recordTracks {'true' if g['record_tracks'] else 'false'}")
     if g.get("roulette"):
         r = g["roulette"]
-        lines.append(f"/analysis/roulette {float(r['below_MeV'])} {float(r['keep'])}")
+        lines.append(f"/analysis/roulette {float(r['below_MeV'])} {float(r['keep'])} "
+                     f"{float(r.get('beyond_z_cm', 0))} {float(r.get('deeper_cm', 0))}")
     if g.get("kill_after_ns"):
         lines.append(f"/analysis/killAfter {float(g['kill_after_ns'])} ns")
     if g.get("cuts"):

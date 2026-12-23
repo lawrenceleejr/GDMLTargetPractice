@@ -1,7 +1,7 @@
 """Fast weighted runs: Russian roulette in the showers (/analysis/roulette).
 
-A shower branch survives its first drop below BELOW MeV with probability KEEP
-and then counts 1/KEEP times. The mean number of hits is unchanged; almost all
+A shower branch born beyond the waist or deep inside the tungsten survives its
+first drop below BELOW MeV with probability KEEP and then counts 1/KEEP times. The mean number of hits is unchanged; almost all
 of the time goes into soft branches that never make a hit, so the same time buys
 several times more decays or shapes. The scores come from the weighted ancestry
 record, never from result.npz (unweighted).
@@ -24,7 +24,8 @@ import staged
 
 r2 = col.r2
 IMAGE = "gdmltp-nozzle:boost"
-BELOW, KEEP = 1000.0, 0.1
+BELOW, KEEP = 100.0, 0.1
+BEYOND, DEEPER = 105.0, 1.5      # cm: where it is played (see RouletteStacking.hh)
 OUT = r2.WORK / "boost"
 KEYS = ("trk_total", "ecal_n", "ecal_E", "ecal_n_intime")
 FIELDS = dict(pdg="pdg", ke="ke_MeV", x="x_mm", y="y_mm", z="z_mm", px="px", py="py", pz="pz", t="t_ns")
@@ -32,7 +33,8 @@ FIELDS = dict(pdg="pdg", ke="ke_MeV", x="x_mm", y="y_mm", z="z_mm", px="px", py=
 
 def extra(phys, below=BELOW, keep=KEEP):
     x = {**hs.PHYS[phys], **hs.LINEAGE}
-    return {**x, "roulette": {"below_MeV": below, "keep": keep}} if keep < 1 else x
+    return {**x, "roulette": {"below_MeV": below, "keep": keep,
+                                 "beyond_z_cm": BEYOND, "deeper_cm": DEEPER}} if keep < 1 else x
 
 
 def run(phys, tips, out=None, jobs=4, stage="2m", below=BELOW, keep=KEEP, seed=7):
@@ -89,9 +91,15 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "check":
         phys, name = a[1:3]
-        ref = score(hs.OUT / phys / name, "1m")
+        stage = "1m" if name != "k4geo" else "2m"
+        if stage == "1m":
+            ref = score(hs.OUT / phys / name, "1m")
+        else:                     # round 3's unweighted reference, cut at 2 m
+            q = dict(np.load(r2.R2 / "ref_k4geo" / "result.npz", allow_pickle=True))
+            m = int(np.load(r2.STAGEA / "fixed.npz")["n_events"])
+            ref = {k: v for k, v in col.shadow.score(q, np.full(m, hs.T_IP), m).items() if k in KEYS}
         show("unweighted", ratio(ref, ref))
         below, keep = float(a[3]) if len(a) > 3 else BELOW, float(a[4]) if len(a) > 4 else KEEP
         out = OUT / f"check_{below:g}_{keep:g}" / phys
-        run(phys, {name: hs.design(name)}, out, stage="1m", below=below, keep=keep)
-        show(f"below {below:g} MeV, {keep:g}", ratio(score(out / name, "1m"), ref))
+        run(phys, {name: hs.design(name)}, out, stage=stage, below=below, keep=keep)
+        show(f"below {below:g} MeV, {keep:g}", ratio(score(out / name, stage), ref))

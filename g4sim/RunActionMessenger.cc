@@ -105,10 +105,10 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fLineageTimeCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
     fRouletteCmd = new G4UIcmdWithAString("/analysis/roulette", this);
-    fRouletteCmd->SetGuidance("Russian roulette in EM showers: <E MeV> <p>. A secondary e+-/gamma");
+    fRouletteCmd->SetGuidance("Russian roulette in EM showers: <E MeV> <p> <z cm> <d cm>. A secondary e+-/gamma");
     fRouletteCmd->SetGuidance("  born below E survives with probability p and weight 1/p (once per");
-    fRouletteCmd->SetGuidance("  branch). Use the weighted lineage leaks, not the ntuple's sums.");
-    fRouletteCmd->SetParameterName("E p", false);
+    fRouletteCmd->SetGuidance("  branch) if born at |z| > z or deeper than d in dense material. Use the weighted lineage leaks, not the ntuple's sums.");
+    fRouletteCmd->SetParameterName("E p z d", false);
     fRouletteCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
     fKillAfterCmd = new G4UIcmdWithADoubleAndUnit("/analysis/killAfter", this);
@@ -198,9 +198,9 @@ void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
         fRunAction->SetKillAfter(fKillAfterCmd->GetNewDoubleValue(val));
     } else if (cmd == fRouletteCmd) {
         std::istringstream in(val);
-        double e = 0, p = 0;
-        in >> e >> p;
-        fRunAction->SetRoulette(e * CLHEP::MeV, p);
+        double e = 0, p = 0, z = 0, d = 0;
+        in >> e >> p >> z >> d;
+        fRunAction->SetRoulette(e * CLHEP::MeV, p, z * CLHEP::cm, d * CLHEP::cm);
     } else if (cmd == fLineageCmd) {
         fRunAction->GetLineageWriter()->SetFile(val);
     } else if (cmd == fLineagePdgCmd) {
