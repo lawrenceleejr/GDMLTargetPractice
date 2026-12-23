@@ -32,6 +32,9 @@ NEUTRINOS = {12, 14, 16}
 NUDGE_MM = 1e-3     # start replayed particles 1 um inside the region they entered
 
 
+EXTRA = {}          # more geant4 keys for every candidate's run (hotspots.py: physics list, lineage)
+
+
 def finished(d, cfg, mark=False):
     """Has d been run to the end with this configuration and geometry?"""
     key = hashlib.sha256(b"".join(p.read_bytes() for p in [d / cfg, *sorted(d.glob("*.gdml"))])).hexdigest()
@@ -175,7 +178,9 @@ def evaluate_tip(tip: shape.Tip, workdir, n_events=None, n_chunks=1, seed=7, job
         (d / "tip.gdml").write_text(gd)
         if not (d / chunk.name).exists():
             os.link(chunk, d / chunk.name)
-        tasks.append((d, idx, _cfg("tip.gdml", chunk.name, len(idx), seed + k, exit_vol)))
+        cfg = _cfg("tip.gdml", chunk.name, len(idx), seed + k, exit_vol)
+        cfg["geant4"].update(EXTRA)
+        tasks.append((d, idx, cfg))
     with ThreadPoolExecutor(jobs) as pool:
         list(pool.map(lambda t: _gdmltp(t[2], t[0]), tasks))
     sel = fixed["cx_event"] < n
