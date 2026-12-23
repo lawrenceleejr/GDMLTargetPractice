@@ -57,6 +57,11 @@ def ring(z0, z1):
     return [(z0, None)] + ([(100, None)] if z0 < 100 < z1 else []) + [(z1, None)]
 
 
+def back(z0, z1, dr):
+    """A block standing dr behind the 5 sigma line."""
+    return [(z, sc(z) + dr) for z in ([z0, 100, z1] if z0 < 100 < z1 else [z0, z1])]
+
+
 W = {
     "k4geo": [*hs.col.design("k4geo").points, (200.0, sc(200.0))],
     "b024": bore([N, [(100, None), (200, None)]]),
@@ -72,6 +77,13 @@ W = {
     # the waist further back
     "ring150": bore([N, ring(140, 150)]),
     "ring125": bore([N, ring(115, 130), BACK]),
+    # two stages: the edge at 1.5 m or 2 m takes the halo, the waist stands back
+    # from the 5 sigma line by dr and only meets what that edge scatters
+    "back1": bore([N, back(90, 105, 0.1), ring(150, 170)]),
+    "back2": bore([N, back(90, 105, 0.2), ring(150, 170)]),
+    "back1_200": bore([N, back(90, 110, 0.1), ring(185, 200)]),
+    # the funnel itself stands back behind the edge at 2 m, no pocket
+    "funnel1": bore([N, [(100, 0.40), (189.9, sc(189.9) + 0.1), (190, None), (200, None)]]),
 }
 
 
