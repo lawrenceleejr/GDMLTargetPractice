@@ -1,0 +1,163 @@
+"""Nine-parameter search of the bore to 2 m, on the large electron sample.
+
+Built from what the hot spots and the one-change tests showed: a ring as tight
+as the beam allows, a carved pocket upstream of it, a neck, an open front.
+
+  zd, dl, flare   the ring: its downstream end, length, and opening towards the IP
+  lp              length of the pocket upstream of it, then the 5 sigma funnel
+  z0, ln          the neck: its front and its length
+  rim, dr         the neck: radius at its back rim, and how much wider at the front
+  rf              radius of the open front where it meets the neck
+
+Loss = 2/3 ln(ECAL hits) + 1/3 ln(tracker hits), relative to b024 on the same
+decays. Gaussian process on all shapes run so far (waist.py's included when
+they fit the parametrisation), one new shape at a time by Thompson sampling.
+
+    python3 search.py run 40                 # up to 40 shapes; resumes
+    python3 search.py show
+"""
+import json
+import sys
+import warnings
+from pathlib import Path
+
+import numpy as np
+
+import pool as P
+import waist
+from waist import sc
+
+NAMES = ("zd", "dl", "flare", "lp", "z0", "ln", "rim", "dr", "rf")
+LO = np.array([75.0, 1.0, 0.00, 0.0, 30.0, 5.0, 0.31, 0.00, 0.8])
+HI = np.array([150.0, 40.0, 0.25, 100.0, 60.0, 36.0, 0.60, 0.40, 1.5])
+SEEDS = {   # the hand-drawn shapes in these coordinates
+    "b024": (100, 1, 0, 0, 41, 25, .41, .25, 1.35), "ring90_105": (90, 15, 0, 45, 41, 25, .41, .25, 1.35),
+    "thick90": (90, 10, 0, 0, 41, 25, .41, .25, 1.35), "ring90_110_200": (90, 20, 0, 90, 41, 25, .41, .25, 1.35),
+    "ring105": (100, 5, 0, 45, 41, 25, .41, .25, 1.35), "ring115": (100, 15, 0, 35, 41, 25, .41, .25, 1.35),
+    "ring125": (115, 15, 0, 20, 41, 25, .41, .25, 1.35), "ring150": (140, 10, 0, 50, 41, 25, .41, .25, 1.35),
+    "horn": (75, 30, .15, 45, 41, 25, .41, .25, 1.35), "thin97": (97, 4, 0, 49, 41, 25, .41, .25, 1.35),
+    "neck_tight": (90, 15, 0, 45, 41, 25, .36, .24, 1.35), "neck_short": (90, 15, 0, 45, 41, 13, .50, .12, 1.35)}
+W_ECAL = 2 / 3
+OUT = P.OUT / "std"
+LOG = Path(P.r2.HERE) / "results" / "search_std.json"
+
+
+def points(v):
+    p = dict(zip(NAMES, v))
+    zu = p["zd"] + p["dl"]
+    ring = [(p["zd"], sc(p["zd"]) + p["flare"])] + ([(100.0, 0.3)] if p["zd"] < 100 < zu else []) + [(zu, sc(zu))]
+    blocks = [[(p["z0"], p["rim"] + p["dr"]), (p["z0"] + p["ln"], p["rim"])]]
+    end = zu + p["lp"]
+    if p["lp"] < 2:                              # no pocket: the funnel starts at the ring
+        blocks.append(ring + [(200.0, sc(200.0))])
+    else:
+        blocks.append(ring)
+        if end < 195:
+            blocks.append([(end, sc(end)), (200.0, sc(200.0))])
+    front = [(12.0, 2.05), (15.0, 1.97), (p["z0"] - 0.1, p["rf"])]
+    return [(round(float(z), 3), float(r)) for z, r in waist.bore(blocks, front)]
+
+
+def tip(v, label=""):
+    return waist.Tip(points(v), label=label)
+
+
+def legal(v):
+    p = dict(zip(NAMES, v))
+    if p["z0"] + p["ln"] > p["zd"] - 4 or p["rim"] + p["dr"] > p["rf"] or p["zd"] + p["dl"] > 190:
+        return False
+    try:
+        tip(v).check()
+    except AssertionError:
+        return False
+    return True
+
+
+def loss(rec, ref, n_boot=400):
+    rng = np.random.default_rng(3)
+    b = {s: rng.poisson(1.0, (n_boot, len(ref[s]["ecal_n"]))).astype(np.float32) for s in "pr"}
+
+    def f(k):
+        t = lambda x: x["r"][k].sum() + x["scale"] * x["p"][k].sum()
+        u = lambda x: b["r"] @ x["r"][k] + x["scale"] * (b["p"] @ x["p"][k])
+        return np.log(t(rec) / t(ref)), np.log(u(rec) / u(ref))
+    (e, be), (t, bt) = f("ecal_n"), f("trk_total")
+    return float(W_ECAL * e + (1 - W_ECAL) * t), float((W_ECAL * be + (1 - W_ECAL) * bt).std())
+
+
+def evals():
+    """[(name, vector, loss, error)] of everything finished, scores cached."""
+    done = json.loads(LOG.read_text()) if LOG.exists() else {}
+    ref = None
+    mine = {d.name: json.loads((d / "vector.json").read_text()) for d in OUT.glob("s[0-9]*") if (d / "vector.json").exists()}
+    for n, v in {**SEEDS, **mine}.items():
+        if n in done or not (OUT / n / "shape.json").exists():
+            continue
+        ref = ref or P.score(OUT / "b024")
+        rec = P.score(OUT / n)
+        l, s = loss(rec, ref)
+        done[n] = {"vector": list(map(float, v)), "loss": l, "error": s, "to_b024": P.ratio(rec, ref),
+                   "points": json.loads((OUT / n / "shape.json").read_text())["points"]}
+        LOG.write_text(json.dumps(done, indent=1))
+    return done
+
+
+def fit(done):
+    from sklearn.gaussian_process import GaussianProcessRegressor
+    from sklearn.gaussian_process.kernels import ConstantKernel, Matern
+    X = np.array([(np.array(e["vector"]) - LO) / (HI - LO) for e in done.values()])
+    y = np.array([e["loss"] for e in done.values()])
+    s = np.array([max(e["error"], 0.05) for e in done.values()])      # b024 against itself has none
+    k = ConstantKernel(0.3, (1e-2, 1e1)) * Matern(np.full(len(LO), 0.5), (0.1, 10.0), nu=2.5)
+    m = y.mean()
+    gp = GaussianProcessRegressor(k, alpha=s ** 2, n_restarts_optimizer=5, random_state=0).fit(X, y - m)
+    return gp, X, m
+
+
+def propose(done, rng):
+    gp, X, _ = fit(done)
+    u = rng.random((20000, len(LO)))
+    best = X[np.argsort(gp.predict(X))[:4]]
+    near = np.clip(best[rng.integers(0, len(best), 8000)] + rng.normal(0, 0.08, (8000, len(LO))), 0, 1)
+    c = np.vstack([u, near])
+    c = np.array([v for v in c[rng.permutation(len(c))[:2500]] if legal(LO + v * (HI - LO))])
+    draw = gp.sample_y(c, 1, random_state=int(rng.integers(1 << 30)))[:, 0]
+    return LO + c[np.argmin(draw)] * (HI - LO)
+
+
+def show():
+    done = evals()
+    gp, X, m = fit(done)
+    mu, sd = gp.predict(X, return_std=True)
+    for i in np.argsort(mu):
+        n, e = list(done.items())[i]
+        r = e["to_b024"]
+        print(f"{n:15s} loss {e['loss']:6.2f}+-{e['error']:.2f} model {mu[i] + m:6.2f}+-{sd[i]:.2f}  "
+              f"ecal {r['ecal_n'][1]:.2f}+-{r['ecal_n'][2]:.2f} trk {r['trk_total'][1]:.2f}+-{r['trk_total'][2]:.2f} "
+              f"in time {r['ecal_n_intime'][1]:.2f}  " + " ".join(f"{k}={v:.3g}" for k, v in zip(NAMES, e["vector"])))
+    print("length scales", dict(zip(NAMES, gp.kernel_.k2.length_scale.round(2))))
+
+
+def run(budget):
+    for i in range(budget):
+        name = f"s{i:03d}"
+        d = OUT / name
+        if (d / "shape.json").exists():
+            continue
+        if (d / "vector.json").exists():         # interrupted: the same shape again
+            v = json.loads((d / "vector.json").read_text())
+        else:
+            v = propose(evals(), np.random.default_rng(1000 + i))
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "vector.json").write_text(json.dumps([round(float(x), 4) for x in v]))
+            v = json.loads((d / "vector.json").read_text())
+        P.run("std", {name: tip(v, name)})
+        e = evals()[name]
+        print(f"{name} loss {e['loss']:.2f}+-{e['error']:.2f} ecal {e['to_b024']['ecal_n'][1]:.2f} trk "
+              f"{e['to_b024']['trk_total'][1]:.2f} " + " ".join(f"{k}={x:.3g}" for k, x in zip(NAMES, v)), flush=True)
+
+
+if __name__ == "__main__":
+    warnings.filterwarnings("ignore")
+    a = sys.argv[1:]
+    run(int(a[1])) if a[0] == "run" else show()
