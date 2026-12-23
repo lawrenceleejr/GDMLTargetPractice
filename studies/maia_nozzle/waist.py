@@ -14,7 +14,6 @@ Stage A is round 3's, cut at 2 m; the front and the neck are b024's.
     python3 waist.py table std                # results/waist_<physics>.json
 """
 import json
-import os
 import sys
 import warnings
 from pathlib import Path
@@ -26,7 +25,6 @@ import hotspots as hs
 import nozzle as nzm
 import round2 as r2
 import shadow
-import staged
 
 OUT = hs.col.r2.WORK / "hotspots_2m"
 sc = nzm.stay_clear
@@ -60,6 +58,7 @@ def ring(z0, z1):
 
 
 W = {
+    "k4geo": [*hs.col.design("k4geo").points, (200.0, sc(200.0))],
     "b024": bore([N, [(100, None), (200, None)]]),
     # blunt waist rings, the funnel behind them recessed to 1.5 m
     "ring105": bore([N, ring(100, 105), BACK]),
@@ -91,25 +90,22 @@ def tip(name):
 
 
 def run(phys, names, jobs=4):
-    os.environ["GDMLTP_IMAGE_GEANT4"] = hs.IMAGE
-    for n in names:
-        tip(n).check()
-    staged.EXTRA = {**hs.PHYS[phys], **hs.LINEAGE}
-    for n in names:
-        r2.evaluate_tip(tip(n), OUT / phys / n, n_chunks=jobs, jobs=jobs)
-        print(n, "done", flush=True)
+    import boost
+    tips = {n: tip(n) for n in names}
+    for t in tips.values():
+        t.check()
+    boost.run(phys, tips, OUT / phys, jobs=jobs)
 
 
 def table(phys):
-    load = lambda d: dict(np.load(d / "result.npz", allow_pickle=True))
-    k4 = OUT / phys / "k4geo" if (OUT / phys / "k4geo" / "result.npz").exists() else r2.R2 / "ref_k4geo"
-    recs = {"k4geo": load(k4), **{n: load(OUT / phys / n) for n in W if (OUT / phys / n / "result.npz").exists()}}
-    a, b = hs.ratios(recs), hs.ratios({"b024": recs["b024"], **recs})
-    print(f"{phys}, 2 m staging: relative to b024 [to k4geo]")
-    for n in recs:
-        print(f"{n:15s}" + "  ".join(f"{k[:8]} {b[n][k][1]:5.2f}+-{b[n][k][2]:.2f} [{a[n][k][1]:.3f}+-{a[n][k][2]:.3f}]"
-                                     for k in ("trk_total", "ecal_n", "ecal_n_intime", "all_n")))
-    out = {n: {"points": W.get(n), "to_b024": b[n], "to_k4geo": a[n]} for n in recs}
+    import boost
+    load = lambda d: boost.score(d)
+    recs = {n: load(OUT / phys / n) for n in ["b024", *(k for k in W if k != "b024")] if (OUT / phys / n / "result.npz").exists()}
+    out = {}
+    print(f"{phys}, cut at 2 m: hits, and their ratio to b024")
+    for n, p in recs.items():
+        out[n] = {"points": W.get(n), "to_b024": boost.ratio(p, recs["b024"])}
+        boost.show(n, out[n]["to_b024"])
     (Path(r2.HERE) / "results" / f"waist_{phys}.json").write_text(json.dumps(out, indent=1))
 
 

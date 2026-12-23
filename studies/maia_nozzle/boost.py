@@ -101,5 +101,7 @@ if __name__ == "__main__":
         show("unweighted", ratio(ref, ref))
         below, keep = float(a[3]) if len(a) > 3 else BELOW, float(a[4]) if len(a) > 4 else KEEP
         out = OUT / f"check_{below:g}_{keep:g}" / phys
-        run(phys, {name: hs.design(name)}, out, stage=stage, below=below, keep=keep)
+        if stage == "2m":
+            import waist
+        run(phys, {name: waist.tip(name) if stage == "2m" else hs.design(name)}, out, stage=stage, below=below, keep=keep)
         show(f"below {below:g} MeV, {keep:g}", ratio(score(out / name, stage), ref))

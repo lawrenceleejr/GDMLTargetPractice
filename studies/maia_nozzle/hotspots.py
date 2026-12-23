@@ -170,7 +170,7 @@ NR = 180                 # r 0..18
 def design(name):
     import features
     import waist
-    return col.Bore(waist.W[name], name) if name in waist.W and name != "b024" else features.shape(name)
+    return col.Bore(waist.W[name], name) if name in waist.W and name not in ("b024", "k4geo") else features.shape(name)
 
 
 def reduce(phys, name, points=None):
