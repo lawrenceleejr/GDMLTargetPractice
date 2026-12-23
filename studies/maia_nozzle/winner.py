@@ -32,14 +32,22 @@ class BoreNozzle:
     """A collimate.Bore as a complete nozzle for evaluate.evaluate."""
 
     def __init__(self, name):
-        self.name, self.bore = name, col.design(name)
+        self.name, self.tip = name, None
+        if (L.WORK / "pool" / "std" / name.removesuffix("_pipe") / "shape.json").exists() and name[0] == "s":
+            import pool                                  # a shape of search.py
+            self.tip = pool.stored(name)
+        self.bore = self.tip or col.design(name)
 
     def validate(self):
         self.bore.check()
         return self
 
     def write(self, path):
-        path.write_text(shape.gdml(self.bore))
+        if self.tip:
+            import round2
+            path.write_text(round2.gdml(self.tip))
+        else:
+            path.write_text(shape.gdml(self.bore))
 
     def to_dict(self):
         return {"bore": self.bore.points, "label": self.name}
