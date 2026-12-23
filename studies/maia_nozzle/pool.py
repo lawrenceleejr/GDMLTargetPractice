@@ -140,7 +140,8 @@ def run(phys, tips, jobs=4, n_pool=N_POOL, out=None, seed=7):
             (c / "tip.gdml").write_text(text)
             if not (c / f.name).exists():
                 os.link(f, c / f.name)
-            cfg = staged._cfg("tip.gdml", f.name, len(ids), seed + k, "Detector")
+            kk = int(tag[1:].split("_")[0]) + (8 if tag[0] == "r" else 0)       # the piece's own seed
+            cfg = staged._cfg("tip.gdml", f.name, len(ids), seed + kk, "Detector")
             cfg["geant4"].update(boost.extra(phys))
             staged._gdmltp(cfg, c)
             for x in (c / "run").glob("*.root"):
@@ -149,6 +150,31 @@ def run(phys, tips, jobs=4, n_pool=N_POOL, out=None, seed=7):
             list(pool.map(one, enumerate(ps)))
         (d / "shape.json").write_text(json.dumps(t.to_dict()))
         print(f"{name} done in {time.time() - t0:.0f} s", flush=True)
+
+
+def rests(name, phys="std", n=8, jobs=4):
+    """The rest sample showered n times over (REPEAT i: seeds 100 i + piece), in
+    <shape>/rest<i>/; the first shower is the r pieces of run() itself."""
+    os.environ["GDMLTP_IMAGE_GEANT4"] = boost.IMAGE
+    import waist
+    d = OUT / phys / name
+    text = r2.gdml((stored(name) if name not in waist.W else waist.tip(name)).check())
+
+    def one(a):
+        i, k, (tag, f, ids) = a
+        c = d / f"rest{i}" / tag
+        c.mkdir(parents=True, exist_ok=True)
+        (c / "tip.gdml").write_text(text)
+        if not (c / f.name).exists():
+            os.link(f, c / f.name)
+        cfg = staged._cfg("tip.gdml", f.name, len(ids), 100 * i + k, "Detector")
+        cfg["geant4"].update(boost.extra(phys))
+        staged._gdmltp(cfg, c)
+        for x in (c / "run").glob("*.root"):
+            x.unlink()
+    todo = [(i, k, p) for i in range(1, n + 1) for k, p in enumerate(q for q in pieces() if q[0][0] == "r")]
+    with ThreadPoolExecutor(jobs) as pool:
+        list(pool.map(one, todo))
 
 
 def score(d, n_pool=N_POOL):
@@ -242,6 +268,9 @@ if __name__ == "__main__":
         import waist
         names = [n for m in a[2:] for n in (best(int(m[4:])) if m.startswith("best") else [m])]
         run(a[1], {n: waist.tip(n) if n in waist.W else stored(n) for n in names})
+    elif a[0] == "rests":
+        for n in a[2:]:
+            rests(n, a[1])
     elif a[0] == "unseen":
         unseen(*a[1:2])
     else:
