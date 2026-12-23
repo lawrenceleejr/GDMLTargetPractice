@@ -286,7 +286,7 @@ def figures(phys, name):
     NZ = a.shape[1]
     z = np.linspace(design(name).points[0][0], 600, 3000)
     bore = np.interp(z, *np.array([*design(name).points, (100.01, 0.3), (595.0, 1.78)]).T)
-    f, (ax, bx) = plt.subplots(2, 1, figsize=(6.6, 3.9), sharex=True, height_ratios=(3, 1.1))
+    f, ax = plt.subplots(figsize=(6.6, 2.9))
     g = gaussian_filter(a, (0.4, 0.7))
     for lo, hi in ((-200, 100),):
         ax.imshow(np.where(g > 0.3, g, np.nan), origin="lower", aspect="auto", extent=(-NZ / 2, NZ / 2, 0, NR * DR),
@@ -299,16 +299,19 @@ def figures(phys, name):
     ax.text(-54, 0.98, "neck", fontsize=8, color="#b03a2e", ha="center")
     ax.annotate("3 mm waist", (-100, 0.3), (-100, 2.0), fontsize=8, color="#b03a2e", ha="center",
                 arrowprops=dict(arrowstyle="-", color="#b03a2e", lw=0.5))
+    ax.set_xlabel("z [cm]    (the beam comes from the left, the collision point is at 0)")
+    ax.spines[["top", "right"]].set_visible(False)
+    sf.save_pdf(f, sf.OUT / f"hot_route_{name}")
+    plt.close(f)
+    f, bx = plt.subplots(figsize=(6.6, 2.2))
     h = [np.histogram(w.z, np.arange(-200, -99.5, 1.0), weights=100 * w[k] / w[k].sum())[0] for k in ("trk", "ecal")]
     bx.vlines(np.arange(-199.5, -100, 1.0), 0, (h[0] + h[1]) / 2, color="0.25", lw=1.4)
     last = float((h[0][-1] + h[1][-1]) / 2)
     bx.annotate(f"{last:.0f}% scatter last in the final centimetre", (-100, last), (-96, last * 0.93), fontsize=8, color="0.25", va="top")
-    bx.set(xlabel="z [cm]    (the beam comes from the left, the collision point is at 0)", ylabel="% of hits per cm")
-    bx.set_title("last scatter before the waist", fontsize=8, color="0.3", loc="left", y=0.72)
-    for x in (ax, bx):
-        x.spines[["top", "right"]].set_visible(False)
-    f.align_ylabels()
-    sf.save_pdf(f, sf.OUT / f"hot_route_{name}")
+    bx.set(xlabel="z of the last scatter before the 3 mm waist at -100 cm [cm]", ylabel="% of hits per cm", xlim=(-200, -62), ylim=(0, None))
+    bx.set_xticks([-200, -175, -150, -125, -100])
+    bx.spines[["top", "right"]].set_visible(False)
+    sf.save_pdf(f, sf.OUT / f"hot_lastscatter_{name}")
     plt.close(f)
 
 
