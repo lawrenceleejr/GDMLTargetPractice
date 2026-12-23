@@ -8,7 +8,7 @@ as the beam allows, a carved pocket upstream of it, a neck, an open front.
   z2, l2          a second tight ring inside that pocket: front and length (< 3 cm: none)
   z0, ln          the neck: its front and its length
   rim, dr         the neck: radius at its back rim, and how much wider at the front
-  rf              radius of the open front where it meets the neck
+  rf              radius of the front where it meets the neck (above 2 cm: undercut behind the lip)
 
 Loss = 2/3 ln(ECAL hits) + 1/3 ln(tracker hits), relative to b024 on the same
 decays. Gaussian process on all shapes run so far (waist.py's included when
@@ -30,7 +30,7 @@ from waist import sc
 
 NAMES = ("zd", "dl", "flare", "lp", "z0", "ln", "rim", "dr", "rf", "z2", "l2")
 LO = np.array([75.0, 1.0, 0.00, 0.0, 30.0, 5.0, 0.31, 0.00, 0.8, 110.0, 0.0])
-HI = np.array([150.0, 40.0, 0.25, 100.0, 60.0, 36.0, 0.60, 0.40, 1.5, 185.0, 25.0])
+HI = np.array([150.0, 40.0, 0.25, 100.0, 60.0, 36.0, 0.60, 0.40, 4.0, 185.0, 25.0])
 SEEDS = {   # the hand-drawn shapes in these coordinates
     "b024": (100, 1, 0, 0, 41, 25, .41, .25, 1.35), "ring90_105": (90, 15, 0, 45, 41, 25, .41, .25, 1.35),
     "thick90": (90, 10, 0, 0, 41, 25, .41, .25, 1.35), "ring90_110_200": (90, 20, 0, 90, 41, 25, .41, .25, 1.35),
