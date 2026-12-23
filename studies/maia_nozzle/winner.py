@@ -8,6 +8,7 @@ then through FTFP_BERT_HP on the first 500 events.
     python3 winner.py full b020      # work/runs_ir_maps/b020, results/winner.json
     python3 winner.py maps b020      # standard figures against k4geo
     python3 winner.py hp b020        # work/hp_ir/{k4geo,b020}, results/winner_hp.json
+    python3 winner.py again s017_pipe s022_pipe   # results/winner.json from finished runs
     python3 winner.py fig b020       # cross section, and all shapes tried
 """
 import json
@@ -80,7 +81,15 @@ def full(name):
     ch, _, _ = L.chunks()
     ev.evaluate(BoreNozzle(name).validate(), ch, RUNS / name)
     r = compare(RUNS, name, sum(c[2] for c in ch))
-    (RES / "winner.json").write_text(json.dumps({name: r}, indent=1, default=float))
+    f = RES / "winner.json"
+    old = json.loads(f.read_text()) if f.exists() else {}
+    f.write_text(json.dumps({**old, name: r}, indent=1, default=float))
+
+
+def again(*names):
+    """Rewrite results/winner.json from finished runs."""
+    n = sum(c[2] for c in L.chunks()[0])
+    (RES / "winner.json").write_text(json.dumps({k: compare(RUNS, k, n) for k in names}, indent=1, default=float))
 
 
 def maps(name):
@@ -156,4 +165,4 @@ def fig(name):
 
 
 if __name__ == "__main__":
-    {"full": full, "maps": maps, "hp": hp, "fig": fig}[sys.argv[1]](sys.argv[2])
+    {"full": full, "maps": maps, "hp": hp, "fig": fig, "again": again}[sys.argv[1]](*sys.argv[2:])
