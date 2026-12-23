@@ -40,7 +40,7 @@ void LineageWriter::BeginRun()
         return;
     }
     std::fputs("event,track,parent,pdg,creator,process,x_mm,y_mm,z_mm,ke_MeV\n", fOut);
-    std::fputs("event,track,pdg,ke_MeV,x_mm,y_mm,z_mm,px,py,pz,t_ns\n", fOutLeaks);
+    std::fputs("event,track,pdg,ke_MeV,x_mm,y_mm,z_mm,px,py,pz,t_ns,weight\n", fOutLeaks);
 }
 
 void LineageWriter::EndRun()
@@ -82,7 +82,8 @@ void LineageWriter::Crossing(const G4Step* step)
     const auto p = post->GetMomentum();
     fLeaks.push_back({track->GetTrackID(), pdg,
                       {post->GetKineticEnergy() / MeV, x.x(), x.y(), x.z(),
-                       p.x() / MeV, p.y() / MeV, p.z() / MeV, post->GetGlobalTime() / ns}});
+                       p.x() / MeV, p.y() / MeV, p.z() / MeV, post->GetGlobalTime() / ns,
+                       track->GetWeight()}});
     for (int id = track->GetTrackID(); id;) {
         auto it = fNodes.find(id);
         if (it == fNodes.end() || it->second.leaks) break;
@@ -101,6 +102,14 @@ void LineageWriter::Finish(const G4Step* step)
     it->second.ended = true;
     it->second.points.shrink_to_fit();
     Release(id);
+}
+
+void LineageWriter::Dropped(int parent)
+{
+    auto it = fNodes.find(parent);
+    if (it == fNodes.end()) return;
+    --it->second.pending;
+    Release(parent);
 }
 
 /// Drop a finished track without open descendants, then its parents in turn.
@@ -124,7 +133,7 @@ void LineageWriter::EndEvent(int eventID)
     for (const auto& l : fLeaks) {
         std::fprintf(fOutLeaks, "%d,%d,%d", eventID, l.track, l.pdg);
         for (int i = 0; i < 7; ++i) std::fprintf(fOutLeaks, ",%.6g", l.v[i]);
-        std::fprintf(fOutLeaks, ",%.4f\n", l.v[7]);
+        std::fprintf(fOutLeaks, ",%.4f,%.6g\n", l.v[7], l.v[8]);
     }
     for (const auto& [id, n] : fNodes) {
         if (!n.leaks) continue;

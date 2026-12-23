@@ -250,7 +250,7 @@ class RunConfig:
         path = g.get("exit_hepmc")
         if path is None:
             for key in ("exit_volume", "exit_min_ke", "exit_kill", "exit_enter", "exit_info",
-                        "exit_kill_first_only", "exit_pdg_secondary", "lineage"):
+                        "exit_kill_first_only", "exit_pdg_secondary", "lineage", "roulette"):
                 if key in g:
                     raise ConfigError(
                         f"geant4.{key} only means something with "
@@ -258,6 +258,11 @@ class RunConfig:
             return
         if not isinstance(path, str) or not path.strip():
             raise ConfigError("geant4.exit_hepmc must be a file name, e.g. exit.hepmc")
+        r = g.get("roulette")
+        if r is not None and not (isinstance(r, dict) and set(r) == {"below_MeV", "keep"}
+                                  and 0 < float(r["keep"]) < 1 and g.get("lineage")):
+            raise ConfigError("geant4.roulette needs below_MeV and keep (0..1), and geant4.lineage: "
+                              "only its leaks file carries the weights")
         for key in ("lineage_pdg", "lineage_max_ns"):
             if key in g and not g.get("lineage"):
                 raise ConfigError(f"geant4.{key} only means something with geant4.lineage set")

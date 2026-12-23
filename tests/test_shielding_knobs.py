@@ -175,6 +175,16 @@ def test_solenoid():
             config.RunConfig(gdml="n.gdml", geant4=bad).validate()
 
 
+def test_roulette_needs_the_weighted_record():
+    ok = dict(exit_hepmc="x.hepmc", exit_volume="D", lineage="l.csv",
+              roulette={"below_MeV": 1000, "keep": 0.1})
+    assert "/analysis/roulette 1000.0 0.1" in _lines(geant4.build_macro(_cfg(**ok)))
+    for bad in ({**ok, "roulette": {"below_MeV": 1000}}, {**ok, "roulette": {"below_MeV": 1000, "keep": 2}},
+                {k: v for k, v in ok.items() if k != "lineage"}):
+        with pytest.raises(config.ConfigError):
+            config.RunConfig(gdml="n.gdml", geant4=bad).validate()
+
+
 def test_kill_after():
     mac = _lines(geant4.build_macro(_cfg(kill_after_ns=1050)))
     assert mac.index("/analysis/killAfter 1050.0 ns") < mac.index("/run/beamOn 10")

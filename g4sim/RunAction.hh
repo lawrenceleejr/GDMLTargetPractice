@@ -39,6 +39,10 @@ public:
     /// Stop every track later than this global time (/analysis/killAfter; 0: never).
     void SetKillAfter(double t) { fKillAfter = t; }
     double KillAfter() const { return fKillAfter; }
+    /// Russian roulette in EM showers (RouletteStacking; p outside (0, 1): off).
+    void SetRoulette(double e, double p) { fRouletteE = e; fRouletteP = p; }
+    double RouletteEnergy() const { return fRouletteE; }
+    double RouletteProbability() const { return fRouletteP; }
     LineageWriter* GetLineageWriter() { return &fLineageWriter; }
     /// Optional per-track energy deposits in sensor volumes (see SensorWriter).
     SensorWriter* GetSensorWriter() { return &fSensorWriter; }
@@ -68,6 +72,7 @@ public:
     ExitWriter fExitWriter;
     LineageWriter fLineageWriter;
     double fKillAfter = 0;
+    double fRouletteE = 0, fRouletteP = 0;
     SensorWriter fSensorWriter;
 
     // --- Per-track vectors (one entry per track) ---

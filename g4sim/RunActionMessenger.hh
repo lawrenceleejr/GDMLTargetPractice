@@ -33,6 +33,7 @@ private:
     G4UIcmdWithAString* fLineagePdgCmd;
     G4UIcmdWithADoubleAndUnit* fLineageTimeCmd;
     G4UIcmdWithADoubleAndUnit* fKillAfterCmd;
+    G4UIcmdWithAString* fRouletteCmd;
     G4UIcmdWithAString* fSensorVolumesCmd = nullptr;
     G4UIcmdWithAString* fSensorFileCmd = nullptr;
     // Per-step / per-track ntuple records (off for very large showers).

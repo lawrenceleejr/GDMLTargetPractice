@@ -12,6 +12,7 @@
 #include "G4PhysListFactory.hh"
 
 #include "BSMPhysics.hh"
+#include "RouletteStacking.hh"
 #include "Biasing.hh"
 #include "BiasingMessenger.hh"
 #include "DetectorConstruction.hh"
@@ -137,6 +138,7 @@ int main(int argc, char** argv) {
      runAction->SetGenerator(primary);   // lets RunAction auto-detect neutrino primaries
 
      runManager->SetUserAction(new SteppingAction(eventAction, runAction));
+     runManager->SetUserAction(new RouletteStacking(runAction));
 
     // UI / macro execution
     G4UImanager* uiManager = G4UImanager::GetUIpointer();

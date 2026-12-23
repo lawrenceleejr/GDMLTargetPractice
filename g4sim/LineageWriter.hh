@@ -22,7 +22,7 @@ class G4Step;
 ///                 one row per point, a track's first row (process "birth") being
 ///                 its creation point; an ancestor shared by several leaks is
 ///                 written once
-/// FILE_leaks.csv  event,track,pdg,ke_MeV,x_mm,y_mm,z_mm,px,py,pz,t_ns
+/// FILE_leaks.csv  event,track,pdg,ke_MeV,x_mm,y_mm,z_mm,px,py,pz,t_ns,weight
 class LineageWriter {
 public:
     void SetFile(const G4String& f) { fPath = f; }
@@ -36,6 +36,8 @@ public:
     void AddStep(const G4Step* step);            ///< every step, before Finish
     void Crossing(const G4Step* step);           ///< this step ends on the watched surface
     void Finish(const G4Step* step);             ///< after any kill at the surface
+    /// A secondary of `parent` was discarded before its first step (roulette).
+    void Dropped(int parent);
     void EndEvent(int eventID);
 
 private:
@@ -46,7 +48,7 @@ private:
         const std::string* creator = nullptr;
         std::vector<Point> points;
     };
-    struct Leak { int track, pdg; double v[8]; };
+    struct Leak { int track, pdg; double v[9]; };
 
     void Release(int id);
 

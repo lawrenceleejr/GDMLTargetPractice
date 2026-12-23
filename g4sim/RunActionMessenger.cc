@@ -1,6 +1,8 @@
 #include "RunActionMessenger.hh"
 #include "RunAction.hh"
 #include "G4UIcommand.hh"
+#include "CLHEP/Units/SystemOfUnits.h"
+#include <sstream>
 
 RunActionMessenger::RunActionMessenger(RunAction* runAction)
 : fRunAction(runAction)
@@ -102,6 +104,13 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fLineageTimeCmd->SetDefaultUnit("ns");
     fLineageTimeCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
+    fRouletteCmd = new G4UIcmdWithAString("/analysis/roulette", this);
+    fRouletteCmd->SetGuidance("Russian roulette in EM showers: <E MeV> <p>. A secondary e+-/gamma");
+    fRouletteCmd->SetGuidance("  born below E survives with probability p and weight 1/p (once per");
+    fRouletteCmd->SetGuidance("  branch). Use the weighted lineage leaks, not the ntuple's sums.");
+    fRouletteCmd->SetParameterName("E p", false);
+    fRouletteCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
     fKillAfterCmd = new G4UIcmdWithADoubleAndUnit("/analysis/killAfter", this);
     fKillAfterCmd->SetGuidance("Stop every track later than this global time (0: never). With a _HP");
     fKillAfterCmd->SetGuidance("  physics list this skips the slow neutrons, most of the running time,");
@@ -153,6 +162,7 @@ RunActionMessenger::~RunActionMessenger()
     delete fLineagePdgCmd;
     delete fLineageTimeCmd;
     delete fKillAfterCmd;
+    delete fRouletteCmd;
     delete fSensorVolumesCmd;
     delete fSensorFileCmd;
     delete fRecordStepsCmd;
@@ -186,6 +196,11 @@ void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
         fRunAction->GetExitWriter()->SetInfoFile(val);
     } else if (cmd == fKillAfterCmd) {
         fRunAction->SetKillAfter(fKillAfterCmd->GetNewDoubleValue(val));
+    } else if (cmd == fRouletteCmd) {
+        std::istringstream in(val);
+        double e = 0, p = 0;
+        in >> e >> p;
+        fRunAction->SetRoulette(e * CLHEP::MeV, p);
     } else if (cmd == fLineageCmd) {
         fRunAction->GetLineageWriter()->SetFile(val);
     } else if (cmd == fLineagePdgCmd) {
