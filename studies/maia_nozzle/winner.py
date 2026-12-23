@@ -119,15 +119,15 @@ def fig(name):
         x, y = e["ratios"]["trk_total"], e["ratios"]["ecal_n"]
         hand = not e["tag"].startswith("b")
         ax.plot(x, y, "o", ms=3.2, mfc="w" if hand else "0.45", mec="0.45", mew=0.7)
-        if e["tag"] == name:
+        if e["tag"] in {name, "b024"}:
             ax.errorbar(x, y, xerr=e["sd"][0], yerr=e["sd"][1], fmt="o", ms=4.5, color="#22303c", lw=0.7)
-            ax.annotate(name, (x, y), (6, -10), textcoords="offset points", fontsize=8)
+            ax.annotate(e["tag"], (x, y), (9, 4), textcoords="offset points", fontsize=8)
     for k in ("k4geo", "e030"):
         x, y = c[k]["ratios"]["trk_total"][0], c[k]["ratios"]["ecal_n"][0]
         ax.plot(x, y, "o", ms=4.5, color="#b5482f")
         ax.annotate(k, (x, y), (-6, 5), textcoords="offset points", ha="right", fontsize=8, color="#b5482f")
     ax.set(xscale="log", yscale="log", xlabel="tracker hits relative to k4geo",
-           ylabel="ECAL photons relative to k4geo", xlim=(0.18, 2), ylim=(0.09, 1.2))
+           ylabel="ECAL photons relative to k4geo", xlim=(0.14, 2.1), ylim=(0.075, 1.2))
     for a, t in ((ax.xaxis, (0.2, 0.5, 1, 2)), (ax.yaxis, (0.1, 0.2, 0.5, 1))):
         a.set_major_locator(plt.FixedLocator(t))
         a.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
