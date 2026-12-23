@@ -51,6 +51,7 @@ set(SOURCES
     SplitNeutrinoPhysics.cc
     SteppingAction.cc
     ExitWriter.cc
+    LineageWriter.cc
     main.cc
 )
 

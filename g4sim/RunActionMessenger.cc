@@ -82,6 +82,26 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fExitInfoCmd->SetDefaultValue("");
     fExitInfoCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
+    fLineageCmd = new G4UIcmdWithAString("/analysis/lineage", this);
+    fLineageCmd->SetGuidance("CSV of the full step history of every track recorded at the first");
+    fLineageCmd->SetGuidance("  exit volume and of all its ancestors (<name>_leaks.csv: the crossings).");
+    fLineageCmd->SetParameterName("file", true);
+    fLineageCmd->SetDefaultValue("");
+    fLineageCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+    fLineagePdgCmd = new G4UIcmdWithAString("/analysis/lineagePdg", this);
+    fLineagePdgCmd->SetGuidance("PDG codes (comma separated) of the crossings to trace back; empty = all.");
+    fLineagePdgCmd->SetParameterName("pdgs", true);
+    fLineagePdgCmd->SetDefaultValue("");
+    fLineagePdgCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+    fLineageTimeCmd = new G4UIcmdWithADoubleAndUnit("/analysis/lineageMaxTime", this);
+    fLineageTimeCmd->SetGuidance("Do not trace crossings later than this global time (0: all).");
+    fLineageTimeCmd->SetParameterName("t", true);
+    fLineageTimeCmd->SetDefaultValue(0.0);
+    fLineageTimeCmd->SetDefaultUnit("ns");
+    fLineageTimeCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
+
     fSensorVolumesCmd = new G4UIcmdWithAString("/analysis/sensorVolumes", this);
     fSensorVolumesCmd->SetGuidance("Logical volumes (comma separated) whose energy deposits are");
     fSensorVolumesCmd->SetGuidance("  written per track, e.g. thin silicon layers; empty = off.");
@@ -120,6 +140,9 @@ RunActionMessenger::~RunActionMessenger()
     delete fExitKillFirstCmd;
     delete fExitPdgSecCmd;
     delete fExitInfoCmd;
+    delete fLineageCmd;
+    delete fLineagePdgCmd;
+    delete fLineageTimeCmd;
     delete fSensorVolumesCmd;
     delete fSensorFileCmd;
     delete fRecordStepsCmd;
@@ -151,6 +174,12 @@ void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
         fRunAction->GetExitWriter()->SetSecondaryPdgs(val);
     } else if (cmd == fExitInfoCmd) {
         fRunAction->GetExitWriter()->SetInfoFile(val);
+    } else if (cmd == fLineageCmd) {
+        fRunAction->GetLineageWriter()->SetFile(val);
+    } else if (cmd == fLineagePdgCmd) {
+        fRunAction->GetLineageWriter()->SetPdgs(val);
+    } else if (cmd == fLineageTimeCmd) {
+        fRunAction->GetLineageWriter()->SetMaxTime(fLineageTimeCmd->GetNewDoubleValue(val));
     } else if (cmd == fSensorVolumesCmd) {
         fRunAction->GetSensorWriter()->SetVolumes(val);
     } else if (cmd == fSensorFileCmd) {

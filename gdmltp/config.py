@@ -250,7 +250,7 @@ class RunConfig:
         path = g.get("exit_hepmc")
         if path is None:
             for key in ("exit_volume", "exit_min_ke", "exit_kill", "exit_enter", "exit_info",
-                        "exit_kill_first_only", "exit_pdg_secondary"):
+                        "exit_kill_first_only", "exit_pdg_secondary", "lineage"):
                 if key in g:
                     raise ConfigError(
                         f"geant4.{key} only means something with "
@@ -258,6 +258,11 @@ class RunConfig:
             return
         if not isinstance(path, str) or not path.strip():
             raise ConfigError("geant4.exit_hepmc must be a file name, e.g. exit.hepmc")
+        for key in ("lineage_pdg", "lineage_max_ns"):
+            if key in g and not g.get("lineage"):
+                raise ConfigError(f"geant4.{key} only means something with geant4.lineage set")
+        if "lineage" in g and not str(g["lineage"]).endswith(".csv"):
+            raise ConfigError("geant4.lineage must be a .csv file name, e.g. lineage.csv")
         pdgs = g.get("exit_pdg_secondary")
         if pdgs is not None and not (isinstance(pdgs, list) and all(
                 isinstance(p, int) and not isinstance(p, bool) for p in pdgs)):

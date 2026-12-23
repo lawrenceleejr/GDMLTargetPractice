@@ -173,3 +173,17 @@ def test_solenoid():
                 {"solenoid": sol, "field": "0 0 5 tesla"}):
         with pytest.raises(config.ConfigError):
             config.RunConfig(gdml="n.gdml", geant4=bad).validate()
+
+
+def test_lineage_of_the_crossings():
+    mac = _lines(geant4.build_macro(_cfg(
+        exit_hepmc="leak.hepmc", exit_volume="Detector", exit_enter=True, exit_kill=True,
+        lineage="lineage.csv", lineage_pdg=[22, 11, -11], lineage_max_ns=600)))
+    assert "/analysis/lineage lineage.csv" in mac
+    assert "/analysis/lineagePdg 22,11,-11" in mac
+    assert "/analysis/lineageMaxTime 600.0 ns" in mac
+    for bad in ({"lineage": "l.csv"},
+                {"exit_hepmc": "x.hepmc", "exit_volume": "D", "lineage": "l.txt"},
+                {"exit_hepmc": "x.hepmc", "exit_volume": "D", "lineage_pdg": [22]}):
+        with pytest.raises(config.ConfigError):
+            config.RunConfig(gdml="n.gdml", geant4=bad).validate()

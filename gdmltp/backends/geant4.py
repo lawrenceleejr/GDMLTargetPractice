@@ -94,6 +94,9 @@ def _exit_hepmc_lines(cfg):
       exit_min_ke:  "1 MeV"        # skip soft crossings (shower exits are huge)
       exit_kill:    true           # stop tracks at the surface (staged runs)
       exit_volume:  [TipZone, Detector]   # several: status 1, then 100 + i
+      lineage:      lineage.csv    # ancestry of the crossings of the first volume
+      lineage_pdg:  [22, 11, -11]  # ... of these particles only
+      lineage_max_ns: 600          # ... and not later than this global time
     """
     path = cfg.geant4.get("exit_hepmc")
     if not path:
@@ -124,6 +127,13 @@ def _exit_hepmc_lines(cfg):
         lines.append("/analysis/exitPdgSecondary " + ",".join(str(int(p)) for p in pdgs))
     if cfg.geant4.get("exit_info"):
         lines.append(f"/analysis/exitInfo {cfg.geant4['exit_info']}")
+    if cfg.geant4.get("lineage"):
+        # step history of every recorded crossing and of all its ancestors
+        lines.append(f"/analysis/lineage {cfg.geant4['lineage']}")
+        if cfg.geant4.get("lineage_pdg"):
+            lines.append("/analysis/lineagePdg " + ",".join(str(int(p)) for p in cfg.geant4["lineage_pdg"]))
+        if cfg.geant4.get("lineage_max_ns"):
+            lines.append(f"/analysis/lineageMaxTime {float(cfg.geant4['lineage_max_ns'])} ns")
     return lines
 
 

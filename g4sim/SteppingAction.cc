@@ -119,7 +119,10 @@ void SteppingAction::UserSteppingAction(const G4Step* step)
     // from.
     // -----------------------------
     if (fRunAction->GetSensorWriter()->Enabled()) fRunAction->GetSensorWriter()->AddStep(step);
+    auto* lineage = fRunAction->GetLineageWriter();
+    if (lineage->Enabled()) lineage->AddStep(step);
     RecordExitCrossing(step);
+    if (lineage->Enabled()) lineage->Finish(step);
 
     // -----------------------------
     // Record this step (all tracks). The per-track table is built from these.
@@ -224,6 +227,8 @@ void SteppingAction::RecordExitCrossing(const G4Step* step)
         c.fromVolume = preVol ? std::string(preVol->GetName()) : std::string("?");
     }
     writer->Record(c);
+    if (hepStatus == 1 && fRunAction->GetLineageWriter()->Enabled())
+        fRunAction->GetLineageWriter()->Crossing(step);
 
     // Stop here when asked: for a staged run the next stage continues from this
     // surface, so transporting past it in THIS stage would double count.

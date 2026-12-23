@@ -22,6 +22,7 @@ void EventAction::BeginOfEventAction(const G4Event* event)
     if (fRunAction) {
         fRunAction->GetExitWriter()->BeginEvent();
         fRunAction->GetSensorWriter()->BeginEvent();
+        fRunAction->GetLineageWriter()->BeginEvent();
     }
 
     // Primary kinematics
@@ -128,6 +129,7 @@ void EventAction::EndOfEventAction(const G4Event*)
     fRunAction->GetExitWriter()->EndEvent(eventID, primaryPDG, E, primaryMass,
                                           G4ThreeVector(px, py, pz));
     fRunAction->GetSensorWriter()->EndEvent(eventID);
+    fRunAction->GetLineageWriter()->EndEvent(eventID);
 
     // --- Event scalars ---
     fRunAction->eventID = eventID;
