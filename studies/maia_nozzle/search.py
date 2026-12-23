@@ -107,6 +107,7 @@ def fit(done):
     from sklearn.gaussian_process.kernels import ConstantKernel, Matern
     X = np.array([(np.array(e["vector"]) - LO) / (HI - LO) for e in done.values()])
     y = np.array([e["loss"] for e in done.values()])
+    y = np.where(y > 0.3, 0.3 + 0.3 * np.tanh((y - 0.3) / 0.3), y)         # how bad a bad shape is does not matter
     s = np.array([max(e["error"], 0.05) for e in done.values()])      # b024 against itself has none
     k = ConstantKernel(0.3, (1e-2, 1e1)) * Matern(np.full(len(LO), 0.5), (0.1, 10.0), nu=2.5)
     m = y.mean()
