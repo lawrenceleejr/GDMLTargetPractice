@@ -94,7 +94,12 @@ def table():
 def leaks(d):
     """All traced crossings with their hit weights (tracker, ECAL), events numbered globally."""
     out = []
-    idx = [i for _, i in staged.split_tipzone(len(list(Path(d).glob("c*"))))]
+    if "_full" in str(d):
+        import layers as L
+        idx = [np.arange(first, first + n) for _, first, n in L.chunks()[0]]
+    else:
+        staged.STAGEA = col.STAGE
+        idx = [i for _, i in staged.split_tipzone(len(list(Path(d).glob("c*"))))]
     for k, ii in enumerate(idx):
         q = pd.read_csv(Path(d) / f"c{k}" / "run" / "lineage_leaks.csv")
         q["chunk"], q["source_event"] = k, ii[q.event.to_numpy()]
@@ -149,13 +154,16 @@ def histories(d):
 
 def in_tungsten(points, x, y, z):
     az, r = np.abs(z), np.hypot(x, y)
+    if points[-1][0] <= 100:
+        points = [*points, (100.01, 0.3), (595.0, col.K4.r_bore(595.0))]
     zz, rr = np.array(points).T
-    return (az >= zz[0]) & (az <= 100) & (r >= np.interp(az, zz, rr)) & \
-        (r <= np.array([col.shape.r_out(v, col.CONE) for v in np.atleast_1d(az)]).reshape(np.shape(az)))
+    grid = np.linspace(0, 595, 2381)
+    out = np.interp(az, grid, [min(col.shape.r_out(max(v, 6), col.CONE), col.K4.r_out(max(v, 6))) for v in grid])
+    return (az >= zz[0]) & (az <= 595) & (r >= np.interp(az, zz, rr)) & (r <= out)
 
 
 DZ, DR = 1.0, 0.1        # cm
-NZ, NR = 200, 180        # z -100..100, r 0..18
+NR = 180                 # r 0..18
 
 
 def design(name):
@@ -165,7 +173,9 @@ def design(name):
 
 def reduce(phys, name, points=None):
     """hits[name]_*.npz: per hit the route, and the maps summed over hits."""
-    d = OUT / phys / name
+    d = Path(name) if "/" in name else OUT / phys / name
+    name, ZM = d.name, 600 if "_full" in str(d) else 100
+    NZ = 2 * ZM
     points = points or design(name).points
     maps = {f"{m}_{w}": np.zeros((NR, NZ)) for m in ("stream", "birth", "entry") for w in ("trk", "ecal")}
     rows = []
@@ -193,7 +203,7 @@ def reduce(phys, name, points=None):
             if wt:
                 maps[f"stream_{tag}"].flat[cell] += wt
                 for v, key in ((src, "birth"), (ent, "entry")):
-                    if np.isfinite(v[2]) and abs(v[2]) < 100:
+                    if np.isfinite(v[2]) and abs(v[2]) < ZM:
                         jr = int(np.hypot(v[0], v[1]) / DR)
                         if jr < NR:
                             maps[f"{key}_{tag}"][jr, int(v[2] // DZ) + NZ // 2] += wt
@@ -245,6 +255,7 @@ def figures(phys, name):
         a = gaussian_filter(a, 0.7)
         f, ax = plt.subplots(figsize=(6.6, 3.0))
         ext = (-100, 100, 0, NR * DR)
+        NZ = a.shape[1]
         ax.imshow(np.where(a > vmin / 3, a, np.nan), origin="lower", aspect="auto", extent=ext, cmap="magma_r",
                   norm=LogNorm(vmin, vmax * 1.5), interpolation="nearest")
         for s in (-1, 1):
