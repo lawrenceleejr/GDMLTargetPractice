@@ -93,16 +93,26 @@ def table():
 # ------------------------------------------------------------- the ancestry
 def leaks(d):
     """All traced crossings with their hit weights (tracker, ECAL), events numbered globally."""
-    out = []
-    if "_full" in str(d):
+    out, dirs = [], None
+    if "pool" in Path(d).parts:                  # pool.py: pool electrons count scale times
+        import pool
+        ps = pool.pieces()
+        dirs, idx = [p[0] for p in ps], [np.asarray(p[2]) + (10 ** 6 if p[0][0] == "p" else 0) for p in ps]
+        scale = pool.score(d)["scale"]
+    elif "_full" in str(d):
         import layers as L
         idx = [np.arange(first, first + n) for _, first, n in L.chunks()[0]]
     else:
         staged.STAGEA = col.r2.STAGEA if "_2m" in str(d) else col.STAGE
         idx = [i for _, i in staged.split_tipzone(len(list(Path(d).glob("c*"))))]
     for k, ii in enumerate(idx):
-        q = pd.read_csv(Path(d) / f"c{k}" / "run" / "lineage_leaks.csv")
-        q["chunk"], q["source_event"] = k, ii[q.event.to_numpy()]
+        c = dirs[k] if dirs else f"c{k}"
+        q = pd.read_csv(Path(d) / c / "run" / "lineage_leaks.csv")
+        if not len(q):
+            continue
+        q["chunk"], q["source_event"] = c, ii[q.event.to_numpy()]
+        if dirs and c[0] == "p":
+            q["weight"] *= scale
         out.append(q)
     q = pd.concat(out, ignore_index=True)
     rec = {f"cx_{a}": q[b].to_numpy() for a, b in dict(pdg="pdg", ke="ke_MeV", x="x_mm", y="y_mm", z="z_mm",
@@ -131,7 +141,7 @@ def histories(d):
     generation starts."""
     q = leaks(d)
     for k, lk in q.groupby("chunk"):
-        s = pd.read_csv(Path(d) / f"c{k}" / "run" / "lineage.csv")
+        s = pd.read_csv(Path(d) / k / "run" / "lineage.csv")
         P = s[["x_mm", "y_mm", "z_mm", "ke_MeV"]].to_numpy() / [10, 10, 10, 1]
         key = s.event.to_numpy() * 10 ** 9 + s.track.to_numpy()
         first = np.r_[0, np.flatnonzero(np.diff(key)) + 1, len(key)]
@@ -239,6 +249,15 @@ def where(phys, names):
             print(f"  {lab:14s}" + "  ".join(f"{k or 'pipe/deep'} {v.trk:.0f}/{v.ecal:.0f}" for k, v in g.iterrows()))
 
 
+def routes(names, phys="std"):
+    """route() for pool.py's shapes, with the waist where each shape has it."""
+    import waist
+    for n in names:
+        z = -min(z for z, r in waist.W[n] if z > 75 and r < 0.75)      # downstream end of the first ring
+        print(f"--- {n} (waist ends at {z:g} cm)")
+        route(OUT.parent / "pool" / phys / n, z)
+
+
 def route(d, z_waist=-100.0):
     """Per hit: the last scatter or birth before its ancestry passes the 3 mm
     waist (z, r above the 5 sigma line, energy, angle), nan if it never comes
@@ -262,7 +281,7 @@ def route(d, z_waist=-100.0):
     q.to_pickle(Path(d) / "route.pkl")
     T = q[["trk", "ecal"]].sum()
     print(f"{len(q)} hits from {q.event.nunique()} decays: trk {T.trk:.1f}, ecal {T.ecal:.0f}; percent by last interaction beyond the waist")
-    for c, b in (("z", [-600, -300, -200, -150, -125, -110, -105, -101, -100]), ("above", [-1, 0.0005, 0.002, 0.02, 0.1, 1, 50]),
+    for c, b in (("z", [-600, -300, -200, -180, -150, -140, -130, -120, -115, -110, -105, -101, -100]), ("above", [-1, 0.0005, 0.002, 0.02, 0.1, 1, 50]),
                  ("ke", [0, 1, 10, 100, 1e3, 1e4, 1e5, 1e7]), ("mrad", [0, 1, 3, 10, 30, 100, 4000])):
         g = (100 * q.groupby(pd.cut(q[c], b), observed=True)[["trk", "ecal"]].sum() / T).round(1)
         print(f"  {c:6s}" + "  ".join(f"{k.left:g}..{k.right:g}: {v.trk:.0f}/{v.ecal:.0f}" for k, v in g.iterrows()))
@@ -321,5 +340,6 @@ if __name__ == "__main__":
     {"run": lambda: run(a[1], a[2:]), "full": lambda: run_full(a[1], a[2:]), "table": table,
      "reduce": lambda: reduce(a[1], a[2]),
      "where": lambda: where(a[1], a[2:]),
+     "routes": lambda: routes(a[1:]),
      "route": lambda: route(OUT.parent / a[1]),
      "fig": lambda: figures(a[1], a[2])}[a[0]]()
