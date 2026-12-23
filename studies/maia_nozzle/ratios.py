@@ -13,7 +13,7 @@ def save(name, d):
                  for n, r in (d.items() if "trk_total" not in d else [("", d)])})
 
 
-hp = {n: P.score(P.OUT / "hp" / n) for n in ("s017", "s011", "b024", "k4geo")}
+hp = {n: P.score(P.OUT / "hp" / n) for n in ("s017", "s022", "s011", "b024", "k4geo") if (P.OUT / "hp" / n).exists()}
 for ref in ("k4geo", "b024"):
     save(f"hp_to_{ref}.json", {n: P.ratio(r, hp[ref]) for n, r in hp.items()})
 save("pipe_to_s017.json", P.ratio(P.score(P.OUT / "std" / "s017_pipe", 0), P.score(P.OUT / "std" / "s017", 0)))
