@@ -182,14 +182,19 @@ def score(d, n_pool=N_POOL):
     m = np.load(OUT / "pool.npz")
     n = {"p": min(n_pool or 10 ** 9, len(m["e"])), "r": int(m["n_rest"])}
     pe = {s: {k: np.zeros(n[s]) for k in KEYS} for s in n}
+    more = [x for x in sorted(Path(d).glob("rest[0-9]*"))
+            if all((x / t / "finished").exists() for t, _, _ in pieces() if t[0] == "r")]
     for tag, _, ids in pieces(n_pool):
-        q = pd.read_csv(Path(d) / tag / "run" / "lineage_leaks.csv")
-        if not len(q):
-            continue
-        rec = {f"cx_{a}": q[b].to_numpy() for a, b in boost.FIELDS.items()}
-        one = occ.hits(rec, hs.T_IP)
-        for k in KEYS:
-            pe[tag[0]][k] += np.bincount(ids[q.event.to_numpy()], one[k] * q.weight.to_numpy(), minlength=n[tag[0]])
+        where = [Path(d)] + (more if tag[0] == "r" else [])          # the rest: the mean of all its showers
+        for x in where:
+            q = pd.read_csv(x / tag / "run" / "lineage_leaks.csv")
+            if not len(q):
+                continue
+            rec = {f"cx_{a}": q[b].to_numpy() for a, b in boost.FIELDS.items()}
+            one = occ.hits(rec, hs.T_IP)
+            for k in KEYS:
+                pe[tag[0]][k] += np.bincount(ids[q.event.to_numpy()], one[k] * q.weight.to_numpy() / len(where),
+                                             minlength=n[tag[0]])
     pe["scale"] = len(m["e"]) / n["p"] / FACTOR
     return pe
 
