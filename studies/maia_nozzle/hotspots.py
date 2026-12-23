@@ -186,8 +186,42 @@ def reduce(phys, name, points=None):
     return q, maps
 
 
+def figures(phys, name):
+    """Two maps on the bore: the share of all hits whose ancestors flew through
+    a point (tracker and ECAL averaged), and where the escaping particle was
+    last made or scattered."""
+    import standard_figs as sf
+    plt = sf.plt
+    from matplotlib.colors import LogNorm
+    from scipy.ndimage import gaussian_filter
+    m = np.load(OUT / phys / name / "maps.npz")
+    q = pd.read_pickle(OUT / phys / name / "hits.pkl")
+    pts = col.design(name).points
+    z = np.linspace(pts[0][0], 100, 800)
+    bore, cone = np.interp(z, *np.array(pts).T), np.array([col.shape.r_out(v, col.CONE) for v in z])
+    for kind, vmin, vmax in (("stream", 0.3, 100), ("birth", 0.01, 3)):
+        a = 50 * (m[f"{kind}_trk"] / q.trk.sum() + m[f"{kind}_ecal"] / q.ecal.sum())      # percent
+        a = gaussian_filter(a, 0.7)
+        f, ax = plt.subplots(figsize=(6.6, 3.0))
+        ext = (-100, 100, 0, NR * DR)
+        ax.imshow(np.where(a > vmin / 3, a, np.nan), origin="lower", aspect="auto", extent=ext, cmap="magma_r",
+                  norm=LogNorm(vmin, vmax * 1.5), interpolation="nearest")
+        for s in (-1, 1):
+            ax.plot(np.r_[s * z, s * z[::-1], s * z[0]], np.r_[bore, cone[::-1], bore[0]], color="#4c72b0", lw=0.7)
+        if kind == "stream":
+            zc, rc = -100 + DZ * (np.arange(NZ) + 0.5), DR * (np.arange(NR) + 0.5)
+            c = ax.contour(zc, rc, gaussian_filter(a, 1.2), levels=[3, 10, 30], colors="0.2", linewidths=0.4)
+            ax.clabel(c, fmt="%g%%", fontsize=7)
+        ax.set(xlim=(-100, 100), ylim=(0, 12), ylabel="radius [cm]",
+               xlabel="z [cm]    (the beam comes from the left)")
+        ax.spines[["top", "right"]].set_visible(False)
+        sf.save_pdf(f, sf.OUT / f"hot_{kind}_{name}_{phys}")
+        plt.close(f)
+
+
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     a = sys.argv[1:]
     {"run": lambda: run(a[1], a[2:]), "table": table,
-     "reduce": lambda: reduce(a[1], a[2])}[a[0]]()
+     "reduce": lambda: reduce(a[1], a[2]),
+     "fig": lambda: figures(a[1], a[2])}[a[0]]()
