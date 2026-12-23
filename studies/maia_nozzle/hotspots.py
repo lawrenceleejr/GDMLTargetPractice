@@ -239,6 +239,37 @@ def where(phys, names):
             print(f"  {lab:14s}" + "  ".join(f"{k or 'pipe/deep'} {v.trk:.0f}/{v.ecal:.0f}" for k, v in g.iterrows()))
 
 
+def route(d, z_waist=-100.0):
+    """Per hit: the last scatter or birth before its ancestry passes the 3 mm
+    waist (z, r above the 5 sigma line, energy, angle), nan if it never comes
+    from beyond; from a full run, work/hotspots_full. Saved as route.pkl."""
+    rows = []
+    for r, P, pdg, gen, _ in histories(d):
+        up = np.flatnonzero(P[:, 2] < z_waist)
+        row = [r.source_event, r.trk, r.ecal] + [np.nan] * 5
+        if len(up):
+            j = up[-1]                                   # last point beyond the waist
+            u = np.diff(P[:j + 2, :3], axis=0)
+            n = np.linalg.norm(u, axis=1)
+            while j > 0 and j not in gen and n[j - 1] > 1e-7 and n[j] > 1e-7 \
+                    and u[j - 1] @ u[j] / (n[j - 1] * n[j]) > 1 - 1e-12 and P[j, 3] > (1 - 1e-6) * P[j - 1, 3]:
+                j -= 1                                   # only a boundary, not an interaction
+            x, y, z, ke = P[j]
+            row[3:] = [z, np.hypot(x, y) - col.shadow.nzm.stay_clear(-z), ke, 1e3 * np.arccos(np.clip(u[j, 2] / max(n[j], 1e-12), -1, 1)),
+                       abs(pdg[j])]
+        rows.append(row)
+    q = pd.DataFrame(rows, columns="event trk ecal z above ke mrad pdg".split())
+    q.to_pickle(Path(d) / "route.pkl")
+    T = q[["trk", "ecal"]].sum()
+    print(f"{len(q)} hits from {q.event.nunique()} decays: trk {T.trk:.1f}, ecal {T.ecal:.0f}; percent by last interaction beyond the waist")
+    for c, b in (("z", [-600, -300, -200, -150, -125, -110, -105, -101, -100]), ("above", [-1, 0.0005, 0.002, 0.02, 0.1, 1, 50]),
+                 ("ke", [0, 1, 10, 100, 1e3, 1e4, 1e5, 1e7]), ("mrad", [0, 1, 3, 10, 30, 100, 4000])):
+        g = (100 * q.groupby(pd.cut(q[c], b), observed=True)[["trk", "ecal"]].sum() / T).round(1)
+        print(f"  {c:6s}" + "  ".join(f"{k.left:g}..{k.right:g}: {v.trk:.0f}/{v.ecal:.0f}" for k, v in g.iterrows()))
+    print("  never beyond", (100 * q[q.z.isna()][["trk", "ecal"]].sum() / T).round(1).to_dict())
+    return q
+
+
 def figures(phys, name):
     """Two maps on the bore: the share of all hits whose ancestors flew through
     a point (tracker and ECAL averaged), and where the escaping particle was
@@ -279,4 +310,5 @@ if __name__ == "__main__":
     {"run": lambda: run(a[1], a[2:]), "full": lambda: run_full(a[1], a[2:]), "table": table,
      "reduce": lambda: reduce(a[1], a[2]),
      "where": lambda: where(a[1], a[2:]),
+     "route": lambda: route(OUT.parent / a[1]),
      "fig": lambda: figures(a[1], a[2])}[a[0]]()
