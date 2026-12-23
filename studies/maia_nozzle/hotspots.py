@@ -271,37 +271,45 @@ def route(d, z_waist=-100.0):
 
 
 def figures(phys, name):
-    """Two maps on the bore: the share of all hits whose ancestors flew through
-    a point (tracker and ECAL averaged), and where the escaping particle was
-    last made or scattered."""
+    """The routes of the hits on the bore (one simulation from 6 m, no staging):
+    share of all hits whose ancestors flew through a point, with the place of
+    their last scatter before the waist under it."""
     import standard_figs as sf
     plt = sf.plt
     from matplotlib.colors import LogNorm
     from scipy.ndimage import gaussian_filter
-    m = np.load(OUT / phys / name / "maps.npz")
-    q = pd.read_pickle(OUT / phys / name / "hits.pkl")
-    pts = design(name).points
-    z = np.linspace(pts[0][0], 100, 800)
-    bore, cone = np.interp(z, *np.array(pts).T), np.array([col.shape.r_out(v, col.CONE) for v in z])
-    for kind, vmin, vmax in (("stream", 0.3, 100), ("birth", 0.01, 3)):
-        a = 50 * (m[f"{kind}_trk"] / q.trk.sum() + m[f"{kind}_ecal"] / q.ecal.sum())      # percent
-        a = gaussian_filter(a, 0.7)
-        f, ax = plt.subplots(figsize=(6.6, 3.0))
-        ext = (-100, 100, 0, NR * DR)
-        NZ = a.shape[1]
-        ax.imshow(np.where(a > vmin / 3, a, np.nan), origin="lower", aspect="auto", extent=ext, cmap="magma_r",
-                  norm=LogNorm(vmin, vmax * 1.5), interpolation="nearest")
+    d = OUT.parent / "hotspots_full" / phys / name
+    if not (d / "maps.npz").exists():
+        reduce(phys, str(d))
+    m, q, w = np.load(d / "maps.npz"), pd.read_pickle(d / "hits.pkl"), pd.read_pickle(d / "route.pkl")
+    a = 50 * (m["stream_trk"] / q.trk.sum() + m["stream_ecal"] / q.ecal.sum())
+    NZ = a.shape[1]
+    z = np.linspace(design(name).points[0][0], 600, 3000)
+    bore = np.interp(z, *np.array([*design(name).points, (100.01, 0.3), (595.0, 1.78)]).T)
+    f, (ax, bx) = plt.subplots(2, 1, figsize=(6.6, 3.9), sharex=True, height_ratios=(3, 1.1))
+    g = gaussian_filter(a, (0.4, 0.7))
+    for lo, hi in ((-200, 100),):
+        ax.imshow(np.where(g > 0.3, g, np.nan), origin="lower", aspect="auto", extent=(-NZ / 2, NZ / 2, 0, NR * DR),
+                  cmap="Greys", norm=LogNorm(0.5, 200), interpolation="nearest")
         for s in (-1, 1):
-            ax.plot(np.r_[s * z, s * z[::-1], s * z[0]], np.r_[bore, cone[::-1], bore[0]], color="#4c72b0", lw=0.7)
-        if kind == "stream":
-            zc, rc = -100 + DZ * (np.arange(NZ) + 0.5), DR * (np.arange(NR) + 0.5)
-            c = ax.contour(zc, rc, gaussian_filter(a, 1.2), levels=[3, 10, 30], colors="0.2", linewidths=0.4)
-            ax.clabel(c, fmt="%g%%", fontsize=7)
-        ax.set(xlim=(-100, 100), ylim=(0, 12), ylabel="radius [cm]",
-               xlabel="z [cm]    (the beam comes from the left)")
-        ax.spines[["top", "right"]].set_visible(False)
-        sf.save_pdf(f, sf.OUT / f"hot_{kind}_{name}_{phys}")
-        plt.close(f)
+            ax.plot(s * z, bore, color="#b03a2e", lw=0.8)
+        ax.set(xlim=(lo, hi), ylim=(0, 3), ylabel="radius [cm]")
+    ax.text(-198, 2.75, "darker: more of the hits had an ancestor passing here", fontsize=8, color="0.3")
+    ax.text(-197, 0.72, "bore wall", fontsize=8, color="#b03a2e")
+    ax.text(-54, 0.98, "neck", fontsize=8, color="#b03a2e", ha="center")
+    ax.annotate("3 mm waist", (-100, 0.3), (-100, 2.0), fontsize=8, color="#b03a2e", ha="center",
+                arrowprops=dict(arrowstyle="-", color="#b03a2e", lw=0.5))
+    h = [np.histogram(w.z, np.arange(-200, -99.5, 1.0), weights=100 * w[k] / w[k].sum())[0] for k in ("trk", "ecal")]
+    bx.vlines(np.arange(-199.5, -100, 1.0), 0, (h[0] + h[1]) / 2, color="0.25", lw=1.4)
+    last = float((h[0][-1] + h[1][-1]) / 2)
+    bx.annotate(f"{last:.0f}% scatter last in the final centimetre", (-100, last), (-96, last * 0.93), fontsize=8, color="0.25", va="top")
+    bx.set(xlabel="z [cm]    (the beam comes from the left, the collision point is at 0)", ylabel="% of hits per cm")
+    bx.set_title("last scatter before the waist", fontsize=8, color="0.3", loc="left", y=0.72)
+    for x in (ax, bx):
+        x.spines[["top", "right"]].set_visible(False)
+    f.align_ylabels()
+    sf.save_pdf(f, sf.OUT / f"hot_route_{name}")
+    plt.close(f)
 
 
 if __name__ == "__main__":
