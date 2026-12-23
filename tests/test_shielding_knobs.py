@@ -178,7 +178,7 @@ def test_solenoid():
 def test_roulette_needs_the_weighted_record():
     ok = dict(exit_hepmc="x.hepmc", exit_volume="D", lineage="l.csv",
               roulette={"below_MeV": 1000, "keep": 0.1})
-    assert "/analysis/roulette 1000.0 0.1 0.0 0.0" in _lines(geant4.build_macro(_cfg(**ok)))
+    assert "/analysis/roulette 1000.0 0.1 0.0 0.0 0.0 0.0" in _lines(geant4.build_macro(_cfg(**ok)))
     for bad in ({**ok, "roulette": {"below_MeV": 1000}}, {**ok, "roulette": {"below_MeV": 1000, "keep": 2}},
                 {k: v for k, v in ok.items() if k != "lineage"}):
         with pytest.raises(config.ConfigError):

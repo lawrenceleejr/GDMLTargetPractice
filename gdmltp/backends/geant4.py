@@ -160,7 +160,8 @@ def _post_init_lines(cfg):
                             # thin EM showers: a branch of energy E below 1 GeV carries
                             # weight min(1000/E, 1/keep) (in the lineage leaks file);
                             # beyond_z_cm, deeper_cm: only those born at larger |z|, or
-                            # deeper than that inside dense material
+                            # deeper than that inside dense material; near_below_MeV,
+                            # near_keep: a milder thinning for all others
       kill_after_ns: 50     # stop every track later than this (prompt-only scoring)
       cuts: "0.7 mm"        # /run/setCut (production-threshold range)
       volume_fields:        # magnet apertures: one field per logical volume
@@ -181,7 +182,8 @@ def _post_init_lines(cfg):
     if g.get("roulette"):
         r = g["roulette"]
         lines.append(f"/analysis/roulette {float(r['below_MeV'])} {float(r['keep'])} "
-                     f"{float(r.get('beyond_z_cm', 0))} {float(r.get('deeper_cm', 0))}")
+                     f"{float(r.get('beyond_z_cm', 0))} {float(r.get('deeper_cm', 0))} "
+                     f"{float(r.get('near_below_MeV', 0))} {float(r.get('near_keep', 0))}")
     if g.get("kill_after_ns"):
         lines.append(f"/analysis/killAfter {float(g['kill_after_ns'])} ns")
     if g.get("cuts"):

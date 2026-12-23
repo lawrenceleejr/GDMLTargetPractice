@@ -14,7 +14,7 @@
 #include <algorithm>
 #include <cstdlib>
 
-/// Thinning of electromagnetic showers (/analysis/roulette E0 p z d), as in
+/// Thinning of electromagnetic showers (/analysis/roulette E0 p z d E1 p1), as in
 /// air-shower codes, with exact weights.
 ///
 /// A secondary e+-/gamma of kinetic energy E < E0 should carry the weight
@@ -23,7 +23,7 @@
 /// descendants. Expectation values are unchanged, and a TeV shower costs about
 /// as much as its few branches above E0. It is played only where a soft
 /// particle has little chance to matter: born at |z| > z, or more than d inside
-/// dense material (z = 0: everywhere).
+/// dense material (z = 0: everywhere). Elsewhere E1 and p1 (milder) apply.
 /// Only the weighted records may be used: `weight` in the lineage leaks file.
 class RouletteStacking : public G4UserStackingAction {
 public:
@@ -31,14 +31,18 @@ public:
 
     G4ClassificationOfNewTrack ClassifyNewTrack(const G4Track* track) override
     {
-        const double p = fRun->RouletteProbability();
-        if (p <= 0 || p >= 1 || track->GetParentID() == 0) return fUrgent;
-        const double ratio = fRun->RouletteEnergy() / std::max(track->GetKineticEnergy(), 1e-9);
-        const double target = std::min(ratio, 1.0 / p);
-        const double weight = track->GetWeight();
-        if (weight >= target) return fUrgent;
+        if (fRun->RouletteProbability() <= 0 || track->GetParentID() == 0) return fUrgent;
         const int pdg = std::abs(track->GetDefinition()->GetPDGEncoding());
-        if ((pdg != 11 && pdg != 22) || !Remote(track)) return fUrgent;
+        if (pdg != 11 && pdg != 22) return fUrgent;
+        const double e = std::max(track->GetKineticEnergy(), 1e-9);
+        const double weight = track->GetWeight();
+        auto target = std::min(fRun->RouletteEnergy() / e, 1.0 / fRun->RouletteProbability());
+        if (weight >= target) return fUrgent;
+        if (!Remote(track)) {
+            const double p1 = fRun->RouletteNearProbability();
+            target = p1 > 0 ? std::min(fRun->RouletteNearEnergy() / e, 1.0 / p1) : 0.0;
+            if (weight >= target) return fUrgent;
+        }
         if (G4UniformRand() * target < weight) {
             const_cast<G4Track*>(track)->SetWeight(target);
             return fUrgent;

@@ -105,11 +105,11 @@ RunActionMessenger::RunActionMessenger(RunAction* runAction)
     fLineageTimeCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
     fRouletteCmd = new G4UIcmdWithAString("/analysis/roulette", this);
-    fRouletteCmd->SetGuidance("Weighted thinning of EM showers: <E0 MeV> <p> <z cm> <d cm>. A secondary");
+    fRouletteCmd->SetGuidance("Weighted thinning of EM showers: <E0 MeV> <p> <z cm> <d cm> [E1 p1]. A secondary");
     fRouletteCmd->SetGuidance("  e+-/gamma of energy E < E0, born at |z| > z or deeper than d in dense");
-    fRouletteCmd->SetGuidance("  material, is kept so that it carries weight min(E0/E, 1/p). Use the");
+    fRouletteCmd->SetGuidance("  material, is kept so that it carries weight min(E0/E, 1/p); elsewhere E1, p1. Use the");
     fRouletteCmd->SetGuidance("  weighted lineage leaks, not the ntuple's sums.");
-    fRouletteCmd->SetParameterName("E p z d", false);
+    fRouletteCmd->SetParameterName("E p z d E1 p1", false);
     fRouletteCmd->AvailableForStates(G4State_PreInit, G4State_Idle);
 
     fKillAfterCmd = new G4UIcmdWithADoubleAndUnit("/analysis/killAfter", this);
@@ -199,9 +199,9 @@ void RunActionMessenger::SetNewValue(G4UIcommand* cmd, G4String val)
         fRunAction->SetKillAfter(fKillAfterCmd->GetNewDoubleValue(val));
     } else if (cmd == fRouletteCmd) {
         std::istringstream in(val);
-        double e = 0, p = 0, z = 0, d = 0;
-        in >> e >> p >> z >> d;
-        fRunAction->SetRoulette(e * CLHEP::MeV, p, z * CLHEP::cm, d * CLHEP::cm);
+        double e = 0, p = 0, z = 0, d = 0, e1 = 0, p1 = 0;
+        in >> e >> p >> z >> d >> e1 >> p1;
+        fRunAction->SetRoulette(e * CLHEP::MeV, p, z * CLHEP::cm, d * CLHEP::cm, e1 * CLHEP::MeV, p1);
     } else if (cmd == fLineageCmd) {
         fRunAction->GetLineageWriter()->SetFile(val);
     } else if (cmd == fLineagePdgCmd) {
