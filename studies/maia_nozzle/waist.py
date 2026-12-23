@@ -77,6 +77,12 @@ W = {
     # the waist further back
     "ring150": bore([N, ring(140, 150)]),
     "ring125": bore([N, ring(115, 130), BACK]),
+    # around ring90_105: what its front edge scatters (10-30 mrad) meets ...
+    "horn": bore([N, [(75, 0.45), (100, None), (105, None)], BACK]),       # a ring that opens downstream
+    "thin97": bore([N, ring(97, 101), BACK]),                              # a short ring, dark behind
+    "neck_tight": bore([[(41, 0.60), (66, 0.36)], ring(90, 105), BACK]),   # a tighter neck
+    "neck_short": bore([[(41, 0.62), (54, 0.50)], ring(90, 105), BACK]),   # a longer pocket
+    "neck_two": bore([[(41, 0.66), (58, 0.48)], [(70, 0.40), (78, 0.36)], ring(90, 105), BACK]),
     # two stages: the edge at 1.5 m or 2 m takes the halo, the waist stands back
     # from the 5 sigma line by dr and only meets what that edge scatters
     "back1": bore([N, back(90, 105, 0.1), ring(150, 170)]),
