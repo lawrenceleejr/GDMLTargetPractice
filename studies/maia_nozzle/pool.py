@@ -180,10 +180,13 @@ def ratio(a, ref, n_boot=400):
 
 
 def stored(name):
-    """A shape of the search, as it was run in standard physics."""
+    """A shape of the search, as it was run in standard physics; NAME_pipe adds
+    a 1 mm beryllium cone between the beam pipe's end and the trimmed tip."""
     import waist
-    s = json.loads((OUT / "std" / name / "shape.json").read_text())
-    return waist.Tip([tuple(p) for p in s["points"]], label=name)
+    s = json.loads((OUT / "std" / name.removesuffix("_pipe") / "shape.json").read_text())
+    t = waist.Tip([tuple(p) for p in s["points"]], label=name)
+    t.pipe_cone = 0.1 if name.endswith("_pipe") else 0
+    return t
 
 
 def best(n):

@@ -224,6 +224,11 @@ def gdml(tip: Tip2 | None) -> str:
     vols.append('    <volume name="BeamPipe"><materialref ref="Beryllium"/>'
                 '<solidref ref="BeamPipe_s"/></volume>')
     places.append('      <physvol name="BeamPipe_pv"><volumeref ref="BeamPipe"/></physvol>')
+    if getattr(tip, "pipe_cone", 0):          # a trimmed tip: Be from the pipe's end to the lip
+        z1, t = tip.points[0][0] - nzm.EPS, tip.pipe_cone
+        cone = [(z, shape.r_out(z) - t - nzm.EPS, shape.r_out(z) - nzm.EPS) for z in (zpi + nzm.EPS, z1)]
+        for side, mirror in (("right", False), ("left", True)):
+            add(f"PipeCone_{side}", "Beryllium", cone, mirror)
     solids.append('    <box name="World_s" x="1400" y="1400" z="1490" lunit="cm"/>')
     world = ('    <volume name="World"><materialref ref="Vacuum"/><solidref ref="World_s"/>\n'
              + "\n".join(places) + "\n    </volume>")
