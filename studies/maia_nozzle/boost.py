@@ -59,7 +59,7 @@ def score(d, stage="2m"):
     staged.STAGEA = A
     d = Path(d)
     pe = col.shadow.score(fx, np.full(n, hs.T_IP), n)
-    pe = {k: pe[k].copy() for k in KEYS}
+    pe = {k: pe[k].astype(float) for k in KEYS}
     for k, (_, idx) in enumerate(staged.split_tipzone(len(list(d.glob("c*"))))):
         q = pd.read_csv(d / f"c{k}" / "run" / "lineage_leaks.csv")
         if not len(q):
