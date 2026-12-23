@@ -13,6 +13,7 @@ Physics: std = FTFP_BERT, hp = FTFP_BERT_HP without the neutrons that are too
 late to matter (T_LATE after the crossing), hpall = HP with all of them.
 
     python3 hotspots.py run std b024 [k4geo ...]     # four cores per shape
+    python3 hotspots.py reduce std b024              # hits.pkl, maps.npz
     python3 hotspots.py table                        # standard against HP
 
 """
@@ -98,7 +99,95 @@ def steps(d):
     return pd.concat(out, ignore_index=True)
 
 
+def histories(d):
+    """One entry per hit: its weights and the path that led to it, from the
+    particle that came in at 1 m to the crossing: points [n, 4] (x, y, z in cm,
+    kinetic energy after the point), pdg of each segment, and where each
+    generation starts."""
+    q = leaks(d)
+    for k, lk in q.groupby("chunk"):
+        s = pd.read_csv(Path(d) / f"c{k}" / "run" / "lineage.csv")
+        P = s[["x_mm", "y_mm", "z_mm", "ke_MeV"]].to_numpy() / [10, 10, 10, 1]
+        key = s.event.to_numpy() * 10 ** 9 + s.track.to_numpy()
+        first = np.r_[0, np.flatnonzero(np.diff(key)) + 1, len(key)]
+        at = {key[a]: (a, b) for a, b in zip(first[:-1], first[1:])}
+        parent, pdg, creator = s.parent.to_numpy(), s.pdg.to_numpy(), s.creator.to_numpy()
+        for r in lk.itertuples():
+            tid, end, seg = r.track, None, []
+            while True:
+                a, b = at[r.event * 10 ** 9 + tid]
+                if end is not None:       # follow the parent only as far as this child's birth
+                    b = a + 1 + int(np.argmin(((P[a:b, :3] - end) ** 2).sum(1)))
+                seg.append((P[a:b], pdg[a], creator[a]))
+                end, tid = P[a, :3], parent[a]
+                if tid == 0:
+                    break
+            seg.reverse()
+            yield r, np.concatenate([x[0] for x in seg]), \
+                np.concatenate([np.full(len(x[0]), x[1]) for x in seg]), \
+                np.cumsum([0] + [len(x[0]) for x in seg[:-1]]), [x[2] for x in seg]
+
+
+def in_tungsten(points, x, y, z):
+    az, r = np.abs(z), np.hypot(x, y)
+    zz, rr = np.array(points).T
+    return (az >= zz[0]) & (az <= 100) & (r >= np.interp(az, zz, rr)) & \
+        (r <= np.array([col.shape.r_out(v, col.CONE) for v in np.atleast_1d(az)]).reshape(np.shape(az)))
+
+
+DZ, DR = 1.0, 0.1        # cm
+NZ, NR = 200, 180        # z -100..100, r 0..18
+
+
+def reduce(phys, name, points=None):
+    """hits[name]_*.npz: per hit the route, and the maps summed over hits."""
+    d = OUT / phys / name
+    points = points or col.design(name).points
+    maps = {f"{m}_{w}": np.zeros((NR, NZ)) for m in ("stream", "birth", "entry") for w in ("trk", "ecal")}
+    rows = []
+    for r, P, pdg, gen, creators in histories(d):
+        a, b = P[:-1, :3], P[1:, :3]
+        L = np.linalg.norm(b - a, axis=1)
+        m = np.maximum(1, np.ceil(L / 0.05)).astype(int)       # samples every 0.5 mm
+        i = np.repeat(np.arange(len(L)), m)
+        f = (np.arange(len(i)) - np.repeat(np.cumsum(m) - m, m) + 0.5) / m[i]
+        X = a[i] + (b - a)[i] * f[:, None]
+        w = in_tungsten(points, *X.T)
+        cz, cr = np.floor(X[:, 2] / DZ).astype(int) + NZ // 2, np.floor(np.hypot(X[:, 0], X[:, 1]) / DR).astype(int)
+        ok = (cz >= 0) & (cz < NZ) & (cr < NR)
+        cell = np.unique(cr[ok] * NZ + cz[ok])                  # each hit counts once per cell
+        # last generation: where it was made, or last changed direction or energy inside tungsten
+        last = P[gen[-1]:]
+        u = np.diff(last[:, :3], axis=0)
+        n = np.linalg.norm(u, axis=1)
+        u = u / np.maximum(n, 1e-12)[:, None]
+        turn = [0] + [j + 1 for j in range(len(u) - 1) if n[j] > 1e-6 and n[j + 1] > 1e-6 and u[j] @ u[j + 1] < 1 - 1e-5] \
+            if abs(r.pdg) == 22 else [0]
+        src = last[turn[-1]]
+        ent = X[np.argmax(w)] if w.any() else np.full(3, np.nan)
+        for wt, tag in ((r.trk, "trk"), (r.ecal, "ecal")):
+            if wt:
+                maps[f"stream_{tag}"].flat[cell] += wt
+                for v, key in ((src, "birth"), (ent, "entry")):
+                    if np.isfinite(v[2]) and abs(v[2]) < 100:
+                        jr = int(np.hypot(v[0], v[1]) / DR)
+                        if jr < NR:
+                            maps[f"{key}_{tag}"][jr, int(v[2] // DZ) + NZ // 2] += wt
+        # tungsten crossed by the final flight, and by the whole path
+        tail = i >= gen[-1] + turn[-1]
+        rows.append((r.source_event, r.pdg, r.trk, r.ecal, r.ke_MeV, r.x_mm / 10, r.y_mm / 10, r.z_mm / 10,
+                     *src[:3], *ent, *P[0, :3], P[0, 3], pdg[0], float((L[i] / m[i])[w & tail].sum()),
+                     float((L[i] / m[i])[w].sum()), len(gen), creators[-1], bool((np.abs(pdg) == 2112).any())))
+    q = pd.DataFrame(rows, columns="event pdg trk ecal ke x y z bx by bz ex ey ez ix iy iz ike ipdg w_last w_all "
+                                   "generations creator via_neutron".split())
+    q.to_pickle(d / "hits.pkl")
+    np.savez_compressed(d / "maps.npz", **maps)
+    print(phys, name, len(q), "hits traced")
+    return q, maps
+
+
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     a = sys.argv[1:]
-    {"run": lambda: run(a[1], a[2:]), "table": table}[a[0]]()
+    {"run": lambda: run(a[1], a[2:]), "table": table,
+     "reduce": lambda: reduce(a[1], a[2])}[a[0]]()
