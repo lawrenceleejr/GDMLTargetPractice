@@ -65,13 +65,13 @@ def make(jobs=4):
         (d / "ir.gdml").write_text(text)
         cfg = ir_source.config(ir, fields, "primaries.hepmc", len(idx), SEED + j)
         cfg["geant4"].pop("region_cuts")
-        cfg["geant4"].update(exit_volume=["Interface", *walls], exit_min_ke="100 GeV")
+        cfg["geant4"].update(exit_volume=["Interface", *walls])      # black: whatever touches a wall stops
         (d / "cfg.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
         ffs.run_gdmltp(d / "cfg.yaml", d / "run", d / "run.log")
         got = []
         for e in read_events(d / "run" / "interface.hepmc"):
             got += [(p, far["s"][idx[e["number"]]]) for p in e["particles"]
-                    if p["pdg"] == 11 and abs(p["z"] + 1e3 * (ir_source.S_IFACE + 0.01)) < 11]
+                    if p["pdg"] == 11 and p["e"] > HARD and abs(p["z"] + 1e3 * (ir_source.S_IFACE + 0.01)) < 11]
         return got
     with ThreadPoolExecutor(jobs) as pool:
         for g in pool.map(lambda a: track(*a), enumerate(np.array_split(np.arange(len(far["E"])), jobs))):
