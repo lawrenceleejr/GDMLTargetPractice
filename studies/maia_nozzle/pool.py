@@ -11,6 +11,7 @@ bore to z = -2 m. Everything else that arrives at 2 m comes from the
     python3 pool.py make                     # work/pool: pool.hepmc, rest.hepmc
     python3 pool.py run std b024 ...         # shapes of waist.py, work/pool/<physics>/<name>
     python3 pool.py table std                # results/pool_<physics>.json
+    POOL_N=0 python3 pool.py run std ...; python3 pool.py unseen std     # the half never searched on
 
 Hits = rest + pool / FACTOR, per 2000 decays; errors from resampling the decays
 of each part, the same ones for every shape.
@@ -207,6 +208,31 @@ def table(phys, ref="b024"):
                              for n, v in out.items()}, indent=1))
 
 
+def unseen(phys="std", ref="b024", n_seen=1600):
+    """The electrons no shape was chosen on (needs runs with POOL_N=0): hits of
+    the hard electrons only, seen half against unseen half."""
+    n = len(np.load(OUT / "pool.npz")["e"])
+    recs = {}
+    for d in sorted((OUT / phys).iterdir()):
+        if all((d / t / "run" / "lineage_leaks.csv").exists() for t, _, _ in pieces(0)):
+            recs[d.name] = score(d, 0)
+    out = {}
+    for lab, cut in (("seen", slice(0, n_seen)), ("unseen", slice(n_seen, n)), ("all, with the rest", None)):
+        def part(p):
+            if cut is None:
+                return p
+            q = {k: v[cut] for k, v in p["p"].items()}
+            return {"p": q, "r": {k: np.zeros(1) for k in KEYS}, "scale": n / len(q["ecal_n"]) / FACTOR}
+        print(lab)
+        for name, p in recs.items():
+            v = out.setdefault(name, {})[lab] = {**ratio(part(p), part(recs[ref])),
+                                                 "k4geo": ratio(part(p), part(recs["k4geo"])) if "k4geo" in recs else None}
+            print(f"  {name:8s}" + "  ".join(f"{k} {v[k][0]:8.1f} {v[k][1]:6.3f}+-{v[k][2]:.3f}" + (
+                f" [{v['k4geo'][k][1]:.4f}+-{v['k4geo'][k][2]:.4f}]" if v["k4geo"] else "")
+                for k in ("trk_total", "ecal_n", "ecal_n_intime")))
+    (Path(r2.HERE) / "results" / f"unseen_{phys}.json").write_text(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     a = sys.argv[1:]
@@ -216,5 +242,7 @@ if __name__ == "__main__":
         import waist
         names = [n for m in a[2:] for n in (best(int(m[4:])) if m.startswith("best") else [m])]
         run(a[1], {n: waist.tip(n) if n in waist.W else stored(n) for n in names})
+    elif a[0] == "unseen":
+        unseen(*a[1:2])
     else:
         table(a[1])
