@@ -41,6 +41,7 @@ r2 = col.r2
 OUT = r2.WORK / "pool"
 FACTOR, S_MAX, SEED = 20, 50.0, 4711         # no electron above 100 GeV comes from beyond 45 m
 HARD = 1e5                                   # MeV
+N_POOL = int(os.environ.get("POOL_N", 1600))  # electrons per shape while screening; 0: all
 NPIECE = 200                                 # pool electrons per piece
 KEYS = boost.KEYS
 
@@ -107,10 +108,10 @@ def make(jobs=4):
           f"{e.sum() / 1e6 / FACTOR:.0f} TeV; the full simulation has {len(old)} and {sum(old) / 1e6:.0f} TeV")
 
 
-def pieces(n_pool=None):
+def pieces(n_pool=N_POOL):
     """[(name, file, source index per event)]; the pool in pieces of NPIECE electrons."""
     m = np.load(OUT / "pool.npz")
-    n = len(m["e"]) if n_pool is None else min(n_pool, len(m["e"]))
+    n = min(n_pool or 10 ** 9, len(m["e"]))
     out, load = [], None
     for tag, path, ids, step in (("p", "pool.hepmc", np.arange(n), NPIECE), ("r", "rest.hepmc", m["rest_index"], 400)):
         for k, a in enumerate(range(0, len(ids), step)):
@@ -123,7 +124,7 @@ def pieces(n_pool=None):
     return out
 
 
-def run(phys, tips, jobs=4, n_pool=None, out=None, seed=7):
+def run(phys, tips, jobs=4, n_pool=N_POOL, out=None, seed=7):
     os.environ["GDMLTP_IMAGE_GEANT4"] = boost.IMAGE
     ps = pieces(n_pool)
     for name, t in tips.items():
@@ -148,10 +149,10 @@ def run(phys, tips, jobs=4, n_pool=None, out=None, seed=7):
         print(f"{name} done in {time.time() - t0:.0f} s", flush=True)
 
 
-def score(d, n_pool=None):
+def score(d, n_pool=N_POOL):
     """{'p': per pool electron, 'r': per fully simulated decay} -> {key: hits}."""
     m = np.load(OUT / "pool.npz")
-    n = {"p": len(m["e"]) if n_pool is None else n_pool, "r": int(m["n_rest"])}
+    n = {"p": min(n_pool or 10 ** 9, len(m["e"])), "r": int(m["n_rest"])}
     pe = {s: {k: np.zeros(n[s]) for k in KEYS} for s in n}
     for tag, _, ids in pieces(n_pool):
         q = pd.read_csv(Path(d) / tag / "run" / "lineage_leaks.csv")
@@ -181,7 +182,7 @@ def ratio(a, ref, n_boot=400):
 def table(phys, ref="b024"):
     recs = {d.name: score(d) for d in sorted((OUT / phys).iterdir()) if (d / "shape.json").exists()}
     out = {n: ratio(p, recs[ref]) for n, p in recs.items()}
-    print(f"{phys}, {FACTOR}x pool: hits per 2000 decays, their ratio to {ref}, (own relative error)")
+    print(f"{phys}, {N_POOL or "all"} pool electrons: hits per 2000 decays, their ratio to {ref}, (own relative error)")
     for n in sorted(out, key=lambda n: out[n]["ecal_n"][1]):
         print(f"{n:16s}" + "  ".join(f"{k.replace('_total', ''):13s}{v[0]:8.1f} {v[1]:6.3f}+-{v[2]:.3f} ({v[3]:.2f})"
                                      for k, v in out[n].items() if k != "ecal_E"))

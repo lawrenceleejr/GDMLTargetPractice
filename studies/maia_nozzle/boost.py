@@ -26,6 +26,7 @@ import staged
 r2 = col.r2
 IMAGE = "gdmltp-nozzle:boost"
 BELOW, KEEP = 1000.0, 0.01
+NEAR = 300.0, 0.1                # the same, milder, near the surfaces inside the waist
 BEYOND, DEEPER = 105.0, 1.5      # cm: where it is played (see RouletteStacking.hh)
 OUT = r2.WORK / "boost"
 KEYS = ("trk_total", "ecal_n", "ecal_E", "ecal_n_intime")
@@ -35,7 +36,8 @@ FIELDS = dict(pdg="pdg", ke="ke_MeV", x="x_mm", y="y_mm", z="z_mm", px="px", py=
 def extra(phys, below=BELOW, keep=KEEP):
     x = {**hs.PHYS[phys], **hs.LINEAGE}
     return {**x, "roulette": {"below_MeV": below, "keep": keep,
-                                 "beyond_z_cm": BEYOND, "deeper_cm": DEEPER}} if keep < 1 else x
+                                 "beyond_z_cm": BEYOND, "deeper_cm": DEEPER,
+                                 "near_below_MeV": NEAR[0], "near_keep": NEAR[1]}} if keep < 1 else x
 
 
 def run(phys, tips, out=None, jobs=4, stage="2m", below=BELOW, keep=KEEP, seed=7):
