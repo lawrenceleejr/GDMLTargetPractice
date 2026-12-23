@@ -133,9 +133,10 @@ def propose(done, rng):
     best = X[np.argsort(gp.predict(X))[:4]]
     near = np.clip(best[rng.integers(0, len(best), 8000)] + rng.normal(0, 0.08, (8000, len(LO))), 0, 1)
     c = np.vstack([u, near])
-    c = np.array([v for v in c[rng.permutation(len(c))[:2500]] if legal(LO + v * (HI - LO))])
+    snap = lambda v: np.round(LO + v * (HI - LO), 3)           # what is stored is what is checked
+    c = np.array([v for v in c[rng.permutation(len(c))[:2500]] if legal(snap(v))])
     draw = gp.sample_y(c, 1, random_state=int(rng.integers(1 << 30)))[:, 0]
-    return LO + c[np.argmin(draw)] * (HI - LO)
+    return snap(c[np.argmin(draw)])
 
 
 def show():
@@ -163,7 +164,7 @@ def run(budget):
         else:
             v = propose(evals(), np.random.default_rng(1000 + i))
             d.mkdir(parents=True, exist_ok=True)
-            (d / "vector.json").write_text(json.dumps([round(float(x), 4) for x in v]))
+            (d / "vector.json").write_text(json.dumps([float(x) for x in v]))
             v = json.loads((d / "vector.json").read_text())
         P.run("std", {name: tip(v, name)})
         e = evals()[name]
