@@ -33,7 +33,7 @@ import staged
 IMAGE = "gdmltp-nozzle:lineage"
 OUT = col.r2.WORK / f"hotspots{col.TAG}"
 T_IP = json.loads((col.r2.SRC / "source.json").read_text())["t_bunch_at_ip_ns"]
-T_LATE = 50.0         # ns; the last prompt hits are 25 ns after the crossing (7.5 m)
+T_LATE = 10.0         # ns; a prompt hit leaves the tip (R < 1.02 m) within 1 ns of 3.4 ns
 PHYS = {"std": {},
         "hp": {"physics_list": "FTFP_BERT_HP", "kill_after_ns": round(T_IP + T_LATE)},
         "hpall": {"physics_list": "FTFP_BERT_HP"}}
