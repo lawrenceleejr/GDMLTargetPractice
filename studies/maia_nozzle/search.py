@@ -30,7 +30,7 @@ import waist
 from waist import sc
 
 NAMES = ("zd", "dl", "flare", "lp", "z0", "ln", "rim", "dr", "rf", "z2", "l2", "zt")
-LO = np.array([75.0, 1.0, 0.00, 0.0, 30.0, 5.0, 0.31, 0.00, 0.8, 110.0, 0.0, 12.0])
+LO = np.array([75.0, 8.0, 0.00, 0.0, 30.0, 5.0, 0.31, 0.00, 0.8, 110.0, 0.0, 12.0])
 HI = np.array([150.0, 40.0, 0.25, 100.0, 60.0, 46.0, 0.60, 0.40, 4.0, 185.0, 25.0, 32.0])
 SEEDS = {   # the hand-drawn shapes in these coordinates
     "b024": (100, 1, 0, 0, 41, 25, .41, .25, 1.35), "ring90_105": (90, 15, 0, 45, 41, 25, .41, .25, 1.35),
@@ -129,12 +129,15 @@ def fit(done):
 
 def propose(done, rng):
     gp, X, _ = fit(done)
-    u = rng.random((20000, len(LO)))
-    best = X[np.argsort(gp.predict(X))[:4]]
-    near = np.clip(best[rng.integers(0, len(best), 8000)] + rng.normal(0, 0.08, (8000, len(LO))), 0, 1)
-    c = np.vstack([u, near])
     snap = lambda v: np.round(LO + v * (HI - LO), 3)           # what is stored is what is checked
-    c = np.array([v for v in c[rng.permutation(len(c))[:2500]] if legal(snap(v))])
+    best = np.clip(X[np.argsort(gp.predict(X))[:5]], 0, 1)
+    c = []
+    while len(c) < 600:                  # around the best five; about half the parameters move
+        v = best[rng.integers(len(best))] + rng.normal(0, 0.15, len(LO)) * (rng.random(len(LO)) < 0.5)
+        v = np.clip(v, 0, 1)
+        if legal(snap(v)):
+            c.append(v)
+    c = np.array(c)
     draw = gp.sample_y(c, 1, random_state=int(rng.integers(1 << 30)))[:, 0]
     return snap(c[np.argmin(draw)])
 

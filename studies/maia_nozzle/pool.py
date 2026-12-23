@@ -179,6 +179,19 @@ def ratio(a, ref, n_boot=400):
     return out
 
 
+def stored(name):
+    """A shape of the search, as it was run in standard physics."""
+    import waist
+    s = json.loads((OUT / "std" / name / "shape.json").read_text())
+    return waist.Tip([tuple(p) for p in s["points"]], label=name)
+
+
+def best(n):
+    """The n shapes with the lowest measured loss in the search's log."""
+    d = json.loads((Path(r2.HERE) / "results" / "search_std.json").read_text())
+    return sorted(d, key=lambda k: d[k]["loss"])[:n]
+
+
 def table(phys, ref="b024"):
     recs = {d.name: score(d) for d in sorted((OUT / phys).iterdir()) if (d / "shape.json").exists()}
     out = {n: ratio(p, recs[ref]) for n, p in recs.items()}
@@ -198,6 +211,7 @@ if __name__ == "__main__":
         make()
     elif a[0] == "run":
         import waist
-        run(a[1], {n: waist.tip(n) for n in a[2:]})
+        names = [n for m in a[2:] for n in (best(int(m[4:])) if m.startswith("best") else [m])]
+        run(a[1], {n: waist.tip(n) if n in waist.W else stored(n) for n in names})
     else:
         table(a[1])
