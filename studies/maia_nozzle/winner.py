@@ -86,7 +86,7 @@ def full(name):
 def maps(name):
     import standard_figs as sf
     n = sum(c[2] for c in L.chunks()[0])
-    for p in sf.make([("k4geo", RUNS / "k4geo"), (name, RUNS / name)], sf.n_decays_of(L.SRC, n), "win"):
+    for p in sf.make([("k4geo", RUNS / "k4geo"), (name.removesuffix("_pipe"), RUNS / name)], sf.n_decays_of(L.SRC, n), "win"):
         print(p)
 
 
