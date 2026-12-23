@@ -27,8 +27,14 @@ import shape
 import staged
 
 NAMES = ("r15", "rf", "z0", "L", "rn", "rn2", "rp")
-LO = np.array([1.1, 1.0, 30.0, 3.0, 0.30, 0.30, 0.6])
-HI = np.array([2.1, 3.5, 65.0, 35.0, 0.70, 0.70, 4.0])
+# b000-b023 were drawn with rf >= 1.0, L <= 35 and rn <= 0.70. 62% of what the best
+# of them (b020) still lets into the ECAL comes sideways through the 4-5 cm wall
+# at 30-60 cm, so the later ones may keep more tungsten in front of the neck.
+LO = np.array([1.1, 0.7, 30.0, 3.0, 0.30, 0.30, 0.6])
+HI = np.array([2.1, 3.5, 65.0, 45.0, 0.85, 0.70, 4.0])
+# b020 changed by hand to thicken that wall: tried first in the wider ranges
+PICKS = {24: [(1.97, 1.35, 41, 25, .66, .41, 1.65), (1.97, 0.80, 34.4, 31.2, .66, .41, 1.65),
+              (1.97, 0.80, 41, 25, .66, .41, 1.65), (1.60, 0.90, 41, 40, .66, .40, 1.65)]}
 OUT = col.RUNS / "bo"
 EVALS = OUT / "evals.json"
 # the hand-drawn members of the family (their mouths differ by < 1 mm)
@@ -123,8 +129,9 @@ def run(budget, q=4):
     while len(ev) - n0 < budget:
         X = (np.array([e["x"] for e in ev]) - LO) / (HI - LO)
         gp = fit(X, np.array([e["loss"] for e in ev]))
-        us = propose(gp, np.clip(X, 0, 1), q, np.random.default_rng(100 + len(ev)))
         k = len(ev) - n0
+        us = (np.array(PICKS[k]) - LO) / (HI - LO) if k in PICKS else \
+            propose(gp, np.clip(X, 0, 1), q, np.random.default_rng(100 + len(ev)))
         with ThreadPoolExecutor(q) as pool:
             new = list(pool.map(do, [(f"b{k + i:03d}", LO + u * (HI - LO)) for i, u in enumerate(us)]))
         ev += new
