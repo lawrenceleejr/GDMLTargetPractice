@@ -72,7 +72,7 @@ class Bore:
 
     def check(self):
         assert self.points[-1][0] == 100.0
-        for z in np.arange(self.points[0][0], 100.01, 0.1):
+        for z in np.minimum(np.arange(self.points[0][0], 100.01, 0.1), 100.0):
             r = nzm._interp(self.points, z)
             assert r >= R_WAIST - 1e-9, f"{self.label}: beam cut at {z}"
             assert z < 15 or shape.r_out(z) - r >= 0.3 - 1e-6, f"{self.label}: thin wall at {z}"
