@@ -92,7 +92,7 @@ def born(*names):
             h = key[(r.chunk, r.event, r.track, r.x_mm)]
             if h:
                 z.append(Q[gen[-1], 2]); w.append(h)
-        t = P.ratio(P.score(d), P.score(d))["ecal_n"][0]
+        t = P.ratio(P.score(d, 0), P.score(d, 0))["ecal_n"][0]
         h = np.histogram(z, B, weights=np.array(w) * t / np.sum(w))[0] / np.diff(B)
         ax.stairs(h, B, color=c, lw=1.0)
         top[n] = (h, t)
