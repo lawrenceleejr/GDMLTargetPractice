@@ -13,6 +13,7 @@ Physics: std = FTFP_BERT, hp = FTFP_BERT_HP with everything stopped T_LATE after
 the crossing (too late to be a prompt hit), hpall = HP to the end.
 
     python3 hotspots.py run std b024 [k4geo ...]     # four cores per shape
+    python3 hotspots.py full std b024                # the same without staging, from 6 m
     python3 hotspots.py reduce std b024              # hits.pkl, maps.npz
     python3 hotspots.py table                        # standard against HP
 
@@ -48,6 +49,25 @@ def run(phys, names, jobs=4, lineage=True, bores=None):
     for n in names:
         b = (bores or {}).get(n) or col.design(n)
         staged.evaluate_tip(b, OUT / phys / n, n_chunks=jobs, jobs=jobs)
+
+
+def run_full(phys, names, jobs=4):
+    """The whole nozzle without staging: ancestry from the source at 6 m.
+    work/hotspots_full/<physics>/<name>; also a full check of the shape."""
+    import evaluate as ev
+    import layers as L
+    import winner
+    os.environ["GDMLTP_IMAGE_GEANT4"] = IMAGE
+    ch, _, _ = L.chunks()
+    x = {**LINEAGE, "lineage_max_ns": round(T_IP + 50), **PHYS[phys]}
+    pl = x.pop("physics_list", None)
+    if "kill_after_ns" in x:
+        x["kill_after_ns"] = round(T_IP + 50)       # prompt hits leave as far out as 6 m
+    for n in names:
+        nz = winner.BoreNozzle.__new__(winner.BoreNozzle)
+        nz.name, nz.bore = n, design(n)
+        ev.evaluate(nz.validate(), ch, Path(f"{OUT}_full") / phys / n, jobs=jobs, physics_list=pl,
+                    mesh=False, extra=x)
 
 
 def ratios(recs, keys=col.KEYS):
@@ -138,10 +158,15 @@ DZ, DR = 1.0, 0.1        # cm
 NZ, NR = 200, 180        # z -100..100, r 0..18
 
 
+def design(name):
+    import features
+    return features.shape(name)
+
+
 def reduce(phys, name, points=None):
     """hits[name]_*.npz: per hit the route, and the maps summed over hits."""
     d = OUT / phys / name
-    points = points or col.design(name).points
+    points = points or design(name).points
     maps = {f"{m}_{w}": np.zeros((NR, NZ)) for m in ("stream", "birth", "entry") for w in ("trk", "ecal")}
     rows = []
     for r, P, pdg, gen, creators in histories(d):
@@ -185,6 +210,23 @@ def reduce(phys, name, points=None):
     return q, maps
 
 
+def where(phys, names):
+    """Share of the hits (percent of b024's or the first shape's total) by the
+    first tungsten their ancestry touches and by where the escaping particle was made."""
+    ref = None
+    zone = lambda z, lab: np.select([z < -99.9, z < -66.2, z < -65.8, z < -41, z < -12, z < 12, z < 24, z < 40.9, z < 41.2, z < 66], lab, "")
+    A = ["waist", "ring/pocket", "rim", "neck in", "near front", "", "far lip", "far front", "far face", "far neck"]
+    for n in names:
+        d = OUT / phys / n
+        q = pd.read_pickle(d / "hits.pkl") if (d / "hits.pkl").exists() else reduce(phys, n)[0]
+        t = q[["trk", "ecal"]].sum()
+        ref = t if ref is None else ref
+        print(f"{n}: trk {t.trk:.1f} ecal {t.ecal:.0f}   (% of {names[0]})")
+        for c, lab in (("ez", "first contact"), ("bz", "made at")):
+            g = 100 * q.groupby(zone(q[c].to_numpy(), A))[["trk", "ecal"]].sum() / ref
+            print(f"  {lab:14s}" + "  ".join(f"{k or 'pipe/deep'} {v.trk:.0f}/{v.ecal:.0f}" for k, v in g.iterrows()))
+
+
 def figures(phys, name):
     """Two maps on the bore: the share of all hits whose ancestors flew through
     a point (tracker and ECAL averaged), and where the escaping particle was
@@ -195,7 +237,7 @@ def figures(phys, name):
     from scipy.ndimage import gaussian_filter
     m = np.load(OUT / phys / name / "maps.npz")
     q = pd.read_pickle(OUT / phys / name / "hits.pkl")
-    pts = col.design(name).points
+    pts = design(name).points
     z = np.linspace(pts[0][0], 100, 800)
     bore, cone = np.interp(z, *np.array(pts).T), np.array([col.shape.r_out(v, col.CONE) for v in z])
     for kind, vmin, vmax in (("stream", 0.3, 100), ("birth", 0.01, 3)):
@@ -221,6 +263,7 @@ def figures(phys, name):
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     a = sys.argv[1:]
-    {"run": lambda: run(a[1], a[2:]), "table": table,
+    {"run": lambda: run(a[1], a[2:]), "full": lambda: run_full(a[1], a[2:]), "table": table,
      "reduce": lambda: reduce(a[1], a[2]),
+     "where": lambda: where(a[1], a[2:]),
      "fig": lambda: figures(a[1], a[2])}[a[0]]()
