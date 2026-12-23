@@ -53,12 +53,22 @@ class BoreNozzle:
         return {"bore": self.bore.points, "label": self.name}
 
 
+def at_detector(rec, t, n):
+    """occupancy.hits per decay: the timing window applied at the detector."""
+    e = rec["cx_event"].astype(int)
+    h = occ.hits({**rec, "cx_t": rec["cx_t"] - t[e]}, 0.0)
+    return {k: np.bincount(e, v, minlength=n) for k, v in h.items()}
+
+
 def compare(runs, name, n):
     """name against k4geo: occupancy ratios and everything that emerges."""
     t = occ.bunch_times(L.SRC / "source.hepmc", n)
     rec = {k: dict(np.load(runs / k / "result.npz", allow_pickle=True)) for k in ("k4geo", name)}
-    pe = {k: occ.per_event(r, t, n) for k, r in rec.items()}
-    r = occ.compare(pe["k4geo"], pe[name])
+    pe = {k: at_detector(r, t, n) for k, r in rec.items()}
+    b = np.random.default_rng(3).poisson(1.0, (400, n)).astype(np.float32)
+    r = {k: [float(pe[name][k].sum() / v.sum()), float(((b @ pe[name][k]) / (b @ v)).std())]
+         for k, v in pe["k4geo"].items()}
+    print({k: (round(v.sum(), 1), round(pe[name][k].sum(), 1)) for k, v in pe["k4geo"].items()})
     r["energy"] = ev.paired_ratio(rec["k4geo"], rec[name], n, "E")
     r["neutrons"] = ev.paired_ratio(rec["k4geo"], rec[name], n, "N_neutron")
     for k, v in r.items():
