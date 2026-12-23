@@ -245,7 +245,7 @@ def unseen(phys="std", ref="b024", n_seen=1600):
     n = len(np.load(OUT / "pool.npz")["e"])
     recs = {}
     for d in sorted((OUT / phys).iterdir()):
-        if all((d / t / "run" / "lineage_leaks.csv").exists() for t, _, _ in pieces(0)):
+        if all((d / t / "finished").exists() for t, _, _ in pieces(0)):
             recs[d.name] = score(d, 0)
     out = {}
     for lab, cut in (("seen", slice(0, n_seen)), ("unseen", slice(n_seen, n)), ("all, with the rest", None)):
