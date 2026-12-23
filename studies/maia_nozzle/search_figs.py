@@ -2,6 +2,7 @@
 
     python3 search_figs.py section s017      # bore of a shape against k4geo and b024
     python3 search_figs.py tried s017 s011   # tracker against ECAL hits, every shape run
+    python3 search_figs.py born b024 s017    # where the particles that make the ECAL hits are born
 """
 import json
 import sys
@@ -72,5 +73,43 @@ def tried(*names):
     plt.close(f)
 
 
+def born(*names):
+    """ECAL hits per 2000 decays and cm, by where the particle that makes them was
+    born: the upstream nozzle on the left, the downstream one on the right."""
+    import hotspots as hs
+    import occupancy as occ
+    B = np.arange(-120, 121, 4.0)
+    f, ax = plt.subplots(figsize=(6.4, 3.0))
+    top = {}
+    for n, c in zip(names, (RED, INK)):
+        d = P.OUT / "std" / n
+        q = hs.leaks(d)
+        rec = {f"cx_{a}": q[b].to_numpy() for a, b in P.boost.FIELDS.items()}
+        q["hit"] = occ.hits(rec, hs.T_IP)["ecal_n"] * q.weight
+        key = {(r.chunk, r.event, r.track, r.x_mm): r.hit for r in q.itertuples()}
+        z, w = [], []
+        for r, Q, pdg, gen, _ in hs.histories(d):
+            h = key[(r.chunk, r.event, r.track, r.x_mm)]
+            if h:
+                z.append(Q[gen[-1], 2]); w.append(h)
+        t = P.ratio(P.score(d), P.score(d))["ecal_n"][0]
+        h = np.histogram(z, B, weights=np.array(w) * t / np.sum(w))[0] / np.diff(B)
+        ax.stairs(h, B, color=c, lw=1.0)
+        top[n] = (h, t)
+        print(n, f"{t:.0f} hits per 2000 decays; born on the downstream side {h[B[:-1] >= 0].sum() * 4:.0f}")
+    for n, c in zip(names, (RED, INK)):
+        h, t = top[n]
+        i = int(np.argmax(np.where(B[:-1] > 0, h, 0))) if n == names[0] else int(np.argmax(np.where(B[:-1] < 0, h, 0)))
+        ax.annotate(f"{n}: {t:.0f} hits per 2000 decays", (B[i + 1], h[i]), (6, -2) if n == names[0] else (-20, 26),
+                    textcoords="offset points", fontsize=8, color=c, va="top" if n == names[0] else "bottom",
+                    ha="left" if n == names[0] else "right")
+    ax.set(xlim=(-120, 120), ylim=(0, None), ylabel="ECAL hits per cm",
+           xlabel="where the particle was born, z [cm]    (beam from the left, collision point at 0)")
+    ax.set_xticks([-120, -80, -40, 0, 40, 80, 120])
+    bare(ax)
+    sf.save_pdf(f, sf.OUT / "search_born")
+    plt.close(f)
+
+
 if __name__ == "__main__":
-    {"section": section, "tried": tried}[sys.argv[1]](*sys.argv[2:])
+    {"section": section, "tried": tried, "born": born}[sys.argv[1]](*sys.argv[2:])
