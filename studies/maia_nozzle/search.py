@@ -43,6 +43,7 @@ SEEDS = {n: (*v, 145, 0, 12) for n, v in SEEDS.items()}
 SEEDS["rings"] = (95, 10, 0, 85, 41, 25, .41, .25, 1.35, 140, 10, 12)
 GOAL = ("trk_total", "ecal_n", "ecal_n_intime")
 OUT = P.OUT / "std"
+N_REST = 4
 LOG = Path(P.r2.HERE) / "results" / "search_std.json"
 
 
@@ -170,6 +171,7 @@ def run(budget):
             (d / "vector.json").write_text(json.dumps([float(x) for x in v]))
             v = json.loads((d / "vector.json").read_text())
         P.run("std", {name: tip(v, name)})
+        P.rests(name, n=N_REST)                  # the soft part, showered several times: it was the larger error
         e = evals()[name]
         print(f"{name} loss {e['loss']:.2f}+-{e['error']:.2f} ecal {e['to_b024']['ecal_n'][1]:.2f} trk "
               f"{e['to_b024']['trk_total'][1]:.2f} " + " ".join(f"{k}={x:.3g}" for k, x in zip(NAMES, v)), flush=True)
