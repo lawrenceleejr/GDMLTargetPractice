@@ -98,7 +98,7 @@ def leaks(d):
         import layers as L
         idx = [np.arange(first, first + n) for _, first, n in L.chunks()[0]]
     else:
-        staged.STAGEA = col.STAGE
+        staged.STAGEA = col.r2.STAGEA if "_2m" in str(d) else col.STAGE
         idx = [i for _, i in staged.split_tipzone(len(list(Path(d).glob("c*"))))]
     for k, ii in enumerate(idx):
         q = pd.read_csv(Path(d) / f"c{k}" / "run" / "lineage_leaks.csv")
@@ -168,13 +168,14 @@ NR = 180                 # r 0..18
 
 def design(name):
     import features
-    return features.shape(name)
+    import waist
+    return col.Bore(waist.W[name], name) if name in waist.W and name != "b024" else features.shape(name)
 
 
 def reduce(phys, name, points=None):
     """hits[name]_*.npz: per hit the route, and the maps summed over hits."""
     d = Path(name) if "/" in name else OUT / phys / name
-    name, ZM = d.name, 600 if "_full" in str(d) else 100
+    name, ZM = d.name, 600 if "_full" in str(d) else 200 if "_2m" in str(d) else 100
     NZ = 2 * ZM
     points = points or design(name).points
     maps = {f"{m}_{w}": np.zeros((NR, NZ)) for m in ("stream", "birth", "entry") for w in ("trk", "ecal")}

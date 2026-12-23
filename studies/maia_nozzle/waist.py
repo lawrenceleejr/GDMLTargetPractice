@@ -1,0 +1,125 @@
+"""The waist itself, 0.85-2 m from the collision point.
+
+Traced through the whole nozzle, over 90% of the necked tip's hits last
+scattered in the 50 cm before the 3 mm waist, more than half in its last 5 cm
+and within 0.2 mm of the surface: beam halo grazes the funnel where 1-5 cm of
+tungsten is left before the pocket. Here the bore may be carved wider between
+the beam's 5 sigma line and 2 m, so the halo meets blunt faces instead. The bore
+never goes below the 5 sigma line (3 mm inside 1 m, 3 mrad beyond).
+
+Stage A is round 3's, cut at 2 m; the front and the neck are b024's.
+
+    python3 waist.py list
+    python3 waist.py run std ring105 ...      # work/hotspots_2m/<physics>/<name>
+    python3 waist.py table std                # results/waist_<physics>.json
+"""
+import json
+import os
+import sys
+import warnings
+from pathlib import Path
+
+import numpy as np
+
+import features as ft
+import hotspots as hs
+import nozzle as nzm
+import round2 as r2
+import shadow
+import staged
+
+OUT = hs.col.r2.WORK / "hotspots_2m"
+sc = nzm.stay_clear
+E = 0.1
+
+
+def bore(blocks, front=ft.FRONT, rp=1.65, end=200.0, rq=None):
+    """Front, then tungsten blocks [(z, r), ...]; r None = the 5 sigma line.
+    Pockets between them have radius rp inside 1 m and rq (rp) beyond."""
+    p = list(front)
+    for i, b in enumerate(blocks):
+        b = [(float(z), sc(z) if r is None else r) for z, r in b]
+        if i:
+            a, c = p[-1][0] + E, b[0][0] - E
+            r = rp if c <= 100 else (rq or rp)
+            p += [(a, r), (c, r)]
+        p += b
+    if p[-1][0] < end:
+        r = rq or rp
+        p += [(p[-1][0] + E, r), (end, r)]
+    return p
+
+
+N = [(41.0, 0.66), (66.0, 0.41)]
+BACK = [(150, None), (200, None)]
+
+
+def ring(z0, z1):
+    """A block on the 5 sigma line."""
+    return [(z0, None)] + ([(100, None)] if z0 < 100 < z1 else []) + [(z1, None)]
+
+
+W = {
+    "b024": bore([N, [(100, None), (200, None)]]),
+    # blunt waist rings, the funnel behind them recessed to 1.5 m
+    "ring105": bore([N, ring(100, 105), BACK]),
+    "ring115": bore([N, ring(100, 115), BACK]),
+    "ring90_105": bore([N, ring(90, 105), BACK]),
+    "ring90_110_200": bore([N, ring(90, 110)]),          # recessed to 2 m
+    # the funnel as it is, with tungsten behind its last centimetres
+    "thick90": bore([N, [(90, None), (100, None), (200, None)]]),
+    # several primary rings
+    "rings": bore([N, ring(95, 105), ring(140, 150), ring(190, 200)]),
+    # the waist further back
+    "ring150": bore([N, ring(140, 150)]),
+    "ring125": bore([N, ring(115, 130), BACK]),
+}
+
+
+class Tip(shadow.Tip):
+    def check(self):
+        """collimate.py's rules: the mouth may end in an edge, 3 mm of wall from 15 cm on."""
+        for z in np.minimum(np.arange(self.points[0][0], 200.01, 0.1), 200.0):
+            r, out = nzm._interp(self.points, z), self.outer(z)
+            assert z < 15 or r >= sc(z) - 1e-6, f"{self.label}: beam cut at {z}: {r}"
+            assert out - r >= (0.3 if z >= 15 else 0) - 1e-6, f"{self.label}: wall {out - r:.2f} cm at {z}"
+        return self
+
+
+def tip(name):
+    return Tip(W[name], label=name)
+
+
+def run(phys, names, jobs=4):
+    os.environ["GDMLTP_IMAGE_GEANT4"] = hs.IMAGE
+    for n in names:
+        tip(n).check()
+    staged.EXTRA = {**hs.PHYS[phys], **hs.LINEAGE}
+    for n in names:
+        r2.evaluate_tip(tip(n), OUT / phys / n, n_chunks=jobs, jobs=jobs)
+        print(n, "done", flush=True)
+
+
+def table(phys):
+    load = lambda d: dict(np.load(d / "result.npz", allow_pickle=True))
+    k4 = OUT / phys / "k4geo" if (OUT / phys / "k4geo" / "result.npz").exists() else r2.R2 / "ref_k4geo"
+    recs = {"k4geo": load(k4), **{n: load(OUT / phys / n) for n in W if (OUT / phys / n / "result.npz").exists()}}
+    a, b = hs.ratios(recs), hs.ratios({"b024": recs["b024"], **recs})
+    print(f"{phys}, 2 m staging: relative to b024 [to k4geo]")
+    for n in recs:
+        print(f"{n:15s}" + "  ".join(f"{k[:8]} {b[n][k][1]:5.2f}+-{b[n][k][2]:.2f} [{a[n][k][1]:.3f}+-{a[n][k][2]:.3f}]"
+                                     for k in ("trk_total", "ecal_n", "ecal_n_intime", "all_n")))
+    out = {n: {"points": W.get(n), "to_b024": b[n], "to_k4geo": a[n]} for n in recs}
+    (Path(r2.HERE) / "results" / f"waist_{phys}.json").write_text(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__":
+    warnings.filterwarnings("ignore")
+    a = sys.argv[1:]
+    if a[0] == "list":
+        for n in W:
+            tip(n).check(); print(n, [(z, round(r, 3)) for z, r in W[n]])
+    elif a[0] == "run":
+        run(a[1], a[2:] or list(W))
+    else:
+        table(a[1])
