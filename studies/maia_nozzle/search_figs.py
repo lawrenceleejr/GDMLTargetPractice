@@ -58,7 +58,7 @@ def tried(*names):
             c = INK if n != "b024" else RED
             sx, sy = (0, 0) if n == "b024" else (100 * e["to_b024"]["trk_total"][2] / kt, 100 * e["to_b024"]["ecal_n"][2] / ke)
             ax.errorbar(x, y, xerr=sx, yerr=sy, fmt="o", ms=4.5, color=c, lw=0.7)
-            at = {names[0]: ((-7, 8), "right"), names[-1]: ((8, -12), "left")}.get(n, ((6, 5), "left"))
+            at = {names[0]: ((-9, -16), "right"), names[-1]: ((8, -12), "left")}.get(n, ((6, 5), "left"))
             ax.annotate(n, (x, y), at[0], textcoords="offset points", fontsize=8, color=c, ha=at[1])
         else:
             ax.plot(x, y, "o", ms=3.2, mfc="w" if hand else GREY, mec=GREY, mew=0.7)
