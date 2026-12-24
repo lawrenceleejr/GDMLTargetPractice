@@ -71,6 +71,42 @@
   "events6": 4127.047380560049,
   "error_shrinks_to": 0.7679582005059907
  },
+ "hhh": {
+  "label": "HHH to 6b",
+  "group": "higgs",
+  "xsec_br_fb": 0.0007385620721658061,
+  "acc10": 0.09942857142857142,
+  "acc6": 0.2022857142857143,
+  "gain": 2.03448275862069,
+  "gain_err": 0.2459229236616699,
+  "events10": 0.7343417174677158,
+  "events6": 1.4940055631239735,
+  "error_shrinks_to": 0.7010887416930994
+ },
+ "ww": {
+  "label": "WW to 4 quarks",
+  "group": "multiboson",
+  "xsec_br_fb": 177.72684220676578,
+  "acc10": 0.2976,
+  "acc6": 0.4028,
+  "gain": 1.353494623655914,
+  "gain_err": 0.01793156555966034,
+  "events10": 528915.0824073349,
+  "events6": 715883.7204088526,
+  "error_shrinks_to": 0.8595511634463225
+ },
+ "ww_1tev": {
+  "label": "WW to 4 quarks, above 1 TeV",
+  "group": "multiboson",
+  "xsec_br_fb": 58.969766244204884,
+  "acc10": 0.2212176009644364,
+  "acc6": 0.33273056057866185,
+  "gain": 1.5040871934604905,
+  "gain_err": 0.045452346278391426,
+  "events10": 130451.50217976607,
+  "events6": 196210.43379626944,
+  "error_shrinks_to": 0.8153864558991449
+ },
  "zz": {
   "label": "ZZ to 4 leptons",
   "group": "multiboson",
@@ -111,13 +147,13 @@
   "label": "ZZ to H to bb, $\\geq$1 muon and both b seen",
   "group": "muon",
   "xsec_br_fb": 49.315200589242,
-  "acc10": 0.00865,
-  "acc6": 0.0321,
-  "gain": 3.710982658959537,
-  "gain_err": 0.24114861985152228,
-  "events10": 4265.764850969433,
-  "events6": 15830.179389146679,
-  "error_shrinks_to": 0.5191053890920646
+  "acc10": 0.0089,
+  "acc6": 0.0325,
+  "gain": 3.6516853932584272,
+  "gain_err": 0.2332371221691447,
+  "events10": 4389.052852442537,
+  "events6": 16027.44019150365,
+  "error_shrinks_to": 0.5233031185136907
  },
  "mmh_2": {
   "label": "ZZ to H, both muons seen",
