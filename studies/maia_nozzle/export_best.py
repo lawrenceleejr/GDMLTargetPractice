@@ -1,13 +1,17 @@
 """The chosen nozzle as files other people can load.
 
-    python3 export_best.py s017        # -> best/
+    python3 export_best.py 22tp            # -> best/
+    python3 export_best.py 22t alloy       # -> best/alloy/, the same bore in tungsten alloy
 
 best/Nozzle_10deg_opt.xml      replaces Nozzle_10deg_v0.xml in k4geo's MAIA_v0
 best/Beampipe_opt.xml          replaces Beampipe_o1_v01_02.xml: the trimmed tip needs
                                a beryllium cone to close the pipe, and the beam volume
                                has to follow the new bore
 best/nozzle_opt.gdml           both nozzles, pipe and cone, as simulated here
-best/best.json                 the twelve parameters, the bore, and how it scored
+best/best.json                 the bore, the material, and the volumes
+
+A shape in pure tungsten has it in the core up to 2 m only (k4geo's material "Tungsten");
+the core then becomes two volumes, NozzleW and NozzleWBack.
 
 Outer surface, borated liner, cladding and everything beyond 2 m are k4geo's.
 The XML is read back with the reader used for k4geo's own file and has to give
@@ -36,7 +40,7 @@ LINE = "Nozzle_rmin_kink + Nozzle_bore_slope*({z}*cm - Nozzle_kink_z)"
 
 
 def planes(points, sign=1):
-    """zplane lines of the tungsten core, tip to 595 cm."""
+    """zplane lines of the tungsten core: tip to 2 m, and 2 m to 595 cm."""
     s = "-" if sign < 0 else ""
     row = lambda z, a, b: f'            <zplane z="{s}{z}" rmin="{a}" rmax="{b}" />'
     out = []
@@ -46,20 +50,26 @@ def planes(points, sign=1):
             out.append(row(f"{zz}*cm" if z != 100 else "Nozzle_kink_z", rr, OUT_K.format(z=zz)))
         if z >= 100:
             out.append(row(f"{zz}*cm" if z != 100 else "Nozzle_kink_z", rr, CORE))
-    out.append(row("200*cm", LINE.format(z=200), CORE))              # k4geo's bore from here on
-    out.append(row("204.48824*cm", LINE.format(z=204.48824), CORE))
-    out.append(row("Nozzle_end_z", "Nozzle_rmin_end", "43*cm"))
-    return "\n".join(out)
+    back = [row("200*cm", LINE.format(z=200), CORE),                 # k4geo's bore from here on
+            row("204.48824*cm", LINE.format(z=204.48824), CORE), row("Nozzle_end_z", "Nozzle_rmin_end", "43*cm")]
+    return "\n".join(out), "\n".join(back)
 
 
-def nozzle_xml(name, points):
+def nozzle_xml(name, points, pure=False):
     t = nzm.K4GEO_XML.read_text()
     for side, sign in (("right", 1), ("left", -1)):
         pat = rf'(<detector name="NozzleW_{side}".*?<material name="Tungsten_Alloy"/>\n).*?(\n        </detector>)'
-        t, n = re.subn(pat, lambda m: m[1] + planes(points, sign) + m[2], t, flags=re.S)
+        front, back = planes(points, sign)
+        def body(m):
+            if not pure:
+                return m[1] + front + "\n" + back + m[2]
+            return (m[1].replace("Tungsten_Alloy", "Tungsten") + front + m[2] + "\n\n"
+                    + m[1].replace(f"NozzleW_{side}", f"NozzleWBack_{side}") + back + m[2])
+        t, n = re.subn(pat, body, t, flags=re.S)
         assert n == 1
     head = (f"<!-- MAIA nozzle with an optimised bore, shape {name} of GDMLTargetPractice/studies/maia_nozzle.\n"
             "     Only the two NozzleW polycones differ from Nozzle_10deg_v0.xml, and only inside |z| = 2 m.\n"
+            + ("     The core is pure tungsten up to 2 m and k4geo's alloy beyond.\n" if pure else "") +
             "     Nozzle_tip_zmax and Nozzle_rmin_tip no longer describe the tip: use it with Beampipe_opt.xml. -->\n")
     return head + t
 
@@ -109,6 +119,12 @@ def check(t):
     got = nzm.k4geo_polycones(BEST / "Nozzle_10deg_opt.xml")
     ref = nzm.k4geo_polycones()
     assert all(got[k] == ref[k] for k in ref if "NozzleW_" not in k), "liner or cladding changed"
+    pure = getattr(t, "material", "Tungsten_Alloy") == "Tungsten_Pure"
+    assert got["NozzleW_right"][0] == got["NozzleW_left"][0] == ("Tungsten" if pure else "Tungsten_Alloy")
+    for s in ("right", "left") if pure else ():
+        mat, q = got.pop(f"NozzleWBack_{s}")
+        assert mat == "Tungsten_Alloy"
+        got[f"NozzleW_{s}"] = (None, got[f"NozzleW_{s}"][1] + q)
     p, m = got["NozzleW_right"][1], got["NozzleW_left"][1]
     assert np.allclose([(-a, b, c) for a, b, c in m], p, atol=1e-9), "left is not the mirror of right"
     z = np.concatenate([np.arange(t.points[0][0] + 1e-3, 199.99, 0.0137), np.arange(200.01, 595, 0.37)])
@@ -135,18 +151,23 @@ def check(t):
     return {"tungsten_cm3": w, "tungsten_first_metre_cm3": zone, "pipe": P}
 
 
-def main(name):
+def main(name, sub=""):
+    global BEST
+    BEST = BEST / sub
     BEST.mkdir(exist_ok=True)
     t = pool.stored(name + "_pipe")
     t.check()
-    v = json.loads((pool.OUT / "std" / name / "vector.json").read_text())
-    (BEST / "Nozzle_10deg_opt.xml").write_text(nozzle_xml(name, t.points))
+    assert not getattr(t, "lining", None), "linings are not exported"
+    f = pool.OUT / "std" / name / "vector.json"
+    par = {"parameters": dict(zip(search.NAMES, json.loads(f.read_text())))} if f.exists() else {}
+    mat = getattr(t, "material", "Tungsten_Alloy")
+    (BEST / "Nozzle_10deg_opt.xml").write_text(nozzle_xml(name, t.points, mat == "Tungsten_Pure"))
     (BEST / "Beampipe_opt.xml").write_text(pipe_xml(name, t.points))
     (BEST / "nozzle_opt.gdml").write_text(r2.gdml(t))
     c = check(t)
     c.pop("pipe")
-    (BEST / "best.json").write_text(json.dumps({"shape": name, "parameters": dict(zip(search.NAMES, v)), "bore_cm": t.points, **c}, indent=1))
+    (BEST / "best.json").write_text(json.dumps({"shape": name, **par, "core_to_2m": mat, "bore_cm": t.points, **c}, indent=1))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])
