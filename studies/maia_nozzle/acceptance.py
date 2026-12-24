@@ -149,7 +149,7 @@ def table():
         A, B = a.mean(), b.mean()
         gain = B / A if A else math.inf
         # the 10 degree events are a subset of the 6 degree ones
-        err = math.sqrt((B - A) / n * (1 + (B - A) / A) / A) if A else math.nan
+        err = math.sqrt((B - A) / n * (1 + (B - A) / A)) / A if A else math.nan
         out[k] = {"label": lab, "group": g, "xsec_br_fb": xs, "acc10": A, "acc6": B, "gain": gain, "gain_err": err,
                   "events10": xs * A * LUMI, "events6": xs * B * LUMI, "error_shrinks_to": 1 / math.sqrt(gain)}
         print(f"{k:9s} {xs:10.4g} fb  acc {A:.4f} -> {B:.4f}  x{gain:.3f}+-{err:.3f}  events {xs * A * LUMI:10.4g} -> {xs * B * LUMI:10.4g}  "
