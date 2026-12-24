@@ -1,6 +1,6 @@
 """How narrow can the nozzle be before the detector is as full as with k4geo's 10 degrees?
 
-The bore of 22cp (or a variant) in a cone r = z tan(angle) that points at the
+The bore of 22c (or a variant), always in k4geo's machinable tungsten alloy, in a cone r = z tan(angle) that points at the
 collision point, solid tungsten until the cone meets the k4geo surface; beyond
 that point the k4geo layers. k4geo itself is 7.2 degrees wide at 2 m and 5.3 at
 5.95 m, so below 7.2 degrees the nozzle beyond 2 m slims down as well. The beam
@@ -15,7 +15,7 @@ r = 31 cm (7.65 degrees); 'wide' also counts an endcap that is extended down to 
     python3 narrow.py table std               # results/narrow_<physics>.json
     python3 narrow.py full c5                 # everything, no shortcuts: work/runs_ir_maps/<name>
 
-Names: c5 = 22cp's bore at 5 degrees; k8 = k4geo's bore at 8; a suffix names a variant of VAR.
+Names: c5 = 22c's bore at 5 degrees; k8 = k4geo's bore at 8; a suffix names a variant of VAR.
 """
 import json
 import math
@@ -40,7 +40,7 @@ eta = lambda deg: -math.log(math.tan(math.radians(deg) / 2))
 
 
 def blocks_of(name):
-    """22cp's blocks [(z, r or None = the beam's clear line)...] and pocket radius; variants of them."""
+    """22c's blocks [(z, r or None = the beam's clear line)...] and pocket radius; variants of them."""
     front = [(20.0, 3.4605), (23.0, 3.3805), (44.062, 0.8)]
     neck = [(44.162, 0.758), (61.577, 0.391)]
     ring = [(75.0, 0.4), (100.0, 0.3), (110.014, None)]
@@ -80,7 +80,7 @@ def trim(points, a):
 
 
 class Tip(round4.Tip):
-    def __init__(self, points, angle, label="", material="Tungsten_Pure"):
+    def __init__(self, points, angle, label="", material="Tungsten_Alloy"):
         super().__init__(points, label=label, material=material)
         self.angle, self.solid_mid = angle, True
         self.t = math.tan(math.radians(angle))
@@ -167,7 +167,7 @@ def table(phys):
     out = {}
     for d in sorted((P.OUT / phys).glob("*/shape.json")):
         s = json.loads(d.read_text())
-        if s.get("angle", 10) == 10 and d.parent.name != "22cp":
+        if s.get("angle", 10) == 10 and d.parent.name != "22c":
             continue
         a, w = score(d.parent, s["angle"])
         l, e = search.loss(a, ref)

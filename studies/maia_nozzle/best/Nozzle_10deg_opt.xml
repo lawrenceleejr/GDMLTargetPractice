@@ -1,6 +1,5 @@
-<!-- MAIA nozzle with an optimised bore, shape 22cp of GDMLTargetPractice/studies/maia_nozzle.
+<!-- MAIA nozzle with an optimised bore, shape 22c of GDMLTargetPractice/studies/maia_nozzle.
      Only the two NozzleW polycones differ from Nozzle_10deg_v0.xml, and only inside |z| = 2 m.
-     The core is pure tungsten up to 2 m and k4geo's alloy beyond.
      Nozzle_tip_zmax and Nozzle_rmin_tip no longer describe the tip: use it with Beampipe_opt.xml. -->
 <lccdd>
     <!--  Definition of global dictionary constants          -->
@@ -37,7 +36,7 @@
         
         <detector name="NozzleW_right" type="DD4hep_PolyconeSupport" vis="NozzleWVis" region="NozzleRegion">
             <comment>Internal part of the nozzle: Tungsten</comment>
-            <material name="Tungsten"/>
+            <material name="Tungsten_Alloy"/>
             <zplane z="20*cm" rmin="3.46054*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(20*cm - Nozzle_zmin)" />
             <zplane z="23*cm" rmin="3.38054*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(23*cm - Nozzle_zmin)" />
             <zplane z="44.062*cm" rmin="0.80000*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(44.062*cm - Nozzle_zmin)" />
@@ -59,11 +58,6 @@
             <zplane z="195*cm" rmin="0.58404*cm" rmax="13.47473619*cm" />
             <zplane z="195.1*cm" rmin="1.65000*cm" rmax="13.47473619*cm" />
             <zplane z="200*cm" rmin="1.65000*cm" rmax="13.47473619*cm" />
-        </detector>
-
-<detector name="NozzleWBack_right" type="DD4hep_PolyconeSupport" vis="NozzleWVis" region="NozzleRegion">
-            <comment>Internal part of the nozzle: Tungsten</comment>
-            <material name="Tungsten_Alloy"/>
             <zplane z="200*cm" rmin="Nozzle_rmin_kink + Nozzle_bore_slope*(200*cm - Nozzle_kink_z)" rmax="13.47473619*cm" />
             <zplane z="204.48824*cm" rmin="Nozzle_rmin_kink + Nozzle_bore_slope*(204.48824*cm - Nozzle_kink_z)" rmax="13.47473619*cm" />
             <zplane z="Nozzle_end_z" rmin="Nozzle_rmin_end" rmax="43*cm" />
@@ -71,7 +65,7 @@
 
         <detector name="NozzleW_left" type="DD4hep_PolyconeSupport" vis="NozzleWVis" region="NozzleRegion">
             <comment>Internal part of the nozzle: Tungsten</comment>
-            <material name="Tungsten"/>
+            <material name="Tungsten_Alloy"/>
             <zplane z="-20*cm" rmin="3.46054*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(20*cm - Nozzle_zmin)" />
             <zplane z="-23*cm" rmin="3.38054*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(23*cm - Nozzle_zmin)" />
             <zplane z="-44.062*cm" rmin="0.80000*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(44.062*cm - Nozzle_zmin)" />
@@ -93,11 +87,6 @@
             <zplane z="-195*cm" rmin="0.58404*cm" rmax="13.47473619*cm" />
             <zplane z="-195.1*cm" rmin="1.65000*cm" rmax="13.47473619*cm" />
             <zplane z="-200*cm" rmin="1.65000*cm" rmax="13.47473619*cm" />
-        </detector>
-
-<detector name="NozzleWBack_left" type="DD4hep_PolyconeSupport" vis="NozzleWVis" region="NozzleRegion">
-            <comment>Internal part of the nozzle: Tungsten</comment>
-            <material name="Tungsten_Alloy"/>
             <zplane z="-200*cm" rmin="Nozzle_rmin_kink + Nozzle_bore_slope*(200*cm - Nozzle_kink_z)" rmax="13.47473619*cm" />
             <zplane z="-204.48824*cm" rmin="Nozzle_rmin_kink + Nozzle_bore_slope*(204.48824*cm - Nozzle_kink_z)" rmax="13.47473619*cm" />
             <zplane z="-Nozzle_end_z" rmin="Nozzle_rmin_end" rmax="43*cm" />

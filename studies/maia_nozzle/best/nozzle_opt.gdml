@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- MAIA nozzle, round-2 tip {'points': [(20.0, 3.4605396141692997), (23.0, 3.3805396141692996), (44.062, 0.8), (44.162, 0.758), (61.577, 0.391), (61.677, 1.65), (74.9, 1.65), (75.0, 0.4), (100.0, 0.3), (110.014, 0.3299408484848485), (110.114, 1.65), (139.29, 1.65), (139.39, 0.41777212121212115), (149.273, 0.4473212929292929), (149.373, 1.65), (172.0, 1.65), (172.1, 0.5155717171717171), (195.0, 0.584040404040404), (195.1, 1.65), (200.0, 1.65)], 'angle': 10.0, 'label': '22cp_pipe', 'lining': None, 'material': 'Tungsten_Pure'}; studies/maia_nozzle/round2.py -->
+<!-- MAIA nozzle, round-2 tip {'points': [(20.0, 3.4605396141692997), (23.0, 3.3805396141692996), (44.062, 0.8), (44.162, 0.758), (61.577, 0.391), (61.677, 1.65), (74.9, 1.65), (75.0, 0.4), (100.0, 0.3), (110.014, 0.3299408484848485), (110.114, 1.65), (139.29, 1.65), (139.39, 0.41777212121212115), (149.273, 0.4473212929292929), (149.373, 1.65), (172.0, 1.65), (172.1, 0.5155717171717171), (195.0, 0.584040404040404), (195.1, 1.65), (200.0, 1.65)], 'angle': 10.0, 'label': '22c_pipe', 'lining': None, 'material': 'Tungsten_Alloy'}; studies/maia_nozzle/round2.py -->
 <gdml>
   <materials>
     <element name="H_e"  formula="H"  Z="1"><atom unit="g/mole" value="1.00794"/></element>
@@ -180,13 +180,13 @@
     <volume name="BlockBCH_right"><materialref ref="BCH2"/><solidref ref="BlockBCH_right_s"/></volume>
     <volume name="MidWCladding_right"><materialref ref="Tungsten_Alloy"/><solidref ref="MidWCladding_right_s"/></volume>
     <volume name="BlockWCladding_right"><materialref ref="Tungsten_Alloy"/><solidref ref="BlockWCladding_right_s"/></volume>
-    <volume name="TipW_right"><materialref ref="Tungsten_Pure"/><solidref ref="TipW_right_s"/></volume>
+    <volume name="TipW_right"><materialref ref="Tungsten_Alloy"/><solidref ref="TipW_right_s"/></volume>
     <volume name="BlockW_left"><materialref ref="Tungsten_Alloy"/><solidref ref="BlockW_left_s"/></volume>
     <volume name="MidBCH_left"><materialref ref="BCH2"/><solidref ref="MidBCH_left_s"/></volume>
     <volume name="BlockBCH_left"><materialref ref="BCH2"/><solidref ref="BlockBCH_left_s"/></volume>
     <volume name="MidWCladding_left"><materialref ref="Tungsten_Alloy"/><solidref ref="MidWCladding_left_s"/></volume>
     <volume name="BlockWCladding_left"><materialref ref="Tungsten_Alloy"/><solidref ref="BlockWCladding_left_s"/></volume>
-    <volume name="TipW_left"><materialref ref="Tungsten_Pure"/><solidref ref="TipW_left_s"/></volume>
+    <volume name="TipW_left"><materialref ref="Tungsten_Alloy"/><solidref ref="TipW_left_s"/></volume>
     <volume name="Detector"><materialref ref="Vacuum"/><solidref ref="Detector_s"/></volume>
     <volume name="BeamPipe"><materialref ref="Beryllium"/><solidref ref="BeamPipe_s"/></volume>
     <volume name="PipeCone_right"><materialref ref="Beryllium"/><solidref ref="PipeCone_right_s"/></volume>

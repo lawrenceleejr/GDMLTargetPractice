@@ -1,6 +1,6 @@
 {
- "shape": "22cp",
- "core_to_2m": "Tungsten_Pure",
+ "shape": "22c",
+ "core_to_2m": "Tungsten_Alloy",
  "bore_cm": [
   [
    20.0,
