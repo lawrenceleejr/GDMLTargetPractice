@@ -211,8 +211,8 @@ def overlaps(text, n=40000):
     """Solids that overlap or are inside out at n random z, read from the GDML text."""
     S = {}
     for m in re.finditer(r'<polycone name="(\w+)_s".*?</polycone>', text, re.S):
-        S[m[1]] = sorted(tuple(float(re.search(k + r'="([-\d.eE+]+)"', l)[1]) for k in ("z", "rmin", "rmax"))
-                         for l in re.findall(r"<zplane[^>]*>", m[0]))
+        p = [tuple(float(re.search(k + r'="([-\d.eE+]+)"', l)[1]) for k in ("z", "rmin", "rmax")) for l in re.findall(r"<zplane[^>]*>", m[0])]
+        S[m[1]] = p if p[0][0] < p[-1][0] else p[::-1]
     bad = set()
     for z in np.random.default_rng(1).uniform(-594.9, 594.9, n):
         iv = []
