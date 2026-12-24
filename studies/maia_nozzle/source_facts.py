@@ -13,7 +13,7 @@ import pool as P
 from hepmc_io import read_events
 
 HERE = Path(__file__).resolve().parent
-EDGES = [0.06, 5.95, 14.7, 33.2, 44.0, 69.0, 161.3]          # nozzle, first three quads, IQD1, IQF2, chicane, straight
+EDGES = [0.06, 5.96, 14.7, 33.2, 44.0, 69.0, 161.3]          # nozzle, first three quads, IQD1, IQF2, chicane, straight
 LABELS = ["inside the nozzle", "first three quads", "IQD1 quads", "IQF2 quads", "chicane dipoles", "straight"]
 
 d = np.load(HERE / "work/source_ir/decays.npz")
