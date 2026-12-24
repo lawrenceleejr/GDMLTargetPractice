@@ -1,4 +1,4 @@
-<!-- Beam pipe for Nozzle_10deg_opt.xml (shape 22t), from Beampipe_o1_v01_02.xml. -->
+<!-- Beam pipe for Nozzle_10deg_opt.xml (shape 22c), from Beampipe_o1_v01_02.xml. -->
 <lccdd>
     <!--  Definition of global dictionary constants          -->
     <define>
@@ -83,8 +83,6 @@
             <zplane z="139.39*cm" rmin="0" rmax="0.41777*cm - env_safety" />
             <zplane z="149.273*cm" rmin="0" rmax="0.44732*cm - env_safety" />
             <zplane z="149.373*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="157.223*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="157.323*cm" rmin="0" rmax="0.47139*cm - env_safety" />
             <zplane z="172*cm" rmin="0" rmax="1.65000*cm - env_safety" />
             <zplane z="172.1*cm" rmin="0" rmax="0.51557*cm - env_safety" />
             <zplane z="195*cm" rmin="0" rmax="0.58404*cm - env_safety" />
@@ -110,8 +108,6 @@
             <zplane z="-139.39*cm" rmin="0" rmax="0.41777*cm - env_safety" />
             <zplane z="-149.273*cm" rmin="0" rmax="0.44732*cm - env_safety" />
             <zplane z="-149.373*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="-157.223*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="-157.323*cm" rmin="0" rmax="0.47139*cm - env_safety" />
             <zplane z="-172*cm" rmin="0" rmax="1.65000*cm - env_safety" />
             <zplane z="-172.1*cm" rmin="0" rmax="0.51557*cm - env_safety" />
             <zplane z="-195*cm" rmin="0" rmax="0.58404*cm - env_safety" />

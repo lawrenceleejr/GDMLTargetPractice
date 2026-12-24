@@ -1,4 +1,4 @@
-<!-- MAIA nozzle with an optimised bore, shape 22t of GDMLTargetPractice/studies/maia_nozzle.
+<!-- MAIA nozzle with an optimised bore, shape 22c of GDMLTargetPractice/studies/maia_nozzle.
      Only the two NozzleW polycones differ from Nozzle_10deg_v0.xml, and only inside |z| = 2 m.
      Nozzle_tip_zmax and Nozzle_rmin_tip no longer describe the tip: use it with Beampipe_opt.xml. -->
 <lccdd>
@@ -53,8 +53,6 @@
             <zplane z="139.39*cm" rmin="0.41777*cm" rmax="13.47473619*cm" />
             <zplane z="149.273*cm" rmin="0.44732*cm" rmax="13.47473619*cm" />
             <zplane z="149.373*cm" rmin="1.65000*cm" rmax="13.47473619*cm" />
-            <zplane z="157.223*cm" rmin="1.65000*cm" rmax="13.47473619*cm" />
-            <zplane z="157.323*cm" rmin="0.47139*cm" rmax="13.47473619*cm" />
             <zplane z="172*cm" rmin="1.65000*cm" rmax="13.47473619*cm" />
             <zplane z="172.1*cm" rmin="0.51557*cm" rmax="13.47473619*cm" />
             <zplane z="195*cm" rmin="0.58404*cm" rmax="13.47473619*cm" />
@@ -84,8 +82,6 @@
             <zplane z="-139.39*cm" rmin="0.41777*cm" rmax="13.47473619*cm" />
             <zplane z="-149.273*cm" rmin="0.44732*cm" rmax="13.47473619*cm" />
             <zplane z="-149.373*cm" rmin="1.65000*cm" rmax="13.47473619*cm" />
-            <zplane z="-157.223*cm" rmin="1.65000*cm" rmax="13.47473619*cm" />
-            <zplane z="-157.323*cm" rmin="0.47139*cm" rmax="13.47473619*cm" />
             <zplane z="-172*cm" rmin="1.65000*cm" rmax="13.47473619*cm" />
             <zplane z="-172.1*cm" rmin="0.51557*cm" rmax="13.47473619*cm" />
             <zplane z="-195*cm" rmin="0.58404*cm" rmax="13.47473619*cm" />
