@@ -88,9 +88,9 @@ def bore(name):
 
 def trim(points, a):
     """The bore where the narrower cone leaves WALL of tungsten, from the new tip on."""
-    t = math.tan(math.radians(a))
-    z0 = max(points[0][0], nzm.BEAMPIPE_ROUT_CM / t + 0.2)
-    lid = lambda z: t * z - WALL
+    o = cone(a)
+    z0 = max(points[0][0], z_of(a, nzm.BEAMPIPE_ROUT_CM) + 0.2)
+    lid = lambda z: o(z) - WALL
     r = lambda z: nzm._interp(points, z)
     zs = sorted({z for z, _ in points if z > z0 + 1} | {z0 + 1})
     for (u, a_), (v, b_) in zip(points, points[1:]):        # where the bore meets the lid
@@ -99,7 +99,28 @@ def trim(points, a):
             z = u + (v - u) * f / (f - g)
             if z > z0 + 1.01 and min(abs(z - q) for q in zs) > 1e-3:
                 zs.append(z)
-    return [(z0, min(r(z0), t * z0 - LIP))] + [(z, min(r(z), lid(z))) for z in sorted(zs)]
+    return [(z0, min(r(z0), o(z0) - LIP))] + [(z, min(r(z), lid(z))) for z in sorted(zs)]
+
+
+def plain(points, a, face):
+    """No thin lip: the funnel's straight line runs on until it leaves face [cm] of tungsten below the cone."""
+    (u, p), (v, q) = points[1], points[2]
+    line, o = lambda z: p + (z - u) * (q - p) / (v - u), cone(a)
+    lo, hi = 10.0, v
+    for _ in range(60):
+        m = (lo + hi) / 2
+        lo, hi = (m, hi) if o(m) - line(m) < face else (lo, m)
+    return [(hi, line(hi))] + points[2:]
+
+
+def cone(a):
+    """Outer surface of a cone of a degrees from the collision point, inside k4geo's."""
+    return lambda z: min(math.tan(math.radians(a)) * z, K4.r_out(z))
+
+
+def z_of(a, r):
+    """Where that surface has radius r (in front of 1 m)."""
+    return max(r / math.tan(math.radians(a)), K4.z_tip + (r - K4.r_tip) / math.tan(math.radians(10)))
 
 
 class Tip(round4.Tip):
@@ -155,7 +176,7 @@ class Tip(round4.Tip):
             solids.append(nzm._polycone(name + "_s", planes, mirror))
             vols.append(f'    <volume name="{name}"><materialref ref="{mat}"/><solidref ref="{name}_s"/></volume>')
             places.append(f'      <physvol name="{name}_pv"><volumeref ref="{name}"/></physvol>')
-        z_in, z_out = nzm.BEAMPIPE_RIN_CM / self.t, nzm.BEAMPIPE_ROUT_CM / self.t
+        z_in, z_out = z_of(self.angle, nzm.BEAMPIPE_RIN_CM), z_of(self.angle, nzm.BEAMPIPE_ROUT_CM)
         pcs = K4.polycones()
         for side, mirror in (("right", False), ("left", True)):
             if self.layered:
@@ -171,8 +192,8 @@ class Tip(round4.Tip):
                     if key == "NozzleW":                     # the part behind the step at 1 m
                         pl = pl[[i for i, q in enumerate(pl) if abs(q[0] - 100.0) < 1e-9][-1]:]
                     add(f"{name}_{side}", mat, r2._clip(pl, zs, 595.0), mirror)
-            add(f"PipeCone_{side}", "Beryllium", [(z, self.t * z - 0.1 - EPS, self.t * z - EPS) for z in (z_in + EPS, z0 - EPS)], mirror)
-        d = [(z_out, nzm.BEAMPIPE_ROUT_CM + EPS)] + [(z, self.outer(z) + EPS) for z in sorted({self.z_meet, 595.0})]
+            add(f"PipeCone_{side}", "Beryllium", [(z, self.outer(z) - 0.1 - EPS, self.outer(z) - EPS) for z in (z_in + EPS, z0 - EPS)], mirror)
+        d = [(z_out, nzm.BEAMPIPE_ROUT_CM + EPS)] + [(z, self.outer(z) + EPS) for z in sorted({100.0, self.z_meet, 595.0})]
         add("Detector", "Vacuum", [(z, r, nzm.DETECTOR_RMAX_CM) for z, r in [(-z, r) for z, r in reversed(d)] + d])
         solids.append(f'    <tube name="BeamPipe_s" rmin="{nzm.BEAMPIPE_RIN_CM}" rmax="{nzm.BEAMPIPE_ROUT_CM}" '
                       f'z="{2 * (z_in - EPS):.6f}" deltaphi="360" aunit="deg" lunit="cm"/>')
@@ -187,6 +208,8 @@ class Tip(round4.Tip):
 
 def tip(name):
     kind, a, var = re.fullmatch(r"([ckn])([\d.]+)(\w*)", name).groups()
+    if var[-1:] in ("x", "y"):                               # x: no lip, the funnel ends in an edge; y: in a face of 1 cm
+        return Tip(plain(bore(var[:-1]), float(a), {"x": LIP, "y": 1.0}[var[-1]]), float(a), name, layered=True)
     if kind == "k":
         return Tip(trim(waist.W["k4geo"], float(a)), float(a), name, "Tungsten_Alloy")
     return Tip(trim(bore(var), float(a)), float(a), name, layered=kind == "n")
@@ -227,12 +250,21 @@ def overlaps(text, n=40000):
     return bad
 
 
+def versus(phys, ref, *names):
+    """Hits relative to another shape, electron by electron."""
+    b = P.score(P.OUT / phys / ref)
+    for n in names:
+        a = P.score(P.OUT / phys / n)
+        l, e = search.loss(a, b)
+        print(f"{n:6s} / {ref}: all three {np.exp(l):.3f}+-{np.exp(l) * e:.3f}  " + "  ".join(f"{k} {v[1]:.3f}+-{v[2]:.3f}" for k, v in P.ratio(a, b).items() if k in search.GOAL))
+
+
 def table(phys):
     ref, _ = score(P.OUT / phys / "k4geo", 10)
     out = {}
     for d in sorted((P.OUT / phys).glob("*/shape.json")):
         s = json.loads(d.read_text())
-        if s.get("angle", 10) == 10 and d.parent.name != "22c":
+        if s.get("angle", 10) == 10 and d.parent.name[0] != "n" and d.parent.name != "22c":
             continue
         a, w = score(d.parent, s["angle"])
         l, e = search.loss(a, ref)
@@ -256,6 +288,8 @@ if __name__ == "__main__":
     elif a[0] == "run":
         for n in a[2:]:
             P.run(a[1], {n: tip(n).check()})
+    elif a[0] == "versus":
+        versus(*a[1:])
     elif a[0] == "table":
         table(a[1])
     elif a[0] == "export":
