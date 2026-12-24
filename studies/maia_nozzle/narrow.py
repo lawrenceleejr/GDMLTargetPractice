@@ -41,15 +41,32 @@ eta = lambda deg: -math.log(math.tan(math.radians(deg) / 2))
 
 def blocks_of(name):
     """22c's blocks [(z, r or None = the beam's clear line)...] and pocket radius; variants of them."""
-    front = [(20.0, 3.4605), (23.0, 3.3805), (44.062, 0.8)]
     neck = [(44.162, 0.758), (61.577, 0.391)]
     ring = [(75.0, 0.4), (100.0, 0.3), (110.014, None)]
     r2_, r3 = [(139.39, None), (149.273, None)], [(172.1, None), (195.0, None)]
-    v = {"": ([neck, ring, r2_, r3], 1.65), **VAR}[name]
-    return front, *v
+    v = {"": ([neck, ring, r2_, r3], 1.65, (44.062, 0.8)), "p": ([neck, ring, r2_, r3], 0.9, (44.062, 0.8)), **VAR}[name]
+    return [(20.0, 3.4605), (23.0, 3.3805), v[2]], v[0], v[1]
 
 
-VAR = {}
+def back(z0, l0, *rings, rp=1.65, rf=0.8, dr=0.367, rim=0.391):
+    """The blocks further back, where a narrow cone is thicker: the neck from z0 over l0,
+    narrowing to rim, then rings (z0, z1) on the beam's clear line."""
+    out = [[(z0 + 0.1, rim + dr), (z0 + l0, max(rim, waist.sc(z0 + l0) + 0.02))]]
+    for a, b in rings:
+        r = [(a, 0.4 if a < 95 else None)] + ([(100.0, 0.3)] if a < 100 < b else []) + [(b, None)]
+        out.append(r)
+    return out, rp, (z0, rf)
+
+
+VAR = {
+    "a": back(60, 18, (92, 127), (150, 162), (178, 195)),               # everything 16 cm back
+    "b": back(75, 20, (110, 145), (165, 195)),                          # 30 cm back, two rings
+    "c": back(88, 22, (130, 165), (180, 195)),                          # stretched like the cone's thickness
+    "ap": back(60, 18, (92, 127), (150, 162), (178, 195), rp=0.9),      # shallow pockets: thicker walls
+    "bp": back(75, 20, (110, 145), (165, 195), rp=0.9),
+    "bw": back(75, 20, (110, 145), (165, 195), rf=2.0),                 # a wide front
+    "o": ([[(100.0, 0.3), (135.0, None)], [(155.0, None), (195.0, None)]], 1.65, (99.9, 0.8)),   # no neck, open to 1 m
+}
 
 
 def bore(name):
