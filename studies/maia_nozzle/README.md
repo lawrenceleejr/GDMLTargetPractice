@@ -11,7 +11,7 @@ The nozzle under study is the MAIA nozzle from
 `MuColl/MAIA/compact/MAIA_v0/Nozzle_10deg_v0.xml` (used by MAIA_v0 and
 MAIA_v1), vendored in `k4geo/` with the commit in `k4geo/PROVENANCE`.
 
-## Current best: shape 22c (`best/`)
+## Current best: shape 22c, now with a blunt tip (`best/`)
 
 Everything from "Results" on is the earlier part of the study, with a simpler source and
 looser goals. The present best nozzle keeps the 10° cone and has an open front, a neck and
@@ -25,6 +25,11 @@ ruled out**). Its hits, relative to the k4geo default:
 | the same, in time | 0.017 ± 0.002 | 0.013 ± 0.002 | 0.023 ± 0.003 |
 | weight, both nozzles | 58.22 t (-0.1%) | | |
 | estimated cost | 17.1 M$ (-0.01 M$) at 300 $/kg | | |
+
+The thin lip that 22c has along the cone is gone from the exported files (`n10y`, and `n6y` in a
+6° cone): the search required it but it does not help (hits without it: × 1.15 ± 0.25 at 10°,
+× 0.84 ± 0.07 at 6°; `narrow.py versus std n6 n6y`). The table is for 22c with the lip; the checks
+on the blunt shapes are being repeated.
 
 How it was found: `collimate_bo.py` (neck), `hotspots.py` and `features.py` (rings), `search.py`
 (12 parameters), `round4.py` (third ring, linings). Checks: `winner.py full`,
