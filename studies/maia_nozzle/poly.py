@@ -128,7 +128,9 @@ def table(phys, base="k4geo"):
         r = {k: list(v[1:3]) for k, v in P.ratio(P.score(OUT / phys / n), ref).items() if k in search.GOAL}
         r |= {k: [float(sum(v[s].sum() for s in "pr") / sum(L[base][k][s].sum() for s in "pr")), float((bt(v) / bt(L[base][k])).std())] for k, v in L[n].items()}
         out[n] = r
-        print(f"{n:12s}" + "  ".join(f"{k} {v[0]:.2f}+-{v[1]:.2f}" for k, v in r.items() if k not in ("neq inside 60 cm", "neq beyond 2 m", "photon energy")))
+        short = {"trk_total": "trk", "ecal_n": "ecal", "ecal_n_intime": "in time"}
+        print(f"{n:15s}" + "  ".join(f"{short.get(k, k).replace(', into the detector', '')} {v[0]:.2f}+-{v[1]:.2f}" for k, v in r.items()
+                                     if k in short or k.endswith("detector")) + f"  (energy, all {r['energy'][0]:.2f})")
     (RES / f"poly_{phys}_{base}.json").write_text(json.dumps(out, indent=1))
 
 

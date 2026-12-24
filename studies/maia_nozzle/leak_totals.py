@@ -21,24 +21,40 @@ HARD = [.01, .001, .0002, .002, .02, .06, .12, .3, .5, .65, .75, 1, 1.05, 1.15, 
 F = Path(__file__).resolve().parent / "results" / "leak_totals.json"
 
 
-def columns(q):
+def far(q, angle):
+    """Does the straight line of flight meet the opposite nozzle? Such a particle never crosses the detector
+    proper; it leaves the near nozzle's bore or face and showers in the far one."""
+    import nozzle as nzm
+    k4 = nzm.Nozzle()
+    zz = np.r_[np.linspace(6 if angle == 10 else 2.3 / np.tan(np.radians(angle)), 100, 60), np.linspace(105, 595, 50)]
+    R = 10 * np.array([k4.r_out(z) if angle == 10 else min(np.tan(np.radians(angle)) * z, k4.r_out(z)) for z in zz])
+    x, y, z, px, py, pz = (q[c].to_numpy()[:, None] for c in ("x_mm", "y_mm", "z_mm", "px", "py", "pz"))
+    side = -np.sign(z)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        s = (side * 10 * zz - z) / pz
+        r = np.hypot(x + s * px, y + s * py)
+    return ((s > 0) & (r < R)).any(1)
+
+
+def columns(q, angle=10.0):
     p, e, w, z = q.pdg.abs().to_numpy(), q.ke_MeV.to_numpy(), q.weight.to_numpy(), q.z_mm.abs().to_numpy()
     n = (p == 2112) * w
     d = n * np.interp(np.log(np.maximum(e, 1e-9)), np.log(KE), HARD)
     return {"neutrons": n, "neq": d, "neq inside 60 cm": d * (z < 600), "neq 60-100 cm": d * ((z >= 600) & (z < 1000)),
             "neq 1-2 m": d * ((z >= 1000) & (z < 2000)), "neq beyond 2 m": d * (z >= 2000), "photons": (p == 22) * w,
-            "energy": e * w, "photon energy": (p == 22) * e * w}
+            "energy": e * w, "photon energy": (p == 22) * e * w, **{k + ", into the detector": v * ~far(q, angle) for k, v in
+            (("neutrons", n), ("neq", d), ("photons", (p == 22) * w), ("energy", e * w))}}
 
 
 def score(a, base=P.OUT):
     phys, name = a
     m = np.load(P.OUT / "pool.npz")
     n = {"p": min(P.N_POOL or 10 ** 9, len(m["e"])), "r": int(m["n_rest"])}
-    out = {}
+    out, angle = {}, json.loads((base / phys / name / "shape.json").read_text()).get("angle", 10.0)
     for tag, _, ids in P.pieces():
         q = pd.read_csv(base / phys / name / tag / "run" / "lineage_leaks.csv")
         f = 1.0 if tag[0] == "r" else len(m["e"]) / n["p"] / P.FACTOR
-        for k, v in columns(q).items():
+        for k, v in columns(q, angle).items():
             out.setdefault(k, {s: np.zeros(n[s], "f4") for s in "pr"})[tag[0]] += np.bincount(ids[q.event.to_numpy()], v * f, minlength=n[tag[0]]).astype("f4")
     return out
 
