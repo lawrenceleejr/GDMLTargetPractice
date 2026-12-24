@@ -103,6 +103,7 @@ def shapes():
         "g5_s022": Tip(S22, "g5_s022", g(0.5, "front", "pockets")),
         "third": Tip([p for p in S17 if p[0] < 199] + [(172.0, 1.65), (172.1, waist.sc(172.1)), (195.0, waist.sc(195.0)), (195.1, 1.65), (200.0, 1.65)], "third"),
         "pure": Tip(S17, "pure", material="Tungsten_Pure"),
+        "k4pure": Tip(waist.W["k4geo"], "k4pure", material="Tungsten_Pure"),        # what the metal alone does for the default
     }
 
 
@@ -150,7 +151,7 @@ def final(names):
         q = {k: v[seen:] for k, v in r["p"].items()}
         return {"p": q, "r": {k: np.zeros(1) for k in P.KEYS}, "scale": n / (n - seen) / P.FACTOR}
     for lab, phys, n_pool, part in (("unseen", "std", 0, half), ("std", "std", 0, lambda r: r), ("hp", "hp", seen, lambda r: r)):
-        rec = {k: part(P.score(P.OUT / phys / k, n_pool)) for k in ("k4geo", "s017", "s022", *names) if (P.OUT / phys / k / "rest8").exists()}
+        rec = {k: part(P.score(P.OUT / phys / k, n_pool)) for k in dict.fromkeys(("k4geo", "s017", "s022", "k4pure", *names)) if (P.OUT / phys / k / "rest8").exists()}
         for k, r in rec.items():
             for ref in ("s017", "k4geo"):
                 if k == ref:
