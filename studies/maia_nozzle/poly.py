@@ -8,6 +8,8 @@ k4geo's BCH2 carries the atom ratios of BCH2 as mass fractions: 50 % hydrogen by
 polyethylene holds. A name ending in _r (any nozzle, k4geo too) has real polyethylene with 10 % boron
 instead; one ending in _z also has zirconium hydride with 5 % boron carbide up to 2.2 m.
 
+    python3 poly.py full k4geo_r                      # everything, no shortcuts: work/runs_ir_maps/<name>
+    python3 poly.py compare p8p_25_1_62_r             # against k4geo_r: results/poly_full.json
     python3 poly.py list p6_40_1_62_r
     POOL_N=800 python3 poly.py run std k4geo_r n6y_r p6_40_1_62_r
     POOL_N=800 python3 poly.py table std k4geo_r      # results/poly_std_k4geo_r.json
@@ -28,6 +30,7 @@ import pool as P
 import search
 
 hs.LINEAGE.update(lineage_pdg=[22, 11, -11, 2112], lineage_max_ns=round(hs.T_IP + 1000))
+hs.PHYS["hp"]["kill_after_ns"] = round(hs.T_IP + 1000)          # neutrons arrive late
 OUT, POCKET = P.r2.WORK / "pool_n", 1.65
 RES = Path(__file__).resolve().parent / "results"
 
@@ -134,6 +137,49 @@ def table(phys, base="k4geo"):
     (RES / f"poly_{phys}_{base}.json").write_text(json.dumps(out, indent=1))
 
 
+class Whole:
+    """For evaluate.evaluate: the whole nozzle, k4geo beyond 1 m included."""
+    def __init__(self, name):
+        self.t = tip(name).check() if name != "k4geo_r" else None
+
+    def write(self, path):
+        k = nzm.gdml(narrow.K4) if self.t is None else self.t.gdml()
+        path.write_text(k if self.t else re.sub(r'<material name="BCH2".*?</material>', REAL, k, flags=re.S))
+
+    def to_dict(self):
+        return self.t.to_dict() if self.t else {"label": "k4geo_r"}
+
+
+def full(name):
+    import evaluate as ev
+    import winner as W
+    ev.evaluate(Whole(name), W.L.chunks()[0], W.RUNS / name)
+
+
+def compare(*names, base="k4geo_r"):
+    """Hits, neutrons, damage and energy per event from the full simulations, relative to k4geo_r."""
+    import pandas as pd
+    import winner as W
+    n = sum(c[2] for c in W.L.chunks()[0])
+    nd = W.L and __import__("standard_figs").n_decays_of(W.L.SRC, n)
+    t = W.occ.bunch_times(W.L.SRC / "source.hepmc", n)
+    S = {}
+    for k in dict.fromkeys((base, *names)):
+        r = dict(np.load(W.RUNS / k / "result.npz", allow_pickle=True))
+        h = W.at_detector(r, t, n)
+        a = 10.0 if k.startswith("k4geo") else tip(k).t.angle if isinstance(tip(k), Swap) else tip(k).angle
+        q = pd.DataFrame({b: r["cx_" + a_] for a_, b in (("pdg", "pdg"), ("ke", "ke_MeV"), ("x", "x_mm"), ("y", "y_mm"), ("z", "z_mm"), ("px", "px"), ("py", "py"), ("pz", "pz"))}).assign(weight=1.0)
+        e = r["cx_event"].astype(int)
+        S[k] = {**{g: h[g] for g in search.GOAL}, **{c: np.bincount(e, v, minlength=n) for c, v in LT.columns(q, a).items()}}
+    b = np.random.default_rng(3).poisson(1.0, (400, n)).astype("f4")
+    f = RES / "poly_full.json"
+    out = json.loads(f.read_text()) if f.exists() else {}
+    for k, v in S.items():
+        out[k] = {c: [float(x.sum() / nd), float(x.sum() / S[base][c].sum()), float(((b @ x) / (b @ S[base][c])).std())] for c, x in v.items()}
+        print(f"{k:15s}" + "  ".join(f"{c.replace(', into the detector', '*')} {q[1]:.3f}+-{q[2]:.3f}" for c, q in out[k].items() if c in search.GOAL or c.endswith("detector")))
+    f.write_text(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     a = sys.argv[1:]
@@ -147,5 +193,9 @@ if __name__ == "__main__":
             P.run(a[1], {n: tip(n).check()}, out=OUT / a[1])
             for x in (OUT / a[1] / n).glob("*/run/lineage.csv"):                  # the ancestry is not used here
                 x.unlink()
+    elif a[0] == "full":
+        full(a[1])
+    elif a[0] == "compare":
+        compare(*a[1:])
     else:
         table(*a[1:])
