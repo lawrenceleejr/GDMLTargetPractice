@@ -1,0 +1,197 @@
+"""How narrow can the nozzle be before the detector is as full as with k4geo's 10 degrees?
+
+The bore of 22cp (or a variant) in a cone r = z tan(angle) that points at the
+collision point, solid tungsten until the cone meets the k4geo surface; beyond
+that point the k4geo layers. k4geo itself is 7.2 degrees wide at 2 m and 5.3 at
+5.95 m, so below 7.2 degrees the nozzle beyond 2 m slims down as well. The beam
+pipe runs on to where the cone is 2.3 cm wide; a 1 mm beryllium cone closes it
+to the tip. The detector starts at the narrower surface.
+
+Reference: always k4geo as it is, 10 degrees. MAIA's ECAL endcap starts at
+r = 31 cm (7.65 degrees); 'wide' also counts an endcap that is extended down to the cone.
+
+    python3 narrow.py list
+    python3 narrow.py run std c8 c7 ...       # work/pool/<physics>/<name>
+    python3 narrow.py table std               # results/narrow_<physics>.json
+    python3 narrow.py full c5                 # everything, no shortcuts: work/runs_ir_maps/<name>
+
+Names: c5 = 22cp's bore at 5 degrees; k8 = k4geo's bore at 8; a suffix names a variant of VAR.
+"""
+import json
+import math
+import re
+import sys
+import warnings
+from pathlib import Path
+
+import numpy as np
+
+import nozzle as nzm
+import occupancy as occ
+import pool as P
+import round2 as r2
+import round4
+import search
+import waist
+
+K4, EPS = nzm.Nozzle(), nzm.EPS
+WALL, LIP = 0.3, 0.05                   # cm of tungsten in front of the pockets, and at the lip
+eta = lambda deg: -math.log(math.tan(math.radians(deg) / 2))
+
+
+def blocks_of(name):
+    """22cp's blocks [(z, r or None = the beam's clear line)...] and pocket radius; variants of them."""
+    front = [(20.0, 3.4605), (23.0, 3.3805), (44.062, 0.8)]
+    neck = [(44.162, 0.758), (61.577, 0.391)]
+    ring = [(75.0, 0.4), (100.0, 0.3), (110.014, None)]
+    r2_, r3 = [(139.39, None), (149.273, None)], [(172.1, None), (195.0, None)]
+    v = {"": ([neck, ring, r2_, r3], 1.65), **VAR}[name]
+    return front, *v
+
+
+VAR = {}
+
+
+def bore(name):
+    front, bl, rp = blocks_of(name)
+    p = list(front)
+    for i, b in enumerate(bl):
+        b = [(z, waist.sc(z) if r is None else r) for z, r in b]
+        if i:
+            p += [(p[-1][0] + 0.1, rp), (b[0][0] - 0.1, rp)]
+        p += b
+    return p + ([(p[-1][0] + 0.1, rp), (200.0, rp)] if p[-1][0] < 199.8 else [])
+
+
+def trim(points, a):
+    """The bore where the narrower cone leaves WALL of tungsten, from the new tip on."""
+    t = math.tan(math.radians(a))
+    z0 = max(points[0][0], nzm.BEAMPIPE_ROUT_CM / t + 0.2)
+    lid = lambda z: t * z - WALL
+    r = lambda z: nzm._interp(points, z)
+    zs = sorted({z for z, _ in points if z > z0 + 1} | {z0 + 1})
+    for (u, a_), (v, b_) in zip(points, points[1:]):        # where the bore meets the lid
+        f, g = a_ - lid(u), b_ - lid(v)
+        if f * g < 0:
+            z = u + (v - u) * f / (f - g)
+            if z > z0 + 1.01 and min(abs(z - q) for q in zs) > 1e-3:
+                zs.append(z)
+    return [(z0, min(r(z0), t * z0 - LIP))] + [(z, min(r(z), lid(z))) for z in sorted(zs)]
+
+
+class Tip(round4.Tip):
+    def __init__(self, points, angle, label="", material="Tungsten_Pure"):
+        super().__init__(points, label=label, material=material)
+        self.angle, self.solid_mid = angle, True
+        self.t = math.tan(math.radians(angle))
+        k = (K4.r_end - K4.r_out(100.0)) / 495.0
+        zm = (K4.r_out(100.0) - 100.0 * k) / (self.t - k) if self.t > k else 1e9
+        self.z_meet = min(zm, 595.0)
+
+    def outer(self, z):
+        return min(self.t * z, K4.r_out(z))
+
+    def acceptance_deg(self):
+        return self.angle
+
+    def planes(self, z0, z1):
+        """Solid tungsten between z0 and z1, k4geo's bore beyond 2 m."""
+        b = (lambda z: nzm._interp(self.points, z)) if z1 <= 200 else K4.r_bore
+        zs = {z0, z1} | ({self.z_meet} if z0 < self.z_meet < z1 else set())
+        if z1 <= 200:
+            p = [q for q in self.points if z0 <= q[0] <= z1]
+            p += [(z, b(z)) for z in zs - {q[0] for q in p}]
+        else:
+            p = [(z, b(z)) for z in zs]
+        return [(z, r, self.outer(z)) for z, r in sorted(p)]
+
+    def gdml(self):
+        z0, zs = self.points[0][0], max(200.0, self.z_meet)
+        solids, vols, places = [], [], []
+
+        def add(name, mat, planes, mirror=False):
+            solids.append(nzm._polycone(name + "_s", planes, mirror))
+            vols.append(f'    <volume name="{name}"><materialref ref="{mat}"/><solidref ref="{name}_s"/></volume>')
+            places.append(f'      <physvol name="{name}_pv"><volumeref ref="{name}"/></physvol>')
+        z_in, z_out = nzm.BEAMPIPE_RIN_CM / self.t, nzm.BEAMPIPE_ROUT_CM / self.t
+        pcs = K4.polycones()
+        for side, mirror in (("right", False), ("left", True)):
+            add(f"TipW_{side}", self.material, self.planes(z0, 200.0), mirror)
+            if zs > 200:
+                add(f"BackW_{side}", "Tungsten_Alloy", self.planes(200.0, zs), mirror)
+            if zs < 595:
+                for name, key in (("BlockW", "NozzleW"), ("BlockBCH", "NozzleBCH"), ("BlockWCladding", "NozzleWCladding")):
+                    mat, pl = pcs[key]
+                    if key == "NozzleW":                     # the part behind the step at 1 m
+                        pl = pl[[i for i, q in enumerate(pl) if abs(q[0] - 100.0) < 1e-9][-1]:]
+                    add(f"{name}_{side}", mat, r2._clip(pl, zs, 595.0), mirror)
+            add(f"PipeCone_{side}", "Beryllium", [(z, self.t * z - 0.1 - EPS, self.t * z - EPS) for z in (z_in + EPS, z0 - EPS)], mirror)
+        d = [(z_out, nzm.BEAMPIPE_ROUT_CM + EPS)] + [(z, self.outer(z) + EPS) for z in sorted({self.z_meet, 595.0})]
+        add("Detector", "Vacuum", [(z, r, nzm.DETECTOR_RMAX_CM) for z, r in [(-z, r) for z, r in reversed(d)] + d])
+        solids.append(f'    <tube name="BeamPipe_s" rmin="{nzm.BEAMPIPE_RIN_CM}" rmax="{nzm.BEAMPIPE_ROUT_CM}" '
+                      f'z="{2 * (z_in - EPS):.6f}" deltaphi="360" aunit="deg" lunit="cm"/>')
+        vols.append('    <volume name="BeamPipe"><materialref ref="Beryllium"/><solidref ref="BeamPipe_s"/></volume>')
+        places.append('      <physvol name="BeamPipe_pv"><volumeref ref="BeamPipe"/></physvol>')
+        solids.append('    <box name="World_s" x="1400" y="1400" z="1490" lunit="cm"/>')
+        return ('<?xml version="1.0"?>\n<!-- MAIA nozzle in a narrower cone; studies/maia_nozzle/narrow.py -->\n<gdml>\n' + nzm.MATERIALS
+                + "  <solids>\n" + "\n".join(solids) + "\n  </solids>\n  <structure>\n" + "\n".join(vols)
+                + '\n    <volume name="World"><materialref ref="Vacuum"/><solidref ref="World_s"/>\n' + "\n".join(places)
+                + '\n    </volume>\n  </structure>\n  <setup name="Default" version="1.0">\n    <world ref="World"/>\n  </setup>\n</gdml>\n')
+
+
+def tip(name):
+    kind, a, var = re.fullmatch(r"([ck])([\d.]+)(\w*)", name).groups()
+    if kind == "k":
+        return Tip(trim(waist.W["k4geo"], float(a)), float(a), name, "Tungsten_Alloy")
+    return Tip(trim(bore(var), float(a)), float(a), name)
+
+
+def stored(s, name):
+    return Tip([tuple(p) for p in s["points"]], s["angle"], name, s["material"])
+
+
+def score(d, a, n_pool=P.N_POOL):
+    """pool.score, plus the ECAL endcap extended down to the cone."""
+    out, r0 = P.score(d, n_pool), occ.ECAL_E["rmin"]
+    if a < 7.65:
+        occ.ECAL_E["rmin"] = max(30.0, 2307.0 * math.tan(math.radians(a)))
+        w = P.score(d, n_pool)
+        occ.ECAL_E["rmin"] = r0
+    else:
+        w = out
+    return out, w
+
+
+def table(phys):
+    ref, _ = score(P.OUT / phys / "k4geo", 10)
+    out = {}
+    for d in sorted((P.OUT / phys).glob("*/shape.json")):
+        s = json.loads(d.read_text())
+        if s.get("angle", 10) == 10 and d.parent.name != "22cp":
+            continue
+        a, w = score(d.parent, s["angle"])
+        l, e = search.loss(a, ref)
+        r, rw = P.ratio(a, ref), P.ratio(w, ref)
+        out[d.parent.name] = {"angle": s["angle"], "eta": eta(s["angle"]), **r, "wide_ecal_n": rw["ecal_n"], "wide_ecal_n_intime": rw["ecal_n_intime"],
+                              "all three": [float(np.exp(l)), float(np.exp(l) * e)], "points": s["points"]}
+    for n, v in sorted(out.items(), key=lambda q: (-q[1]["angle"], q[0])):
+        print(f"{n:9s} {v['angle']:4.1f} deg eta {v['eta']:.2f}  all three {v['all three'][0]:.3f}+-{v['all three'][1]:.3f}  "
+              + "  ".join(f"{k} {v[k][1]:.3f}+-{v[k][2]:.3f}" for k in (*search.GOAL, "wide_ecal_n", "wide_ecal_n_intime")))
+    (Path(r2.HERE) / "results" / f"narrow_{phys}.json").write_text(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__":
+    warnings.filterwarnings("ignore")
+    a = sys.argv[1:]
+    if a[0] == "list":
+        for n in a[1:] or ["c9", "c8", "c7", "c6", "c5", "c4", "k8"]:
+            t = tip(n).check()
+            print(n, f"eta {eta(t.angle):.2f} meets k4geo at {t.z_meet:.0f} cm", [(round(z, 1), round(r, 2)) for z, r in t.points])
+    elif a[0] == "run":
+        for n in a[2:]:
+            P.run(a[1], {n: tip(n).check()})
+    elif a[0] == "table":
+        table(a[1])
+    elif a[0] == "full":
+        import winner
+        winner.full(a[1])

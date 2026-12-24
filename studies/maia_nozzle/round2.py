@@ -198,6 +198,8 @@ def tipzone_planes():
 
 
 def gdml(tip: Tip2 | None) -> str:
+    if hasattr(tip, "gdml"):              # a whole nozzle of its own (narrow.py)
+        return tip.gdml()
     det, _ = nzm.detector_planes(K4)
     solids, vols, places = [], [], []
 

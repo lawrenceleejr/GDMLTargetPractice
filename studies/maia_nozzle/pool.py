@@ -216,6 +216,9 @@ def stored(name):
     a 1 mm beryllium cone between the beam pipe's end and the trimmed tip."""
     import waist
     s = json.loads((OUT / "std" / name.removesuffix("_pipe") / "shape.json").read_text())
+    if s.get("angle", 10.0) != 10.0:
+        import narrow
+        return narrow.stored(s, name)
     t = waist.Tip([tuple(p) for p in s["points"]], label=name)
     if s.get("lining") or s.get("material"):
         import round4
