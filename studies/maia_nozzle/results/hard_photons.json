@@ -38,5 +38,15 @@
   "GeV into the far nozzle": 0.007426635062612648,
   "decays_ecal": 3,
   "neither": 0.0
+ },
+ "22cp_pipe": {
+  "per_decay": 0.06710310965630115,
+  "meets the far nozzle first": 0.06655755591925805,
+  "reaches the ECAL": 0.0005455537370430987,
+  "reaches the ECAL within 1 ns": 0.0,
+  "GeV into the ECAL": 2.4070946479450873e-05,
+  "GeV into the far nozzle": 0.0038064503824957715,
+  "decays_ecal": 1,
+  "neither": 0.0
  }
 }
