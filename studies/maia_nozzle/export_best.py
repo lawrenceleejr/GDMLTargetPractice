@@ -129,7 +129,7 @@ def check(t):
     assert np.allclose([(-a, b, c) for a, b, c in m], p, atol=1e-9), "left is not the mirror of right"
     z = np.concatenate([np.arange(t.points[0][0] + 1e-3, 199.99, 0.0137), np.arange(200.01, 595, 0.37)])
     bore = np.where(z < 200, np.interp(z, *zip(*t.points)), [r2.K4.r_bore(x) for x in z])
-    out = np.array([t.outer(x) if x < 200 else r2.K4.core_out(x) for x in z])
+    out = np.array([r2.K4.r_out(x) if x < 100 else r2.K4.core_out(x) for x in z])
     d = max(abs(at(p, z, 1) - bore).max(), abs(at(p, z, 2) - out).max())
     assert d < 1e-4, f"XML and simulated shape differ by {d} cm"
     clear = (at(p, z, 1) - [nzm.stay_clear(x) if x > 15 else 0.3 for x in z]).min()
