@@ -14,6 +14,7 @@ import numpy as np
 
 import nozzle as nzm
 import occupancy as occ
+import standard_figs as sf
 import winner as W
 
 K4 = nzm.Nozzle()
@@ -39,8 +40,9 @@ def fate(r, m, t):
 
 
 if __name__ == "__main__":
-    n = sum(c[2] for c in W.L.chunks()[0])
-    t = W.occ.bunch_times(W.L.SRC / "source.hepmc", n)
+    n_ev = sum(c[2] for c in W.L.chunks()[0])
+    n = sf.n_decays_of(W.L.SRC, n_ev)                          # decays, not only those that send something
+    t = W.occ.bunch_times(W.L.SRC / "source.hepmc", n_ev)
     out = {}
     for k in sys.argv[1:]:
         r = dict(np.load(W.RUNS / k / "result.npz", allow_pickle=True))
