@@ -15,7 +15,8 @@ r = 31 cm (7.65 degrees); 'wide' also counts an endcap that is extended down to 
     python3 narrow.py table std               # results/narrow_<physics>.json
     python3 narrow.py full c5                 # everything, no shortcuts: work/runs_ir_maps/<name>
 
-Names: c5 = 22c's bore at 5 degrees; k8 = k4geo's bore at 8; a suffix names a variant of VAR.
+Names: n5 = 22c's bore at 5 degrees with k4geo's polyethylene and cladding from 1 m on, scaled to the
+cone; c5 = the same in solid tungsten (four times k4geo's neutrons, results/winner.json); k8 = k4geo's bore at 8; a suffix names a variant of VAR.
 """
 import json
 import math
@@ -65,6 +66,10 @@ VAR = {
     "ap": back(60, 18, (92, 127), (150, 162), (178, 195), rp=0.9),      # shallow pockets: thicker walls
     "bp": back(75, 20, (110, 145), (165, 195), rp=0.9),
     "bw": back(75, 20, (110, 145), (165, 195), rf=2.0),                 # a wide front
+    "f": ([[(36.1, 0.758), (54.0, 0.391)], [(67.0, 0.4), (100.0, 0.3), (110.014, None)], *back(0, 1, (139.39, 149.273), (172.1, 195.0))[0][1:]], 1.65, (36.0, 0.8)),   # neck 8 cm forward
+    "g": ([[(36.1, 0.758), (61.577, 0.391)], [(75.0, 0.4), (100.0, 0.3), (110.014, None)], *back(0, 1, (139.39, 149.273), (172.1, 195.0))[0][1:]], 1.65, (36.0, 0.8)),   # neck 8 cm longer
+    "r": ([[(44.162, 0.70), (61.577, 0.34)], [(75.0, 0.36), (100.0, 0.3), (110.014, None)], *back(0, 1, (139.39, 149.273), (172.1, 195.0))[0][1:]], 1.65, (44.062, 0.74)),  # tighter rim
+    "z": ([[(44.162, 0.758), (61.577, 0.391), (70.0, 0.39)], [(78.0, 0.4), (100.0, 0.3), (110.014, None)], *back(0, 1, (139.39, 149.273), (172.1, 195.0))[0][1:]], 1.65, (44.062, 0.8)),  # neck runs on to 70 cm
     "o": ([[(100.0, 0.3), (135.0, None)], [(155.0, None), (195.0, None)]], 1.65, (99.9, 0.8)),   # no neck, open to 1 m
 }
 
@@ -97,8 +102,9 @@ def trim(points, a):
 
 
 class Tip(round4.Tip):
-    def __init__(self, points, angle, label="", material="Tungsten_Alloy"):
+    def __init__(self, points, angle, label="", material="Tungsten_Alloy", layered=False):
         super().__init__(points, label=label, material=material)
+        self.layered = layered              # polyethylene and cladding from 1 m on, as in k4geo
         self.angle, self.solid_mid = angle, True
         self.t = math.tan(math.radians(angle))
         k = (K4.r_end - K4.r_out(100.0)) / 495.0
@@ -108,8 +114,26 @@ class Tip(round4.Tip):
     def outer(self, z):
         return min(self.t * z, K4.r_out(z))
 
+    def to_dict(self):
+        return {**super().to_dict(), "layered": self.layered}
+
     def acceptance_deg(self):
         return self.angle
+
+    def layers(self):
+        """k4geo's layers from 1 m on, squeezed into the narrower surface: polyethylene and
+        cladding keep their share of the radius, the core gets this bore up to 2 m."""
+        s = lambda z: self.outer(z) / K4.r_out(z)
+        zs = sorted({100.0, 200.0, nzm.Z_LINER_MID, 595.0, *np.arange(110.0, 200.0, 15), *np.arange(220.0, 595.0, 25),
+                     *([self.z_meet] if 100 < self.z_meet < 595 else [])})
+        liner = [(z, s(z) * (K4.liner_out(z) - K4.liner_t(z)), s(z) * K4.liner_out(z)) for z in zs]
+        clad = [(z, s(z) * K4.clad_in(z), self.outer(z)) for z in zs]
+        core = lambda z: s(z) * K4.core_out(z)
+        tip = [q for q in self.planes(self.points[0][0], 200.0) if q[0] < 100] + [(100.0, nzm._interp(self.points, 100.0), self.outer(100.0))]
+        z2 = sorted({z for z, _ in self.points if 100 < z < 200} | {z for z in zs if z <= 200})
+        tip += [(z, nzm._interp(self.points, z), core(z)) for z in z2]
+        back = [(z, K4.r_bore(z), core(z)) for z in zs if z >= 200]
+        return {"TipW": tip, "BackW": back, "BackBCH": liner, "BackWCladding": clad}
 
     def planes(self, z0, z1):
         """Solid tungsten between z0 and z1, k4geo's bore beyond 2 m."""
@@ -133,10 +157,14 @@ class Tip(round4.Tip):
         z_in, z_out = nzm.BEAMPIPE_RIN_CM / self.t, nzm.BEAMPIPE_ROUT_CM / self.t
         pcs = K4.polycones()
         for side, mirror in (("right", False), ("left", True)):
-            add(f"TipW_{side}", self.material, self.planes(z0, 200.0), mirror)
-            if zs > 200:
+            if self.layered:
+                for name, pl in self.layers().items():
+                    add(f"{name}_{side}", "BCH2" if name == "BackBCH" else self.material, pl, mirror)
+            else:
+                add(f"TipW_{side}", self.material, self.planes(z0, 200.0), mirror)
+            if zs > 200 and not self.layered:
                 add(f"BackW_{side}", "Tungsten_Alloy", self.planes(200.0, zs), mirror)
-            if zs < 595:
+            if zs < 595 and not self.layered:
                 for name, key in (("BlockW", "NozzleW"), ("BlockBCH", "NozzleBCH"), ("BlockWCladding", "NozzleWCladding")):
                     mat, pl = pcs[key]
                     if key == "NozzleW":                     # the part behind the step at 1 m
@@ -157,14 +185,14 @@ class Tip(round4.Tip):
 
 
 def tip(name):
-    kind, a, var = re.fullmatch(r"([ck])([\d.]+)(\w*)", name).groups()
+    kind, a, var = re.fullmatch(r"([ckn])([\d.]+)(\w*)", name).groups()
     if kind == "k":
         return Tip(trim(waist.W["k4geo"], float(a)), float(a), name, "Tungsten_Alloy")
-    return Tip(trim(bore(var), float(a)), float(a), name)
+    return Tip(trim(bore(var), float(a)), float(a), name, layered=kind == "n")
 
 
 def stored(s, name):
-    return Tip([tuple(p) for p in s["points"]], s["angle"], name, s["material"])
+    return Tip([tuple(p) for p in s["points"]], s["angle"], name, s["material"], s.get("layered", False))
 
 
 def score(d, a, n_pool=P.N_POOL):
@@ -177,6 +205,25 @@ def score(d, a, n_pool=P.N_POOL):
     else:
         w = out
     return out, w
+
+
+def overlaps(text, n=40000):
+    """Solids that overlap or are inside out at n random z, read from the GDML text."""
+    S = {}
+    for m in re.finditer(r'<polycone name="(\w+)_s".*?</polycone>', text, re.S):
+        S[m[1]] = sorted(tuple(float(re.search(k + r'="([-\d.eE+]+)"', l)[1]) for k in ("z", "rmin", "rmax"))
+                         for l in re.findall(r"<zplane[^>]*>", m[0]))
+    bad = set()
+    for z in np.random.default_rng(1).uniform(-594.9, 594.9, n):
+        iv = []
+        for k, p in S.items():
+            for (a, r0, R0), (c, r1, R1) in zip(p, p[1:]):
+                if a < z < c:
+                    f = (z - a) / (c - a)
+                    iv.append((r0 + f * (r1 - r0), R0 + f * (R1 - R0), k))
+        iv.sort()
+        bad |= {(x[2], y[2], round(z)) for x, y in zip(iv, iv[1:]) if x[1] > y[0] + 1e-9} | {(x[2], "inside out", round(z)) for x in iv if x[1] <= x[0]}
+    return bad
 
 
 def table(phys):
@@ -203,6 +250,7 @@ if __name__ == "__main__":
     if a[0] == "list":
         for n in a[1:] or ["c9", "c8", "c7", "c6", "c5", "c4", "k8"]:
             t = tip(n).check()
+            assert not overlaps(t.gdml()), overlaps(t.gdml())
             print(n, f"eta {eta(t.angle):.2f} meets k4geo at {t.z_meet:.0f} cm", [(round(z, 1), round(r, 2)) for z, r in t.points])
     elif a[0] == "run":
         for n in a[2:]:

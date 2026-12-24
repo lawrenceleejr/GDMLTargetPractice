@@ -30,7 +30,7 @@ def gdml_of(name):
     import nozzle as nzm
     if name == "k4geo":
         return nzm.gdml(nzm.Nozzle())
-    if re.fullmatch(r"(c[\d.]+|k[\d.]+)(?!pure)\w*", name):
+    if re.fullmatch(r"(c[\d.]+|n[\d.]+|k[\d.]+)(?!pure)\w*", name):
         import narrow
         return narrow.tip(name).check().gdml()
     import pool
