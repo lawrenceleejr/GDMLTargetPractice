@@ -17,7 +17,8 @@ import narrow
 import standard_figs as sf
 
 plt = sf.plt
-NAMES = {"k4geo": ("k4geo default", 10), "22c": ("new bore", 10), "n6": ("new bore", 6), "c6": ("new bore, solid back", 6)}
+NAMES = {"k4geo": ("k4geo default", 10), "22c": ("new bore", 10), "n6": ("new bore", 6), "c6": ("new bore, solid back", 6),
+         "k4geo_r": ("k4geo default", 10), "new10": ("new bore", 10), "new8": ("new bore, more polyethylene", 8), "n6y": ("new bore", 6)}
 
 
 def text(ax, key):
@@ -79,12 +80,14 @@ if __name__ == "__main__":
     runs = {}
     for a in sys.argv[2:]:
         k, d = a.split("=")
-        w = L.WORK / "runs_ir_maps" / d
-        runs[k] = (dict(np.load(w / "result.npz", allow_pickle=True)), sorted((w / "c0").glob("*.gdml"))[0])
-    n = sf.n_decays_of(L.SRC, len(runs["k4geo"][0]["edep"]))
+        w, m = L.WORK / "runs_ir_maps" / d, L.WORK / "maps" / f"{d}.npz"          # m: poly.py maps, no spectra
+        runs[k] = (dict(np.load(m if m.exists() and not (w / "result.npz").exists() else w / "result.npz", allow_pickle=True)), sorted((w / "c0").glob("*.gdml"))[0])
+    n = sf.n_decays_of(L.SRC, sum(c[2] for c in L.chunks()[0]))
     maps(runs, n, "heat3", out)
     ratios(runs, n, "heat3", out)
     lab = {k: f"{NAMES[k][0]}, {NAMES[k][1]}°" for k in runs}
     sf.edep_maps([(lab[k], r) for k, (r, _) in runs.items()], n, "heat3", {lab[k]: g for k, (_, g) in runs.items()})
+    if any("cx_ke" not in r for r, _ in runs.values()):
+        sys.exit()
     sf.spectra([(lab[k], r) for k, (r, _) in runs.items()], n, "heat3")
     print({k: round(float(r["edep"].sum() / n / 1e6), 3) for k, (r, _) in runs.items()}, "TeV deposited in the nozzles per decay")
