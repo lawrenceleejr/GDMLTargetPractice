@@ -12,6 +12,9 @@ a third ring near 2 m, and pure tungsten instead of the alloy.
     python3 round4.py table std              # results/round4_std.json, against s017
     python3 round4.py cross std              # results/round4_cross.json: what each feature does,
                                              # from a joint fit to all the combinations
+    POOL_N=0 python3 round4.py confirm std 22t 22tp     # the unseen electrons too, 8 showers of the rest
+    python3 round4.py confirm hp 22t 22tp
+    python3 round4.py final 22t 22tp         # results/round4_final.json: unseen half, everything, HP
 """
 import json
 import sys
@@ -139,11 +142,32 @@ def cross(phys, n_boot=400):
     (Path(P.r2.HERE) / "results" / f"round4_cross.json").write_text(json.dumps(out, indent=1))
 
 
-def run(phys, names):
+def final(names):
+    """Each finalist against s017 and k4geo: hard electrons no shape was chosen on, all of them with the rest, HP."""
+    seen, out = P.N_POOL, {}
+    n = len(np.load(P.OUT / "pool.npz")["e"])
+    def half(r):
+        q = {k: v[seen:] for k, v in r["p"].items()}
+        return {"p": q, "r": {k: np.zeros(1) for k in P.KEYS}, "scale": n / (n - seen) / P.FACTOR}
+    for lab, phys, n_pool, part in (("unseen", "std", 0, half), ("std", "std", 0, lambda r: r), ("hp", "hp", seen, lambda r: r)):
+        rec = {k: part(P.score(P.OUT / phys / k, n_pool)) for k in ("k4geo", "s017", "s022", *names) if (P.OUT / phys / k / "rest8").exists()}
+        for k, r in rec.items():
+            for ref in ("s017", "k4geo"):
+                if k == ref:
+                    continue
+                l, s = search.loss(r, rec[ref])
+                out.setdefault(k, {}).setdefault(lab, {})[ref] = {**P.ratio(r, rec[ref]), "all three": [float(np.exp(l)), float(np.exp(l) * s)]}
+                q = out[k][lab][ref]
+                print(f"{lab:7s}{k:6s} / {ref:6s} all three {q['all three'][0]:.3f}+-{q['all three'][1]:.3f}  "
+                      + "  ".join(f"{g} {q[g][1]:.3f}+-{q[g][2]:.3f}" for g in search.GOAL))
+    (Path(P.r2.HERE) / "results" / "round4_final.json").write_text(json.dumps(out, indent=1))
+
+
+def run(phys, names, showers=4):
     s = shapes()
     for n in names:
         P.run(phys, {n: s[n] if n in s else combo(n).check()})
-        P.rests(n, phys, n=4)
+        P.rests(n, phys, n=showers)
 
 
 def table(phys):
@@ -171,6 +195,10 @@ if __name__ == "__main__":
             print(n, "ok" if combo(n).check() else "")
     elif a[0] == "cross":
         cross(a[1])
+    elif a[0] == "confirm":
+        run(a[1], a[2:], showers=8)
+    elif a[0] == "final":
+        final(a[1:])
     elif a[0] == "run":
         run(a[1], a[2:] or list(shapes()))
     else:
