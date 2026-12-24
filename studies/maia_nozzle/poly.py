@@ -120,21 +120,26 @@ def tip(name):
     return Tip(t.points, t.angle, *map(float, q), name)
 
 
-def table(phys, base="k4geo"):
-    names = sorted(p.parent.name for p in (OUT / phys).glob("*/shape.json"))
-    ref, L = P.score(OUT / phys / base), {n: LT.score((phys, n), OUT) for n in names}
+def table(phys, base="k4geo", *names, seen=0):
+    """seen: leave out the first seen hard electrons and all the rest (needs runs with POOL_N=0)."""
+    def cut(x):
+        return {**x, "p": {k: v[seen:] for k, v in x["p"].items()}, "r": {k: 0 * v for k, v in x["r"].items()}} if seen else x
+    def leak(n):
+        return {k: {"p": v["p"][seen:], "r": 0 * v["r"]} if seen else v for k, v in LT.score((phys, n), OUT).items()}
+    names = names or sorted(p.parent.name for p in (OUT / phys).glob("*/shape.json"))
+    ref, L = cut(P.score(OUT / phys / base)), {n: leak(n) for n in dict.fromkeys((base, *names))}
     rng = np.random.default_rng(3)
     b = {s: rng.poisson(1.0, (300, len(L[base]["neq"][s]))).astype("f4") for s in "pr"}
     bt = lambda x: b["p"] @ x["p"] + b["r"] @ x["r"]
     out = {}
-    for n in names:
-        r = {k: list(v[1:3]) for k, v in P.ratio(P.score(OUT / phys / n), ref).items() if k in search.GOAL}
+    for n in L:
+        r = {k: list(v[1:3]) for k, v in P.ratio(cut(P.score(OUT / phys / n)), ref).items() if k in search.GOAL}
         r |= {k: [float(sum(v[s].sum() for s in "pr") / sum(L[base][k][s].sum() for s in "pr")), float((bt(v) / bt(L[base][k])).std())] for k, v in L[n].items()}
         out[n] = r
         short = {"trk_total": "trk", "ecal_n": "ecal", "ecal_n_intime": "in time"}
         print(f"{n:15s}" + "  ".join(f"{short.get(k, k).replace(', into the detector', '')} {v[0]:.2f}+-{v[1]:.2f}" for k, v in r.items()
                                      if k in short or k.endswith("detector")) + f"  (energy, all {r['energy'][0]:.2f})")
-    (RES / f"poly_{phys}_{base}.json").write_text(json.dumps(out, indent=1))
+    (RES / f"poly_{'unseen' if seen else phys}_{base}.json").write_text(json.dumps(out, indent=1))
 
 
 class Whole:
@@ -193,6 +198,8 @@ if __name__ == "__main__":
             P.run(a[1], {n: tip(n).check()}, out=OUT / a[1])
             for x in (OUT / a[1] / n).glob("*/run/lineage.csv"):                  # the ancestry is not used here
                 x.unlink()
+    elif a[0] == "unseen":                    # POOL_N=0 python3 poly.py unseen k4geo_r n10y_r p8p_25_1_62_r
+        table("std", *a[1:], seen=1600)
     elif a[0] == "full":
         full(a[1])
     elif a[0] == "compare":
