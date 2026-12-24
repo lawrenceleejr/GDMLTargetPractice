@@ -13,6 +13,7 @@ r = 31 cm (7.65 degrees); 'wide' also counts an endcap that is extended down to 
     python3 narrow.py list
     python3 narrow.py run std c8 c7 ...       # work/pool/<physics>/<name>
     python3 narrow.py table std               # results/narrow_<physics>.json
+    python3 narrow.py export n6               # best/6deg/: GDML and all digits
     python3 narrow.py full c5                 # everything, no shortcuts: work/runs_ir_maps/<name>
 
 Names: n5 = 22c's bore at 5 degrees with k4geo's polyethylene and cladding from 1 m on, scaled to the
@@ -257,6 +258,13 @@ if __name__ == "__main__":
             P.run(a[1], {n: tip(n).check()})
     elif a[0] == "table":
         table(a[1])
+    elif a[0] == "export":
+        t = tip(a[1]).check()
+        d = Path(r2.HERE) / "best" / f"{t.angle:g}deg"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "nozzle_opt.gdml").write_text(t.gdml())
+        (d / "best.json").write_text(json.dumps({"shape": a[1], "angle_deg": t.angle, "eta": eta(t.angle), "meets_k4geo_at_cm": t.z_meet, "bore_cm": t.points,
+                                                 "planes_z_rmin_rmax_cm": t.layers()}, indent=1, default=float))
     elif a[0] == "full":
         import winner
         winner.full(a[1])

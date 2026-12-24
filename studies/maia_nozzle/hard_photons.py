@@ -20,7 +20,7 @@ import winner as W
 K4 = nzm.Nozzle()
 
 
-def fate(r, m, t):
+def fate(r, m, t, outer_cm=K4.r_out):
     """per photon: angle to the axis, delay, path to the ECAL blocked or not."""
     x, y, z = (r[k][m] for k in ("cx_x", "cx_y", "cx_z"))
     p = np.stack([r[k][m] for k in ("cx_px", "cx_py", "cx_pz")])
@@ -29,7 +29,7 @@ def fate(r, m, t):
     X, Y, Z = (a[:, None] + b[:, None] * s for a, b in zip((x, y, z), u))
     R, Z = np.hypot(X, Y), np.abs(Z)
     zz = np.linspace(60, 5950, 600)
-    outer = np.interp(Z, zz, [10 * K4.r_out(q / 10) for q in zz], left=0, right=1e9)
+    outer = np.interp(Z, zz, [10 * outer_cm(q / 10) for q in zz], left=0, right=1e9)
     nozzle = (R < outer) & (Z >= 60)
     box = lambda b: (R >= b["rmin"]) & (R <= b["rmax"]) & (Z <= b["zmax"]) & (Z >= b.get("zmin", 0))
     first = lambda q: np.where(q.any(1), q.argmax(1), 10**9)
@@ -47,7 +47,9 @@ if __name__ == "__main__":
     for k in sys.argv[1:]:
         r = dict(np.load(W.RUNS / k / "result.npz", allow_pickle=True))
         m = (r["cx_pdg"] == 22) & (r["cx_ke"] > 20)
-        f, e = fate(r, m, t), r["cx_ke"][m]
+        import narrow
+        slim = narrow.re.fullmatch(r"[cn][\d.]+\w*", k)
+        f, e = fate(r, m, t, narrow.tip(k).outer if slim else K4.r_out), r["cx_ke"][m]
         on = np.abs(f["dt"]) <= 1
         ev = r["cx_event"].astype(int)[m]
         q = out[k] = {"per_decay": m.sum() / n, "meets the far nozzle first": f["nozzle"].sum() / n, "reaches the ECAL": f["ecal"].sum() / n,

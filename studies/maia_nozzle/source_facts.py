@@ -32,7 +32,7 @@ out["fine"] = {"edges": fine.tolist(), "made": np.histogram(S, fine, weights=E /
 
 # the hits, by the place of the decay
 q = np.load(P.OUT / "pool.npz")
-for name in ("k4geo", "s017", "22cp"):
+for name in ("k4geo", "s017", "22c"):
     a = P.score(P.OUT / "std" / name)
     np_ = len(a["p"]["ecal_n"])
     out[name] = {k: (np.array(h(q["s"][:np_], a["scale"] * a["p"][k])) + np.array(h(s_ev[:len(a["r"][k])], a["r"][k]))).tolist()
