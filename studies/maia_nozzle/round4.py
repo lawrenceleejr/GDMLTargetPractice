@@ -10,6 +10,8 @@ a third ring near 2 m, and pure tungsten instead of the alloy.
     python3 round4.py list
     python3 round4.py run std x1 g5 ...      # work/pool/<physics>/<name>, 4 showers of the rest
     python3 round4.py table std              # results/round4_std.json, against s017
+    python3 round4.py cross std              # results/round4_cross.json: what each feature does,
+                                             # from a joint fit to all the combinations
 """
 import json
 import sys
@@ -101,17 +103,53 @@ def shapes():
     }
 
 
+CELLS = {"s017": "7", "third": "7t", "pure": "7p", "g5": "7g", "s022": "2", "g5_s022": "2g"}      # those already run
+COMBOS = ["17tp", "22t", "22tp", "22tg", "22p", "22tpg", "17tg", "17tpg"]
+FLAGS = {"t": "third ring", "p": "pure tungsten", "g": "graphite lining"}
+
+
+def combo(name):
+    """17tp: s017 with a third ring, in pure tungsten; 22tg: s022 with a third ring and graphite."""
+    p = pts("s0" + name[:2])
+    if "t" in name:
+        p = [q for q in p if q[0] < 199] + [(172.0, 1.65), (172.1, waist.sc(172.1)), (195.0, waist.sc(195.0)), (195.1, 1.65), (200.0, 1.65)]
+    return Tip(p, name, {"t": 0.5, "mat": "Graphite", "parts": ["front", "pockets"]} if "g" in name else None,
+               "Tungsten_Pure" if "p" in name else "Tungsten_Alloy")
+
+
+def cross(phys, n_boot=400):
+    """log(hits) = base + a sum of one term per feature, fitted to every combination run.
+    The same electrons go into every shape, so whole events are redrawn for the errors."""
+    cells = {**CELLS, **{c: c[1:] for c in COMBOS}}
+    cells = {n: c for n, c in cells.items() if (P.OUT / phys / n / "rest4").exists()}
+    rec = {n: P.score(P.OUT / phys / n) for n in cells}
+    X = np.array([[1.0, c[0] == "2", *(f in c for f in FLAGS)] for c in cells.values()], float)
+    rng = np.random.default_rng(3)
+    one = next(iter(rec.values()))
+    b = {s: np.vstack([np.ones(len(one[s]["ecal_n"])), rng.poisson(1.0, (n_boot, len(one[s]["ecal_n"])))]).astype(np.float32) for s in "pr"}
+    out = {"cells": list(cells)}
+    Y = {k: np.log([b["r"] @ r["r"][k] + r["scale"] * (b["p"] @ r["p"][k]) for r in rec.values()]) for k in search.GOAL}
+    Y["all three"] = np.mean(list(Y.values()), axis=0)
+    for k, y in Y.items():
+        c = np.linalg.pinv(X) @ y                                  # terms x bootstraps, the first is the data itself
+        fit = {n: [float(np.exp(v[0])), float(np.exp(v[0]) * v[1:].std())] for n, v in zip(["s022 for s017", *FLAGS.values()], c[1:])}
+        res = y[:, 0] - X @ c[:, 0]
+        out[k] = {**fit, "scatter": float(np.sqrt((res ** 2).sum() / max(1, len(y) - X.shape[1])))}
+        print(f"{k:14s}" + "  ".join(f"{n} {v[0]:.2f}+-{v[1]:.2f}" for n, v in fit.items()) + f"  scatter {out[k]['scatter']:.2f}")
+    (Path(P.r2.HERE) / "results" / f"round4_cross.json").write_text(json.dumps(out, indent=1))
+
+
 def run(phys, names):
     s = shapes()
     for n in names:
-        P.run(phys, {n: s[n]})
+        P.run(phys, {n: s[n] if n in s else combo(n).check()})
         P.rests(n, phys, n=4)
 
 
 def table(phys):
     ref = P.score(P.OUT / phys / "s017")
     out = {}
-    for n in ("s017", "s022", *shapes()):
+    for n in ("s017", "s022", *shapes(), *COMBOS):
         d = P.OUT / phys / n
         if not (d / "rest4").exists():
             continue
@@ -129,6 +167,10 @@ if __name__ == "__main__":
         for n, t in shapes().items():
             t.check()
             print(n, [(z, round(r, 3)) for z, r in t.points], *[(e[0], [tuple(round(float(x), 3) for x in q) for q in e[2]]) for e in t.extras()])
+        for n in COMBOS:
+            print(n, "ok" if combo(n).check() else "")
+    elif a[0] == "cross":
+        cross(a[1])
     elif a[0] == "run":
         run(a[1], a[2:] or list(shapes()))
     else:
