@@ -7,7 +7,7 @@ correlations left out). No shower, no detector: efficiencies cancel in the gain 
 region measures as well as the old. The tagging of muons inside the nozzle is not part of this.
 
     python3 acceptance.py import DIR      # DIR/<proc>/Events/r1/*.lhe.gz -> results/acceptance_events.npz
-    python3 acceptance.py table           # results/acceptance.json
+    python3 acceptance.py table [8]       # results/acceptance.json (6 degrees), acceptance_8deg.json
     python3 acceptance.py fig OUT         # acceptance_gain.png, acceptance_curve.png, vbf_central_muons.png
 """
 import gzip
@@ -141,10 +141,11 @@ def channels():
     return out
 
 
-def table():
-    out = {}
+def table(deg=6.0):
+    """10 degrees against deg; 'acc6' and 'events6' are at deg (results/acceptance_<deg>deg.json unless 6)."""
+    narrow, out = -math.log(math.tan(math.radians(deg / 2))), {}
     for k, (lab, g, xs, need) in channels().items():
-        a, b = (need < ETA["10"]), (need < ETA["6"])
+        a, b = (need < ETA["10"]), (need < narrow)
         n = len(need) / (5 if g == "higgs" else 1)            # decays reused: 5 per generated Higgs
         A, B = a.mean(), b.mean()
         gain = B / A if A else math.inf
@@ -155,9 +156,9 @@ def table():
         print(f"{k:9s} {xs:10.4g} fb  acc {A:.4f} -> {B:.4f}  x{gain:.3f}+-{err:.3f}  events {xs * A * LUMI:10.4g} -> {xs * B * LUMI:10.4g}  "
               f"stat. error x{1 / math.sqrt(gain):.3f}")
     c = lambda t: (math.cos(math.radians(t)) + math.cos(math.radians(t)) ** 3 / 3) * 0.75
-    out["schannel"] = {"label": "pair production at 10 TeV (1 + cos$^2$)", "group": "direct", "acc10": c(10), "acc6": c(6), "gain": c(6) / c(10)}
-    print("s-channel pairs, 1 + cos^2:", round(c(10), 4), "->", round(c(6), 4), f"x{c(6) / c(10):.3f}")
-    (HERE / "results" / "acceptance.json").write_text(json.dumps(out, indent=1))
+    out["schannel"] = {"label": "pair production at 10 TeV (1 + cos$^2$)", "group": "direct", "acc10": c(10), "acc6": c(deg), "gain": c(deg) / c(10)}
+    print("s-channel pairs, 1 + cos^2:", round(c(10), 4), "->", round(c(deg), 4), f"x{c(deg) / c(10):.3f}")
+    (HERE / "results" / ("acceptance.json" if deg == 6 else f"acceptance_{deg:g}deg.json")).write_text(json.dumps(out, indent=1))
     return out
 
 
@@ -209,4 +210,4 @@ def fig(png):
 
 
 if __name__ == "__main__":
-    {"import": lambda: import_(sys.argv[2]), "table": table, "fig": lambda: fig(sys.argv[2])}[sys.argv[1]]()
+    {"import": lambda: import_(sys.argv[2]), "table": lambda: table(*map(float, sys.argv[2:3])), "fig": lambda: fig(sys.argv[2])}[sys.argv[1]]()
