@@ -30,13 +30,13 @@ def columns(q):
             "energy": e * w, "photon energy": (p == 22) * e * w}
 
 
-def score(a):
+def score(a, base=P.OUT):
     phys, name = a
     m = np.load(P.OUT / "pool.npz")
     n = {"p": min(P.N_POOL or 10 ** 9, len(m["e"])), "r": int(m["n_rest"])}
     out = {}
     for tag, _, ids in P.pieces():
-        q = pd.read_csv(P.OUT / phys / name / tag / "run" / "lineage_leaks.csv")
+        q = pd.read_csv(base / phys / name / tag / "run" / "lineage_leaks.csv")
         f = 1.0 if tag[0] == "r" else len(m["e"]) / n["p"] / P.FACTOR
         for k, v in columns(q).items():
             out.setdefault(k, {s: np.zeros(n[s], "f4") for s in "pr"})[tag[0]] += np.bincount(ids[q.event.to_numpy()], v * f, minlength=n[tag[0]]).astype("f4")

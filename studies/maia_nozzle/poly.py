@@ -4,11 +4,16 @@ p<angle>_<share>_<clad>_<start>: the bore of n<angle>y; from <start> cm on, <sha
 the pockets (radius 1.65 cm) is borated polyethylene under <clad> cm of tungsten. Behind 2.2 m the layers
 of n<angle>y take over. The runs record neutrons too and every arrival time up to 1 us, in work/pool_n/.
 
-    python3 poly.py list p6_40_1_62
-    POOL_N=800 python3 poly.py run std k4geo n6y p6_40_1_62
-    POOL_N=800 python3 poly.py table std              # results/poly_std.json
+k4geo's BCH2 carries the atom ratios of BCH2 as mass fractions: 50 % hydrogen by mass, 3.5 times what real
+polyethylene holds. A name ending in _r (any nozzle, k4geo too) has real polyethylene with 10 % boron
+instead; one ending in _z also has zirconium hydride with 5 % boron carbide up to 2.2 m.
+
+    python3 poly.py list p6_40_1_62_r
+    POOL_N=800 python3 poly.py run std k4geo_r n6y_r p6_40_1_62_r
+    POOL_N=800 python3 poly.py table std k4geo_r      # results/poly_std_k4geo_r.json
 """
 import json
+import re
 import sys
 import warnings
 from pathlib import Path
@@ -27,7 +32,54 @@ OUT, POCKET = P.r2.WORK / "pool_n", 1.65
 RES = Path(__file__).resolve().parent / "results"
 
 
+REAL = """<material name="BCH2" state="solid">
+      <D unit="g/cm3" value="1.0"/>
+      <fraction n="0.125355" ref="H_e"/>
+      <fraction n="0.1" ref="B_e"/>
+      <fraction n="0.774645" ref="C_e"/>
+    </material>"""                                             # "polyethylene, borated", PNNL-15870
+ZRH = """
+    <material name="ZrH2_B" state="solid">
+      <D unit="g/cm3" value="5.3"/>
+      <fraction n="0.0205" ref="H_e"/>
+      <fraction n="0.9295" ref="Zr_e"/>
+      <fraction n="0.0391" ref="B_e"/>
+      <fraction n="0.0109" ref="C_e"/>
+    </material>"""
+ZR = '    <element name="Zr_e" formula="Zr" Z="40"><atom unit="g/mole" value="91.224"/></element>\n'
+
+
+class Swap:
+    """Any nozzle with the polyethylene's definition replaced; z: zirconium hydride up to 2.2 m too."""
+    def __init__(self, t, kind):
+        self.t, self.kind = t, kind
+
+    def check(self):
+        self.t.check()
+        return self
+
+    def to_dict(self):
+        return {**self.t.to_dict(), "shield": self.kind}
+
+    def layers(self):
+        return self.t.layers()
+
+    def gdml(self):
+        if self.kind == "z":
+            self.t.split = True
+        text = P.r2.gdml(self.t)
+        text, k = re.subn(r'<material name="BCH2".*?</material>', lambda m: REAL + (ZRH if self.kind == "z" else ""), text, flags=re.S)
+        assert k == 1
+        if self.kind == "z":
+            text, k = re.subn(r'(<volume name="MidShield_\w+"><materialref ref=")\w+', r"\1ZrH2_B", text)
+            assert k == 2
+            text = text.replace("    <material ", ZR + "    <material ", 1)
+        return text
+
+
 class Tip(narrow.Tip):
+    split = False
+
     def __init__(self, points, angle, share, clad, start, label=""):
         super().__init__(points, angle, label, layered=True)
         self.share, self.clad, self.start = share, clad, start
@@ -47,7 +99,7 @@ class Tip(narrow.Tip):
         z2 = sorted({q[0] for q in self.points if a < q[0] <= 200} | set(zs))
         out = {"TipW": [(z, bore(z), o(z)) for z in z1] + [(z, bore(z), core(z)) for z in z2],
                "BackW": [(200.0, narrow.K4.r_bore(200.0), core(200.0)), *tail("BackW")],
-               "BackBCH": [*new, *tail("BackBCH")]}
+               **({"MidShield": [*new, tail("BackBCH")[0]], "BackBCH": tail("BackBCH")} if self.split else {"BackBCH": [*new, *tail("BackBCH")]})}
         if self.clad:
             out["BackWCladding"] = [(z, r + 0.005, o(z)) for z, _, r in new] + tail("BackWCladding")
         else:                                                                       # bare up to 2 m, then the old cladding
@@ -56,27 +108,27 @@ class Tip(narrow.Tip):
 
 
 def tip(name):
+    if name[-2:] in ("_r", "_z"):
+        return Swap(tip(name[:-2]), name[-1])
     if name[0] != "p":
         return narrow.tip(name) if name != "k4geo" else P.stored(name)
     a, *q = name[1:].split("_")
     return Tip(narrow.tip(f"n{a}y").points, float(a), *map(float, q), name)
 
 
-def table(phys):
+def table(phys, base="k4geo"):
     names = sorted(p.parent.name for p in (OUT / phys).glob("*/shape.json"))
-    P.OUT, keep = OUT, P.OUT
-    (OUT / "pool.npz").exists() or (OUT / "pool.npz").symlink_to(keep / "pool.npz")
-    ref, L = P.score(OUT / phys / "k4geo"), {n: LT.score((phys, n)) for n in names}
+    ref, L = P.score(OUT / phys / base), {n: LT.score((phys, n), OUT) for n in names}
     rng = np.random.default_rng(3)
-    b = {s: rng.poisson(1.0, (300, len(L["k4geo"]["neq"][s]))).astype("f4") for s in "pr"}
+    b = {s: rng.poisson(1.0, (300, len(L[base]["neq"][s]))).astype("f4") for s in "pr"}
     bt = lambda x: b["p"] @ x["p"] + b["r"] @ x["r"]
     out = {}
     for n in names:
         r = {k: list(v[1:3]) for k, v in P.ratio(P.score(OUT / phys / n), ref).items() if k in search.GOAL}
-        r |= {k: [float(sum(v[s].sum() for s in "pr") / sum(L["k4geo"][k][s].sum() for s in "pr")), float((bt(v) / bt(L["k4geo"][k])).std())] for k, v in L[n].items()}
+        r |= {k: [float(sum(v[s].sum() for s in "pr") / sum(L[base][k][s].sum() for s in "pr")), float((bt(v) / bt(L[base][k])).std())] for k, v in L[n].items()}
         out[n] = r
         print(f"{n:12s}" + "  ".join(f"{k} {v[0]:.2f}+-{v[1]:.2f}" for k, v in r.items() if k not in ("neq inside 60 cm", "neq beyond 2 m", "photon energy")))
-    (RES / f"poly_{phys}.json").write_text(json.dumps(out, indent=1))
+    (RES / f"poly_{phys}_{base}.json").write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":
@@ -90,5 +142,7 @@ if __name__ == "__main__":
     elif a[0] == "run":
         for n in a[2:]:
             P.run(a[1], {n: tip(n).check()}, out=OUT / a[1])
+            for x in (OUT / a[1] / n).glob("*/run/lineage.csv"):                  # the ancestry is not used here
+                x.unlink()
     else:
-        table(a[1])
+        table(*a[1:])
