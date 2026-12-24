@@ -1,0 +1,42 @@
+{
+ "k4geo": {
+  "per_decay": 0.02564102564102564,
+  "meets the far nozzle first": 0.010365521003818877,
+  "reaches the ECAL": 0.015275504637206765,
+  "reaches the ECAL within 1 ns": 0.014729950900163666,
+  "GeV into the ECAL": 0.0003999573376592654,
+  "GeV into the far nozzle": 0.0006258682795063677,
+  "decays_ecal": 22,
+  "neither": 0.0
+ },
+ "s017_pipe": {
+  "per_decay": 0.06492089470812876,
+  "meets the far nozzle first": 0.06437534097108565,
+  "reaches the ECAL": 0.0005455537370430987,
+  "reaches the ECAL within 1 ns": 0.0,
+  "GeV into the ECAL": 1.1276688244697509e-05,
+  "GeV into the far nozzle": 0.0039622082535367125,
+  "decays_ecal": 1,
+  "neither": 0.0
+ },
+ "s022_pipe": {
+  "per_decay": 0.09056192034915439,
+  "meets the far nozzle first": 0.0894708128750682,
+  "reaches the ECAL": 0.0010911074740861974,
+  "reaches the ECAL within 1 ns": 0.0005455537370430987,
+  "GeV into the ECAL": 3.0245568418619498e-05,
+  "GeV into the far nozzle": 0.005688727845140608,
+  "decays_ecal": 2,
+  "neither": 0.0
+ },
+ "22tp_pipe": {
+  "per_decay": 0.10856519367157665,
+  "meets the far nozzle first": 0.10692853246044735,
+  "reaches the ECAL": 0.0016366612111292963,
+  "reaches the ECAL within 1 ns": 0.0,
+  "GeV into the ECAL": 4.9383607528148805e-05,
+  "GeV into the far nozzle": 0.007426635062612648,
+  "decays_ecal": 3,
+  "neither": 0.0
+ }
+}

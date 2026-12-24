@@ -1,4 +1,4 @@
-<!-- Beam pipe for Nozzle_10deg_opt.xml (shape s017), from Beampipe_o1_v01_02.xml. -->
+<!-- Beam pipe for Nozzle_10deg_opt.xml (shape 22tp), from Beampipe_o1_v01_02.xml. -->
 <lccdd>
     <!--  Definition of global dictionary constants          -->
     <define>
@@ -48,62 +48,74 @@
         <detector name="BeampipeCone_right" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">
             <material name="Beryllium"/>
             <zplane z="Beampipe_wall_zjoint" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - env_safety" />
-            <zplane z="(14.821*cm - env_safety)" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*((14.821*cm - env_safety) - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*((14.821*cm - env_safety) - Nozzle_zmin) - env_safety" />
+            <zplane z="(20*cm - env_safety)" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*((20*cm - env_safety) - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*((20*cm - env_safety) - Nozzle_zmin) - env_safety" />
         </detector>
         <detector name="BeampipeCone_left" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">
             <material name="Beryllium"/>
             <zplane z="-Beampipe_wall_zjoint" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - env_safety" />
-            <zplane z="-(14.821*cm - env_safety)" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*((14.821*cm - env_safety) - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*((14.821*cm - env_safety) - Nozzle_zmin) - env_safety" />
+            <zplane z="-(20*cm - env_safety)" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*((20*cm - env_safety) - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*((20*cm - env_safety) - Nozzle_zmin) - env_safety" />
         </detector>
 
         <!-- Inside the pipe and the cone, one volume across the IP; then the bore. -->
         <detector name="BeampipeCore" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">
             <material name="beam"/>
-            <zplane z="-(14.821*cm)" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(14.821*cm - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
+            <zplane z="-(20*cm)" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(20*cm - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
             <zplane z="-Beampipe_wall_zjoint" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
             <zplane z="-Beampipe_wall_zjoint" rmin="0" rmax="Beampipe_inner_radius" />
             <zplane z="Beampipe_wall_zjoint" rmin="0" rmax="Beampipe_inner_radius" />
             <zplane z="Beampipe_wall_zjoint" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
-            <zplane z="(14.821*cm)" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(14.821*cm - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
+            <zplane z="(20*cm)" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(20*cm - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
         </detector>
         <detector name="BeampipeBore_right" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">
             <material name="beam"/>
-            <zplane z="14.821*cm" rmin="0" rmax="2.54734*cm - env_safety" />
-            <zplane z="17.821*cm" rmin="0" rmax="2.46734*cm - env_safety" />
-            <zplane z="44.23*cm" rmin="0" rmax="2.02900*cm - env_safety" />
-            <zplane z="44.33*cm" rmin="0" rmax="0.61400*cm - env_safety" />
-            <zplane z="66.085*cm" rmin="0" rmax="0.37400*cm - env_safety" />
-            <zplane z="66.185*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="91.364*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="91.464*cm" rmin="0" rmax="0.36800*cm - env_safety" />
+            <zplane z="20*cm" rmin="0" rmax="3.46054*cm - env_safety" />
+            <zplane z="23*cm" rmin="0" rmax="3.38054*cm - env_safety" />
+            <zplane z="44.062*cm" rmin="0" rmax="0.80000*cm - env_safety" />
+            <zplane z="44.162*cm" rmin="0" rmax="0.75800*cm - env_safety" />
+            <zplane z="61.577*cm" rmin="0" rmax="0.39100*cm - env_safety" />
+            <zplane z="61.677*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="74.9*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="75*cm" rmin="0" rmax="0.40000*cm - env_safety" />
             <zplane z="100*cm" rmin="0" rmax="0.30000*cm - env_safety" />
-            <zplane z="121.594*cm" rmin="0" rmax="0.36456*cm - env_safety" />
-            <zplane z="121.694*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="139.9*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="140*cm" rmin="0" rmax="0.41960*cm - env_safety" />
-            <zplane z="157.784*cm" rmin="0" rmax="0.47277*cm - env_safety" />
-            <zplane z="157.884*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="110.014*cm" rmin="0" rmax="0.32994*cm - env_safety" />
+            <zplane z="110.114*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="139.29*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="139.39*cm" rmin="0" rmax="0.41777*cm - env_safety" />
+            <zplane z="149.273*cm" rmin="0" rmax="0.44732*cm - env_safety" />
+            <zplane z="149.373*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="157.223*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="157.323*cm" rmin="0" rmax="0.47139*cm - env_safety" />
+            <zplane z="172*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="172.1*cm" rmin="0" rmax="0.51557*cm - env_safety" />
+            <zplane z="195*cm" rmin="0" rmax="0.58404*cm - env_safety" />
+            <zplane z="195.1*cm" rmin="0" rmax="1.65000*cm - env_safety" />
             <zplane z="200*cm" rmin="0" rmax="1.65000*cm - env_safety" />
             <zplane z="200*cm" rmin="0" rmax="Nozzle_rmin_kink + Nozzle_bore_slope*(200*cm - Nozzle_kink_z) - env_safety" />
             <zplane z="Nozzle_end_z" rmin="0" rmax="Nozzle_rmin_end - env_safety" />
         </detector>
         <detector name="BeampipeBore_left" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">
             <material name="beam"/>
-            <zplane z="-14.821*cm" rmin="0" rmax="2.54734*cm - env_safety" />
-            <zplane z="-17.821*cm" rmin="0" rmax="2.46734*cm - env_safety" />
-            <zplane z="-44.23*cm" rmin="0" rmax="2.02900*cm - env_safety" />
-            <zplane z="-44.33*cm" rmin="0" rmax="0.61400*cm - env_safety" />
-            <zplane z="-66.085*cm" rmin="0" rmax="0.37400*cm - env_safety" />
-            <zplane z="-66.185*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="-91.364*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="-91.464*cm" rmin="0" rmax="0.36800*cm - env_safety" />
+            <zplane z="-20*cm" rmin="0" rmax="3.46054*cm - env_safety" />
+            <zplane z="-23*cm" rmin="0" rmax="3.38054*cm - env_safety" />
+            <zplane z="-44.062*cm" rmin="0" rmax="0.80000*cm - env_safety" />
+            <zplane z="-44.162*cm" rmin="0" rmax="0.75800*cm - env_safety" />
+            <zplane z="-61.577*cm" rmin="0" rmax="0.39100*cm - env_safety" />
+            <zplane z="-61.677*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="-74.9*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="-75*cm" rmin="0" rmax="0.40000*cm - env_safety" />
             <zplane z="-100*cm" rmin="0" rmax="0.30000*cm - env_safety" />
-            <zplane z="-121.594*cm" rmin="0" rmax="0.36456*cm - env_safety" />
-            <zplane z="-121.694*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="-139.9*cm" rmin="0" rmax="1.65000*cm - env_safety" />
-            <zplane z="-140*cm" rmin="0" rmax="0.41960*cm - env_safety" />
-            <zplane z="-157.784*cm" rmin="0" rmax="0.47277*cm - env_safety" />
-            <zplane z="-157.884*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="-110.014*cm" rmin="0" rmax="0.32994*cm - env_safety" />
+            <zplane z="-110.114*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="-139.29*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="-139.39*cm" rmin="0" rmax="0.41777*cm - env_safety" />
+            <zplane z="-149.273*cm" rmin="0" rmax="0.44732*cm - env_safety" />
+            <zplane z="-149.373*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="-157.223*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="-157.323*cm" rmin="0" rmax="0.47139*cm - env_safety" />
+            <zplane z="-172*cm" rmin="0" rmax="1.65000*cm - env_safety" />
+            <zplane z="-172.1*cm" rmin="0" rmax="0.51557*cm - env_safety" />
+            <zplane z="-195*cm" rmin="0" rmax="0.58404*cm - env_safety" />
+            <zplane z="-195.1*cm" rmin="0" rmax="1.65000*cm - env_safety" />
             <zplane z="-200*cm" rmin="0" rmax="1.65000*cm - env_safety" />
             <zplane z="-200*cm" rmin="0" rmax="Nozzle_rmin_kink + Nozzle_bore_slope*(200*cm - Nozzle_kink_z) - env_safety" />
             <zplane z="-Nozzle_end_z" rmin="0" rmax="Nozzle_rmin_end - env_safety" />
