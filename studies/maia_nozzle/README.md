@@ -11,6 +11,26 @@ The nozzle under study is the MAIA nozzle from
 `MuColl/MAIA/compact/MAIA_v0/Nozzle_10deg_v0.xml` (used by MAIA_v0 and
 MAIA_v1), vendored in `k4geo/` with the commit in `k4geo/PROVENANCE`.
 
+## Current best: shape 22cp (`best/`)
+
+Everything from "Results" on is the earlier part of the study, with a simpler source and
+looser goals. The present best nozzle keeps the 10° cone and has an open front, a neck and
+three rings with pockets between, in pure tungsten inside 2 m. Full simulation with the
+v0.8 magnets and their tungsten, the chicane and the long straight (`ir_v08.py`, `ir_source.py`),
+2000 decays, relative to the k4geo default:
+
+| | full simulation | HP physics | unseen electrons | older lattice |
+|---|---|---|---|---|
+| tracker hits | 0.076 ± 0.023 | 0.054 ± 0.012 | 0.066 ± 0.016 | 0.072 ± 0.014 |
+| ECAL photons above 0.5 MeV | 0.015 ± 0.002 | 0.014 ± 0.002 | 0.022 ± 0.004 | 0.018 ± 0.003 |
+| the same, in time | 0.016 ± 0.003 | 0.014 ± 0.002 | 0.014 ± 0.003 | 0.018 ± 0.003 |
+| neutrons, any time | 1.10 ± 0.06 | | | |
+
+How it was found: `collimate_bo.py` (neck), `hotspots.py` and `features.py` (rings), `search.py`
+(12 parameters), `round4.py` (third ring, pure tungsten, linings). Checks: `winner.py full`,
+`lattice_check.py`, `hard_photons.py`. Files: `export_best.py`. Not simulated: electron pairs
+from the collisions, and the detector itself.
+
 ## Results
 
 **In short.** Two searches, at fixed acceptance (the k4geo 10° outer line):
