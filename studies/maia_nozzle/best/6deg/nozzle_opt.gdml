@@ -66,9 +66,7 @@
   </materials>
   <solids>
     <polycone name="TipW_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
-      <zplane z="23.034475" rmin="2.371021" rmax="2.421021"/>
-      <zplane z="24.034475" rmin="2.226125" rmax="2.526125"/>
-      <zplane z="28.549088" rmin="2.700630" rmax="3.000630"/>
+      <zplane z="31.624342" rmin="2.323852" rmax="3.323852"/>
       <zplane z="44.062000" rmin="0.800000" rmax="4.631103"/>
       <zplane z="44.162000" rmin="0.758000" rmax="4.641613"/>
       <zplane z="61.577000" rmin="0.391000" rmax="6.472003"/>
@@ -174,7 +172,7 @@
     </polycone>
     <polycone name="PipeCone_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="21.883138" rmin="2.199911" rmax="2.299911"/>
-      <zplane z="23.034375" rmin="2.320910" rmax="2.420910"/>
+      <zplane z="31.624242" rmin="3.223742" rmax="3.323742"/>
     </polycone>
     <polycone name="TipW_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="-200.000000" rmin="1.650000" rmax="11.268984"/>
@@ -202,9 +200,7 @@
       <zplane z="-61.577000" rmin="0.391000" rmax="6.472003"/>
       <zplane z="-44.162000" rmin="0.758000" rmax="4.641613"/>
       <zplane z="-44.062000" rmin="0.800000" rmax="4.631103"/>
-      <zplane z="-28.549088" rmin="2.700630" rmax="3.000630"/>
-      <zplane z="-24.034475" rmin="2.226125" rmax="2.526125"/>
-      <zplane z="-23.034475" rmin="2.371021" rmax="2.421021"/>
+      <zplane z="-31.624342" rmin="2.323852" rmax="3.323852"/>
     </polycone>
     <polycone name="BackW_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="-595.000000" rmin="1.780000" rmax="43.000000"/>
@@ -284,14 +280,16 @@
       <zplane z="-100.000000" rmin="8.118257" rmax="10.510424"/>
     </polycone>
     <polycone name="PipeCone_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
-      <zplane z="-23.034375" rmin="2.320910" rmax="2.420910"/>
+      <zplane z="-31.624242" rmin="3.223742" rmax="3.323742"/>
       <zplane z="-21.883138" rmin="2.199911" rmax="2.299911"/>
     </polycone>
     <polycone name="Detector_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="-595.000000" rmin="55.000100" rmax="640.000000"/>
       <zplane z="-339.487371" rmin="35.681661" rmax="640.000000"/>
+      <zplane z="-100.000000" rmin="10.510524" rmax="640.000000"/>
       <zplane z="-22.834475" rmin="2.400100" rmax="640.000000"/>
       <zplane z="22.834475" rmin="2.400100" rmax="640.000000"/>
+      <zplane z="100.000000" rmin="10.510524" rmax="640.000000"/>
       <zplane z="339.487371" rmin="35.681661" rmax="640.000000"/>
       <zplane z="595.000000" rmin="55.000100" rmax="640.000000"/>
     </polycone>

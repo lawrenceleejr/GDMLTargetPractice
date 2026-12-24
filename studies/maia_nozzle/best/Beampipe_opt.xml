@@ -1,4 +1,4 @@
-<!-- Beam pipe for Nozzle_10deg_opt.xml (shape 22c), from Beampipe_o1_v01_02.xml. -->
+<!-- Beam pipe for Nozzle_10deg_opt.xml (shape n10y), from Beampipe_o1_v01_02.xml. -->
 <lccdd>
     <!--  Definition of global dictionary constants          -->
     <define>
@@ -48,28 +48,27 @@
         <detector name="BeampipeCone_right" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">
             <material name="Beryllium"/>
             <zplane z="Beampipe_wall_zjoint" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - env_safety" />
-            <zplane z="(20*cm - env_safety)" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*((20*cm - env_safety) - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*((20*cm - env_safety) - Nozzle_zmin) - env_safety" />
+            <zplane z="(24.2814*cm - env_safety)" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*((24.2814*cm - env_safety) - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*((24.2814*cm - env_safety) - Nozzle_zmin) - env_safety" />
         </detector>
         <detector name="BeampipeCone_left" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">
             <material name="Beryllium"/>
             <zplane z="-Beampipe_wall_zjoint" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - env_safety" />
-            <zplane z="-(20*cm - env_safety)" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*((20*cm - env_safety) - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*((20*cm - env_safety) - Nozzle_zmin) - env_safety" />
+            <zplane z="-(24.2814*cm - env_safety)" rmin="Nozzle_rmax_zmin + Nozzle_outer_slope*((24.2814*cm - env_safety) - Nozzle_zmin) - 0.1*cm - env_safety" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*((24.2814*cm - env_safety) - Nozzle_zmin) - env_safety" />
         </detector>
 
         <!-- Inside the pipe and the cone, one volume across the IP; then the bore. -->
         <detector name="BeampipeCore" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">
             <material name="beam"/>
-            <zplane z="-(20*cm)" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(20*cm - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
+            <zplane z="-(24.2814*cm)" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(24.2814*cm - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
             <zplane z="-Beampipe_wall_zjoint" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
             <zplane z="-Beampipe_wall_zjoint" rmin="0" rmax="Beampipe_inner_radius" />
             <zplane z="Beampipe_wall_zjoint" rmin="0" rmax="Beampipe_inner_radius" />
             <zplane z="Beampipe_wall_zjoint" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(Beampipe_wall_zjoint - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
-            <zplane z="(20*cm)" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(20*cm - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
+            <zplane z="(24.2814*cm)" rmin="0" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(24.2814*cm - Nozzle_zmin) - 0.1*cm - 2*env_safety" />
         </detector>
         <detector name="BeampipeBore_right" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">
             <material name="beam"/>
-            <zplane z="20*cm" rmin="0" rmax="3.46054*cm - env_safety" />
-            <zplane z="23*cm" rmin="0" rmax="3.38054*cm - env_safety" />
+            <zplane z="24.2814*cm" rmin="0" rmax="3.22350*cm - env_safety" />
             <zplane z="44.062*cm" rmin="0" rmax="0.80000*cm - env_safety" />
             <zplane z="44.162*cm" rmin="0" rmax="0.75800*cm - env_safety" />
             <zplane z="61.577*cm" rmin="0" rmax="0.39100*cm - env_safety" />
@@ -93,8 +92,7 @@
         </detector>
         <detector name="BeampipeBore_left" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">
             <material name="beam"/>
-            <zplane z="-20*cm" rmin="0" rmax="3.46054*cm - env_safety" />
-            <zplane z="-23*cm" rmin="0" rmax="3.38054*cm - env_safety" />
+            <zplane z="-24.2814*cm" rmin="0" rmax="3.22350*cm - env_safety" />
             <zplane z="-44.062*cm" rmin="0" rmax="0.80000*cm - env_safety" />
             <zplane z="-44.162*cm" rmin="0" rmax="0.75800*cm - env_safety" />
             <zplane z="-61.577*cm" rmin="0" rmax="0.39100*cm - env_safety" />

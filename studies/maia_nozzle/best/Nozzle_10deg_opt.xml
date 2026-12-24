@@ -1,4 +1,4 @@
-<!-- MAIA nozzle with an optimised bore, shape 22c of GDMLTargetPractice/studies/maia_nozzle.
+<!-- MAIA nozzle with an optimised bore, shape n10y of GDMLTargetPractice/studies/maia_nozzle.
      Only the two NozzleW polycones differ from Nozzle_10deg_v0.xml, and only inside |z| = 2 m.
      Nozzle_tip_zmax and Nozzle_rmin_tip no longer describe the tip: use it with Beampipe_opt.xml. -->
 <lccdd>
@@ -37,8 +37,7 @@
         <detector name="NozzleW_right" type="DD4hep_PolyconeSupport" vis="NozzleWVis" region="NozzleRegion">
             <comment>Internal part of the nozzle: Tungsten</comment>
             <material name="Tungsten_Alloy"/>
-            <zplane z="20*cm" rmin="3.46054*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(20*cm - Nozzle_zmin)" />
-            <zplane z="23*cm" rmin="3.38054*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(23*cm - Nozzle_zmin)" />
+            <zplane z="24.2814*cm" rmin="3.22350*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(24.2814*cm - Nozzle_zmin)" />
             <zplane z="44.062*cm" rmin="0.80000*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(44.062*cm - Nozzle_zmin)" />
             <zplane z="44.162*cm" rmin="0.75800*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(44.162*cm - Nozzle_zmin)" />
             <zplane z="61.577*cm" rmin="0.39100*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(61.577*cm - Nozzle_zmin)" />
@@ -66,8 +65,7 @@
         <detector name="NozzleW_left" type="DD4hep_PolyconeSupport" vis="NozzleWVis" region="NozzleRegion">
             <comment>Internal part of the nozzle: Tungsten</comment>
             <material name="Tungsten_Alloy"/>
-            <zplane z="-20*cm" rmin="3.46054*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(20*cm - Nozzle_zmin)" />
-            <zplane z="-23*cm" rmin="3.38054*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(23*cm - Nozzle_zmin)" />
+            <zplane z="-24.2814*cm" rmin="3.22350*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(24.2814*cm - Nozzle_zmin)" />
             <zplane z="-44.062*cm" rmin="0.80000*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(44.062*cm - Nozzle_zmin)" />
             <zplane z="-44.162*cm" rmin="0.75800*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(44.162*cm - Nozzle_zmin)" />
             <zplane z="-61.577*cm" rmin="0.39100*cm" rmax="Nozzle_rmax_zmin + Nozzle_outer_slope*(61.577*cm - Nozzle_zmin)" />
