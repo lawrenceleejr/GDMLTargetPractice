@@ -33,7 +33,7 @@ def gdml_of(name):
     if re.fullmatch(r"(c[\d.]+|n[\d.]+|k[\d.]+)(?!pure)\w*", name):
         import narrow
         return narrow.tip(name).check().gdml()
-    if re.match(r"p[\d.]+_", name):
+    if re.match(r"p[\d.]+[a-z]*_", name):
         import poly
         return poly.tip(name).check().gdml()
     import pool
