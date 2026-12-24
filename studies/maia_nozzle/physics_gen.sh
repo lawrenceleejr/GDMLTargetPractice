@@ -7,7 +7,7 @@ for p in "$@"; do
     vvh)   proc="mu+ mu- > vm vm~ h" ;;
     vvhh)  proc="mu+ mu- > vm vm~ h h" ;;
     vvhhh) proc="mu+ mu- > vm vm~ h h h"; n=5000 ;;
-    vvww)  proc="mu+ mu- > vm vm~ w+ w-, w+ > j j, w- > j j" ;;
+    vvww)  proc="mu+ mu- > vm vm~ w+ w-, w+ > j j, w- > j j"; n=5000 ;;
     vvzz)  proc="mu+ mu- > vm vm~ z z, z > l+ l-" ;;
     vvtt)  proc="mu+ mu- > vm vm~ t t~" ;;
     mmh)   proc="mu+ mu- > mu+ mu- h" ;;
