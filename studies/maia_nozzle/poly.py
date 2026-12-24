@@ -113,7 +113,8 @@ def tip(name):
     if name[0] != "p":
         return narrow.tip(name) if name != "k4geo" else P.stored(name)
     a, *q = name[1:].split("_")
-    return Tip(narrow.tip(f"n{a}y").points, float(a), *map(float, q), name)
+    t = narrow.tip(f"n{a}y")                                       # p7a_...: with bore variant a of narrow.VAR
+    return Tip(t.points, t.angle, *map(float, q), name)
 
 
 def table(phys, base="k4geo"):
