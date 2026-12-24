@@ -28,7 +28,9 @@ v0.8 magnets and their tungsten, the chicane and the long straight (`ir_v08.py`,
 
 How it was found: `collimate_bo.py` (neck), `hotspots.py` and `features.py` (rings), `search.py`
 (12 parameters), `round4.py` (third ring, pure tungsten, linings). Checks: `winner.py full`,
-`lattice_check.py`, `hard_photons.py`. Files: `export_best.py`. Not simulated: electron pairs
+`lattice_check.py`, `hard_photons.py`. Files: `export_best.py`. The bore gives nearly all
+of the gain: pure tungsten in the default bore changes hits by only -9 ± 3%, and in the new bore by
+-36 ± 8% (standard physics) or -14 ± 15% (HP); the third ring has no measurable effect. Not simulated: electron pairs
 from the collisions, and the detector itself.
 
 ## Results

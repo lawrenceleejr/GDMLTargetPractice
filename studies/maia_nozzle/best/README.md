@@ -11,7 +11,10 @@ core has a new bore (an open front, a neck and three rings with pockets between)
 is pure tungsten (k4geo's "Tungsten") instead of the alloy. That adds about 114 kg, 0.4%
 of a nozzle. Liner, cladding and everything beyond 2 m are unchanged.
 
-`alloy/` is the same bore in k4geo's own tungsten alloy.
+`alloy/` is the same bore in k4geo's own tungsten alloy, for easier machining. Pure tungsten
+has 0.64 ± 0.08 of its hits (tracker, ECAL and ECAL in time, geometric mean) in standard
+physics, but 0.86 ± 0.15 with FTFP_BERT_HP, so the alloy may give up little. It was not run
+through the full simulation.
 
 Hits relative to the k4geo default, full simulation of 2000 decays:
 
@@ -23,4 +26,4 @@ Hits relative to the k4geo default, full simulation of 2000 decays:
 Made by `python3 export_best.py 22cp` (and `22c alloy`), which reads the XML back and
 compares it with the simulated shape. Also loaded in DD4hep 1.39 with MAIA_v0's own
 includes for nozzle and pipe (the other detectors left out): no overlaps at 10 nm, and
-the right material on both sides of the bore wall at 157,132 points.
+the right material on both sides of the bore wall at 157,132 points, for both versions.
