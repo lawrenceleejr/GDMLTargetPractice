@@ -394,6 +394,10 @@ MATERIALS = """\
       <D unit="g/cm3" value="1.848"/>
       <fraction n="1.0" ref="Be_e"/>
     </material>
+    <material name="Graphite" state="solid">
+      <D unit="g/cm3" value="1.85"/>
+      <fraction n="1.0" ref="C_e"/>
+    </material>
     <material name="Vacuum" state="gas">
       <D unit="g/cm3" value="1e-25"/>
       <fraction n="1.0" ref="H_e"/>

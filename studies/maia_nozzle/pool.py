@@ -158,7 +158,7 @@ def rests(name, phys="std", n=8, jobs=4):
     os.environ["GDMLTP_IMAGE_GEANT4"] = boost.IMAGE
     import waist
     d = OUT / phys / name
-    text = r2.gdml((stored(name) if name not in waist.W else waist.tip(name)).check())
+    text = r2.gdml((stored(name) if (d / "shape.json").exists() else waist.tip(name)).check())
 
     def one(a):
         i, k, (tag, f, ids) = a
@@ -217,6 +217,9 @@ def stored(name):
     import waist
     s = json.loads((OUT / "std" / name.removesuffix("_pipe") / "shape.json").read_text())
     t = waist.Tip([tuple(p) for p in s["points"]], label=name)
+    if s.get("lining") or s.get("material"):
+        import round4
+        t = round4.Tip(t.points, label=name, lining=s.get("lining"), material=s.get("material") or "Tungsten_Alloy")
     t.pipe_cone = 0.1 if name.endswith("_pipe") else 0
     return t
 

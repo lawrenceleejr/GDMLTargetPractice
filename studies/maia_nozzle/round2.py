@@ -213,7 +213,9 @@ def gdml(tip: Tip2 | None) -> str:
                 continue          # stage A: the 1-2 m layers are inside TipZone
             add(f"{name}_{side}", mat, planes, mirror)
         if tip is not None:
-            add(f"TipW_{side}", "Tungsten_Alloy", tip.core_planes(), mirror)
+            add(f"TipW_{side}", getattr(tip, "material", "Tungsten_Alloy"), tip.core_planes(), mirror)
+            for name, mat, planes in getattr(tip, "extras", lambda: [])():      # linings (round4.py)
+                add(f"{name}_{side}", mat, planes, mirror)
     if tip is None:
         add("TipZone", "Vacuum", tipzone_planes(), False)
     add("Detector", "Vacuum", det, False)
