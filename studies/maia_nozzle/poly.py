@@ -161,6 +161,33 @@ def full(name):
     ev.evaluate(Whole(name), W.L.chunks()[0], W.RUNS / name)
 
 
+def maps(*names):
+    """Only the energy-deposition pass (160 decay events, the ones full() uses too): work/maps/<name>.npz."""
+    from concurrent.futures import ThreadPoolExecutor
+    import evaluate as ev
+    import winner as W
+    ch, run, todo, dirs = W.L.chunks()[0], ev._run, [], {}
+    ev._run = lambda *a: todo.append(a)
+    for n in names:
+        t, tasks = Whole(n), []
+        for k, (c, first, m) in enumerate(ch):
+            d = W.RUNS / n / f"c{k}"
+            d.mkdir(parents=True, exist_ok=True)
+            t.write(d / "nozzle.gdml")
+            tasks.append((d, first, m))
+        dirs[n] = ev._mesh_pass(tasks, ch, "nozzle.gdml", 7, None, None, None, 1, ev.N_MESH)
+    ev._run = run
+    todo.sort(key=lambda a: "3102".index(a[0].parent.parent.name[1]))        # the longest pieces first
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda a: run(*a), todo))
+    (W.L.WORK / "maps").mkdir(exist_ok=True)
+    n_tot = sum(c[2] for c in ch)
+    for n, runs in dirs.items():
+        rz = sum(ev.read_mesh(r / ev.MESH["file"]) for r, _ in runs) * n_tot / sum(m for _, m in runs)
+        np.savez_compressed(W.L.WORK / "maps" / f"{n}.npz", edep_rz=rz, edep_rz_extent=np.array([ev.MESH["rmax_cm"], ev.MESH["halfz_cm"]]))
+        print(n, f"{rz.sum() / n_tot:.4g} MeV per event", flush=True)
+
+
 def compare(*names, base="k4geo_r"):
     """Hits, neutrons, damage and energy per event from the full simulations, relative to k4geo_r."""
     import pandas as pd
@@ -202,6 +229,8 @@ if __name__ == "__main__":
         table("std", *a[1:], seen=1600)
     elif a[0] == "full":
         full(a[1])
+    elif a[0] == "maps":
+        maps(*a[1:])
     elif a[0] == "compare":
         compare(*a[1:])
     else:
