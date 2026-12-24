@@ -113,9 +113,15 @@ FLAGS = {"t": "third ring", "p": "pure tungsten", "g": "graphite lining"}
 
 
 def combo(name):
-    """17tp: s017 with a third ring, in pure tungsten; 22tg: s022 with a third ring and graphite."""
+    """17tp: s017 with a third ring, in pure tungsten; 22tg: s022 with a third ring and graphite.
+    s022 already has a solid block from 157 to 200 cm, so its "third ring" is that block
+    with a ramp and a pocket cut out of it; 22c and 22r are the clean versions."""
     p = pts("s0" + name[:2])
-    if "t" in name:
+    if "c" in name:                                                # s022: the last block becomes a pocket and the ring
+        p = [q for q in p if q[0] < 149.4] + [(172.0, 1.65), (172.1, waist.sc(172.1)), (195.0, waist.sc(195.0)), (195.1, 1.65), (200.0, 1.65)]
+    if "r" in name:                                                # s022: the last block ends at 195 cm
+        p = [q for q in p if q[0] < 157.4] + [(195.0, waist.sc(195.0)), (195.1, 1.65), (200.0, 1.65)]
+    if "t" in name:                                                # on s022 this leaves a ramp from 157.3 to 172 cm
         p = [q for q in p if q[0] < 199] + [(172.0, 1.65), (172.1, waist.sc(172.1)), (195.0, waist.sc(195.0)), (195.1, 1.65), (200.0, 1.65)]
     return Tip(p, name, {"t": 0.5, "mat": "Graphite", "parts": ["front", "pockets"]} if "g" in name else None,
                "Tungsten_Pure" if "p" in name else "Tungsten_Alloy")
@@ -192,7 +198,7 @@ if __name__ == "__main__":
         for n, t in shapes().items():
             t.check()
             print(n, [(z, round(r, 3)) for z, r in t.points], *[(e[0], [tuple(round(float(x), 3) for x in q) for q in e[2]]) for e in t.extras()])
-        for n in COMBOS:
+        for n in [*COMBOS, "22cp", "22rp", "22c", "22r"]:
             print(n, "ok" if combo(n).check() else "")
     elif a[0] == "cross":
         cross(a[1])
