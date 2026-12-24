@@ -34,8 +34,8 @@ class BoreNozzle:
 
     def __init__(self, name):
         self.name, self.tip = name, None
-        if (L.WORK / "pool" / "std" / name.removesuffix("_pipe") / "shape.json").exists() and name[0] == "s":
-            import pool                                  # a shape of search.py
+        if (L.WORK / "pool" / "std" / name.removesuffix("_pipe") / "shape.json").exists() and name[0] in "stpgx127":
+            import pool                                  # a shape of search.py or round4.py
             self.tip = pool.stored(name)
         self.bore = self.tip or col.design(name)
 
