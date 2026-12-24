@@ -71,6 +71,18 @@
   "events6": 4127.047380560049,
   "error_shrinks_to": 0.7679582005059907
  },
+ "zz": {
+  "label": "ZZ to 4 leptons",
+  "group": "multiboson",
+  "xsec_br_fb": 0.9387875861754496,
+  "acc10": 0.44335,
+  "acc6": 0.60795,
+  "gain": 1.3712642381865343,
+  "gain_err": 0.007577287745899697,
+  "events10": 4162.114763308856,
+  "events6": 5707.359130153645,
+  "error_shrinks_to": 0.8539637290292684
+ },
  "tt": {
   "label": "tt (both tops)",
   "group": "top",
