@@ -50,9 +50,10 @@ def rays(names=PAIR):
 
 
 DISCS = (-199.9, -171.9, -149.35, -139.25, -110.05, -74.95, -61.63, -44.0, 0.0)      # cm: just behind (and before) each ring
+FINE = tuple(sorted({*DISCS, *(-z - 0.05 for z in (190, 180, 164, 156, 144, 132, 125, 118, 105, 100, 95, 90, 85, 80, 70, 65, 56, 50, 35, 25, 12))}))
 
 
-def probe(*names, n_pool=800):
+def probe(*names, n_pool=800, DISCS=FINE):
     """Weighted record of all that crosses thin discs across the smooth hole, in the same place in both nozzles."""
     import os
     from concurrent.futures import ThreadPoolExecutor
@@ -74,7 +75,7 @@ def probe(*names, n_pool=800):
         g = g.replace("    </volume>\n  </structure>", pla + "    </volume>\n  </structure>")
         assert g.count("Disc0x") == len(DISCS)
         for k, (tag, f, ids) in enumerate(q for q in P.pieces(n_pool) if q[0][0] == "p"):
-            c = OUT / n / tag
+            c = OUT / "fine" / n / tag
             c.mkdir(parents=True, exist_ok=True)
             (c / "tip.gdml").write_text(g)
             if not (c / f.name).exists():
@@ -89,12 +90,12 @@ def probe(*names, n_pool=800):
             x.unlink(missing_ok=True)
 
 
-def table(names=PAIR, n_pool=800):
+def table(names=PAIR, n_pool=800, DISCS=FINE):
     """Spray through the smooth hole's cross-section, going towards the collision point, primaries left out."""
     import pandas as pd
     L = {}
     for n in names:
-        q = [pd.read_csv(OUT / n / tag / "run" / "lineage_leaks.csv").assign(ev=lambda t, i=ids: np.asarray(i)[t.event]) for tag, _, ids in P.pieces(n_pool) if tag[0] == "p"]
+        q = [pd.read_csv(OUT / "fine" / n / tag / "run" / "lineage_leaks.csv").assign(ev=lambda t, i=ids: np.asarray(i)[t.event]) for tag, _, ids in P.pieces(n_pool) if tag[0] == "p"]
         q = pd.concat(q)
         q = q[(q.track != 1) & (q.pz > 0)]
         q["disc"] = np.abs(q.z_mm.to_numpy()[:, None] / 10 - np.array(DISCS)).argmin(1)
