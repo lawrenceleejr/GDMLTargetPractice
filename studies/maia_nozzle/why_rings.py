@@ -114,6 +114,36 @@ def table(names=PAIR, n_pool=800, DISCS=FINE):
     RES.write_text(json.dumps(out, indent=1))
 
 
+def figure(png=None):
+    """The spray along the hole, rings against smooth; the rings as grey bands."""
+    import standard_figs as sf
+    d = json.loads(RES.read_text())
+    k = "particles above 10 MeV"
+    v = np.array([(-float(q.split(" at ")[1]), *d[q][:2]) for q in d if q.startswith(k + " at")])
+    v = v[(v[:, 0] < 195) & (v[:, 0] > 0)]
+    v = v[np.argsort(-v[:, 0])]
+    f, ax = sf.plt.subplots(figsize=(6.6, 3.0))
+    rings = [(195, 172.1, "ring 3"), (149.3, 139.4, "ring 2"), (110, 75, "ring 1"), (61.6, 44.2, "neck")]
+    for a, b, lab in rings:
+        ax.axvspan(-a, -b, color="0.93", lw=0, zorder=0)
+        ax.text(-(a + b) / 2, 1.01, lab, transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=8, color="0.45")
+    ax.plot(-v[:, 0], v[:, 2], color="0.45", lw=1.2)
+    ax.plot(-v[:, 0], v[:, 1], color="#C44E52", lw=1.4)
+    ax.set_yscale("log")
+    ax.set_xlim(-195, 0)
+    ax.set_xticks([-200, -150, -100, -50, 0], ["2 m", "1.5 m", "1 m", "0.5 m", "collision\npoint"])
+    ax.text(-124, 520, "smooth hole", color="0.35", ha="center", va="bottom", fontsize=9)
+    ax.text(-124, 26, "with rings", color="#C44E52", ha="center", va="top", fontsize=9)
+    ax.set_ylabel("spray in the hole, per electron")
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.spines["bottom"].set_bounds(-195, 0)
+    out = Path(__file__).resolve().parent / "figures" / "why_rings.pdf"
+    f.savefig(out)
+    if png:
+        f.savefig(png, dpi=220)
+
+
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     if sys.argv[1] == "rays":
@@ -122,3 +152,5 @@ if __name__ == "__main__":
         probe(*sys.argv[2:])
     elif sys.argv[1] == "table":
         table()
+    elif sys.argv[1] == "figure":
+        figure(*sys.argv[2:])

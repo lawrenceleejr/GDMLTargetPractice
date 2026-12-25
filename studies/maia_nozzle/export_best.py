@@ -1,13 +1,14 @@
 """The chosen nozzle as files other people can load.
 
-    python3 export_best.py n10uy           # -> best/, the chosen one
+    python3 export_best.py n10py35i        # -> best/, the chosen one
     python3 export_best.py 22tp            # -> best/
     python3 export_best.py 22t alloy       # -> best/alloy/, the same bore in tungsten alloy
 
 best/Nozzle_10deg_opt.xml      replaces Nozzle_10deg_v0.xml in k4geo's MAIA_v0
-best/Beampipe_opt.xml          replaces Beampipe_o1_v01_02.xml: the trimmed tip needs
-                               a beryllium cone to close the pipe, and the beam volume
-                               has to follow the new bore
+best/Beampipe_opt.xml          replaces Beampipe_o1_v01_02.xml: the pipe has to run on to
+                               the shorter tip (names with an i: straight into its flat
+                               face; others: closed by a beryllium cone), and the beam
+                               volume has to follow the new bore
 best/nozzle_opt.gdml           both nozzles, pipe and cone, as simulated here
 best/best.json                 the bore, the material, and the volumes
 
@@ -105,6 +106,30 @@ def pipe_xml(name, points):
             + t[:a] + "".join(parts) + "\n    </detectors>\n</lccdd>\n")
 
 
+def straight_pipe_xml(name, points):
+    """k4geo's cylinder runs on to the tip's face, which it meets squarely: no cone; one beam volume inside."""
+    t = (K4_DIR / "Beampipe_o1_v01_02.xml").read_text()
+    face = f"{points[0][0]:.6f}*cm"
+    for c in ("zjoint", "zend"):
+        t, n = re.subn(rf'(<constant name="Beampipe_wall_{c}"\s+value=")[^"]*', rf"\g<1>{face} - env_safety", t)
+        assert n == 1
+    t, n = re.subn(r"        <!-- z at which the outer surface.*?-->\n", "        <!-- The wall runs as a cylinder up to the flat face of the nozzle's tip. -->\n", t, flags=re.S)
+    t, m = re.subn(r"            <!-- Conical closing section.*?/>\n\n", "", t, flags=re.S)
+    t, k = re.subn(r"<!-- Cylindrical part of the wall.*?-->", "<!-- The wall: a cylinder from the IP to the tip's face. -->", t, flags=re.S)
+    assert (n, m, k) == (1, 1, 1)
+    a = t.index("        <!-- Everything inside the beam pipe")
+    zp = lambda z, b, s="": f'            <zplane z="{s}{z}" rmin="0" rmax="{b}" />'
+    det = lambda n, body: (f'        <detector name="{n}" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">\n'
+                           f'            <material name="beam"/>\n{body}\n        </detector>\n')
+    bore = lambda s: "\n".join([zp(f"{z:g}*cm" if i else face, f"{r:.5f}*cm - env_safety", s) for i, (z, r) in enumerate(points) if z < 200]
+                               + [zp("200*cm", LINE.format(z=200) + " - env_safety", s), zp("Nozzle_end_z", "Nozzle_rmin_end - env_safety", s)])
+    parts = ["        <!-- Inside the pipe, one volume across the IP; then the bore. -->\n",
+             det("BeampipeCore", "\n".join([zp("Beampipe_wall_zend", "Beampipe_inner_radius", "-1*"), zp("Beampipe_wall_zend", "Beampipe_inner_radius")]).replace("-1*Beampipe_wall_zend", "-Beampipe_wall_zend")),
+             det("BeampipeBore_right", bore("")), det("BeampipeBore_left", bore("-"))]
+    return (f"<!-- Beam pipe for Nozzle_10deg_opt.xml (shape {name}), from Beampipe_o1_v01_02.xml. -->\n"
+            + t[:a] + "".join(parts) + "\n    </detectors>\n</lccdd>\n")
+
+
 def constants():
     _, ns = nzm._k4geo_constants(BEST / "Nozzle_10deg_opt.xml")
     ns.update(env_safety=0.01)
@@ -140,11 +165,17 @@ def check(t):
     ns = constants()
     P = {x.get("name"): [tuple(eval(q.get(k), {"__builtins__": {}}, ns) for k in ("z", "rmin", "rmax")) for q in x.findall("zplane")]
          for x in ET.parse(BEST / "Beampipe_opt.xml").getroot().iter("detector") if x.findall("zplane")}
-    b, c, core = P["BeampipeBore_right"], P["BeampipeCone_right"], P["BeampipeCore"]
+    b, core = P["BeampipeBore_right"], P["BeampipeCore"]
     assert (at(p, z, 1) - at(b, z, 2) > 0).all(), "beam volume touches the tungsten"
-    zc = np.linspace(c[0][0] + 1e-4, c[1][0] - 1e-4, 200)
-    assert (np.array([shape.r_out(x) for x in zc]) > at(c, zc, 2)).all() and (at(core, zc, 2) < at(c, zc, 1)).all()
-    assert c[1][0] < p[0][0] and [q[0] for q in core] == sorted(q[0] for q in core)
+    if getattr(t, "straight", False):
+        zw = ns["Beampipe_wall_zend"]
+        assert "BeampipeCone_right" not in P and 0 < p[0][0] - zw < 0.02 and core[-1][0] == zw == -core[0][0], (p[0], zw, core)
+        assert p[0][1] < ns["Beampipe_inner_radius"] and p[0][2] > ns["Beampipe_outer_radius"], "the pipe misses the face"
+    else:
+        c = P["BeampipeCone_right"]
+        zc = np.linspace(c[0][0] + 1e-4, c[1][0] - 1e-4, 200)
+        assert (np.array([shape.r_out(x) for x in zc]) > at(c, zc, 2)).all() and (at(core, zc, 2) < at(c, zc, 1)).all()
+        assert c[1][0] < p[0][0] and [q[0] for q in core] == sorted(q[0] for q in core)
     vol = lambda q: sum(np.pi * (z1 - z0) * ((o0 * o0 + o0 * o1 + o1 * o1) - (i0 * i0 + i0 * i1 + i1 * i1)) / 3
                         for (z0, i0, o0), (z1, i1, o1) in zip(q, q[1:]))
     w = {n: vol(q["NozzleW_right"][1]) + vol(q["NozzleWCludding_right"][1]) for n, q in (("k4geo", ref), ("best", got))}
@@ -166,7 +197,7 @@ def main(name, sub=""):
     par = {"parameters": dict(zip(search.NAMES, json.loads(f.read_text())))} if f.exists() else {}
     mat = getattr(t, "material", "Tungsten_Alloy")
     (BEST / "Nozzle_10deg_opt.xml").write_text(nozzle_xml(name, t.points, mat == "Tungsten_Pure"))
-    (BEST / "Beampipe_opt.xml").write_text(pipe_xml(name, t.points))
+    (BEST / "Beampipe_opt.xml").write_text((straight_pipe_xml if getattr(t, "straight", False) else pipe_xml)(name, t.points))
     (BEST / "nozzle_opt.gdml").write_text(poly.tip(name + "_r").gdml() if new else r2.gdml(t))
     c = check(t)
     c.pop("pipe")
