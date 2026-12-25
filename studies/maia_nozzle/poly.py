@@ -11,6 +11,7 @@ instead; one ending in _z also has zirconium hydride with 5 % boron carbide up t
     python3 poly.py full k4geo_r                      # everything, no shortcuts: work/runs_ir_maps/<name>
     python3 poly.py compare p8p_25_1_62_r             # against k4geo_r: results/poly_full.json
     python3 poly.py list p6_40_1_62_r
+    python3 poly.py export p8p_25_1_62_r              # best/8deg/
     POOL_N=800 python3 poly.py run std k4geo_r n6y_r p6_40_1_62_r
     POOL_N=800 python3 poly.py table std k4geo_r      # results/poly_std_k4geo_r.json
 """
@@ -220,6 +221,13 @@ if __name__ == "__main__":
             t = tip(n).check()
             assert not narrow.overlaps(t.gdml()), narrow.overlaps(t.gdml())
             print(n, {k: [tuple(round(float(x), 2) for x in q) for q in v if 60 < q[0] < 240] for k, v in t.layers().items() if k != "TipW"})
+    elif a[0] == "export":                                         # best/<angle>deg: GDML and all digits
+        t = tip(a[1]).check()
+        d = Path(__file__).resolve().parent / "best" / f"{t.t.angle:g}deg"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "nozzle_opt.gdml").write_text(t.gdml())
+        (d / "best.json").write_text(json.dumps({"shape": a[1], "angle_deg": t.t.angle, "eta": narrow.eta(t.t.angle), "meets_k4geo_at_cm": t.t.z_meet,
+                                                 "bore_cm": t.t.points, "planes_z_rmin_rmax_cm": t.layers()}, indent=1, default=float))
     elif a[0] == "run":
         for n in a[2:]:
             P.run(a[1], {n: tip(n).check()}, out=OUT / a[1])

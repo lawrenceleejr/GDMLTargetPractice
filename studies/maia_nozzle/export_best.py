@@ -1,5 +1,6 @@
 """The chosen nozzle as files other people can load.
 
+    python3 export_best.py n10uy           # -> best/, the chosen one
     python3 export_best.py 22tp            # -> best/
     python3 export_best.py 22t alloy       # -> best/alloy/, the same bore in tungsten alloy
 
@@ -25,7 +26,9 @@ from pathlib import Path
 
 import numpy as np
 
+import narrow
 import nozzle as nzm
+import poly
 import pool
 import round2 as r2
 import search
@@ -155,7 +158,8 @@ def main(name, sub=""):
     global BEST
     BEST = BEST / sub
     BEST.mkdir(exist_ok=True)
-    t = pool.stored(name + "_pipe")
+    new = name[0] == "n"                        # narrow.py's shapes; the GDML gets real polyethylene
+    t = narrow.tip(name) if new else pool.stored(name + "_pipe")
     t.check()
     assert not getattr(t, "lining", None), "linings are not exported"
     f = pool.OUT / "std" / name / "vector.json"
@@ -163,7 +167,7 @@ def main(name, sub=""):
     mat = getattr(t, "material", "Tungsten_Alloy")
     (BEST / "Nozzle_10deg_opt.xml").write_text(nozzle_xml(name, t.points, mat == "Tungsten_Pure"))
     (BEST / "Beampipe_opt.xml").write_text(pipe_xml(name, t.points))
-    (BEST / "nozzle_opt.gdml").write_text(r2.gdml(t))
+    (BEST / "nozzle_opt.gdml").write_text(poly.tip(name + "_r").gdml() if new else r2.gdml(t))
     c = check(t)
     c.pop("pipe")
     (BEST / "best.json").write_text(json.dumps({"shape": name, **par, "core_to_2m": mat, "bore_cm": t.points, **c}, indent=1))

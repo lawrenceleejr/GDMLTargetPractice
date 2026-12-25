@@ -31,10 +31,10 @@
       <fraction n="1.0" ref="U_e"/>
     </material>
     <material name="BCH2" state="solid">
-      <D unit="g/cm3" value="0.93"/>
-      <fraction n="0.5"  ref="H_e"/>
-      <fraction n="0.25" ref="B_e"/>
-      <fraction n="0.25" ref="C_e"/>
+      <D unit="g/cm3" value="1.0"/>
+      <fraction n="0.125355" ref="H_e"/>
+      <fraction n="0.1" ref="B_e"/>
+      <fraction n="0.774645" ref="C_e"/>
     </material>
     <material name="Silicon" state="solid">
       <D unit="g/cm3" value="2.33"/>
@@ -70,29 +70,22 @@
       <zplane z="44.062000" rmin="0.800000" rmax="7.711358"/>
       <zplane z="44.162000" rmin="0.758000" rmax="7.728990"/>
       <zplane z="61.577000" rmin="0.391000" rmax="10.799725"/>
-      <zplane z="61.677000" rmin="1.650000" rmax="10.817357"/>
-      <zplane z="74.900000" rmin="1.650000" rmax="13.148929"/>
       <zplane z="75.000000" rmin="0.400000" rmax="13.166562"/>
       <zplane z="99.424527" rmin="0.302302" rmax="17.473265"/>
       <zplane z="100.000000" rmin="0.300000" rmax="17.574736"/>
       <zplane z="100.000000" rmin="0.300000" rmax="13.474736"/>
       <zplane z="110.000000" rmin="0.329899" rmax="13.474736"/>
       <zplane z="110.014000" rmin="0.329941" rmax="13.474736"/>
-      <zplane z="110.114000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="125.000000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="139.290000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="125.000000" rmin="0.374747" rmax="13.474736"/>
       <zplane z="139.390000" rmin="0.417772" rmax="13.474736"/>
       <zplane z="140.000000" rmin="0.419596" rmax="13.474736"/>
       <zplane z="149.273000" rmin="0.447321" rmax="13.474736"/>
-      <zplane z="149.373000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="155.000000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="170.000000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="172.000000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="155.000000" rmin="0.464444" rmax="13.474736"/>
+      <zplane z="170.000000" rmin="0.509293" rmax="13.474736"/>
       <zplane z="172.100000" rmin="0.515572" rmax="13.474736"/>
       <zplane z="185.000000" rmin="0.554141" rmax="13.474736"/>
       <zplane z="195.000000" rmin="0.584040" rmax="13.474736"/>
-      <zplane z="195.100000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="200.000000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="200.000000" rmin="0.598990" rmax="13.474736"/>
     </polycone>
     <polycone name="BackW_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="200.000000" rmin="0.598990" rmax="13.474736"/>
@@ -173,29 +166,22 @@
       <zplane z="24.281299" rmin="4.123386" rmax="4.223386"/>
     </polycone>
     <polycone name="TipW_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
-      <zplane z="-200.000000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="-195.100000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="-200.000000" rmin="0.598990" rmax="13.474736"/>
       <zplane z="-195.000000" rmin="0.584040" rmax="13.474736"/>
       <zplane z="-185.000000" rmin="0.554141" rmax="13.474736"/>
       <zplane z="-172.100000" rmin="0.515572" rmax="13.474736"/>
-      <zplane z="-172.000000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="-170.000000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="-155.000000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="-149.373000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="-170.000000" rmin="0.509293" rmax="13.474736"/>
+      <zplane z="-155.000000" rmin="0.464444" rmax="13.474736"/>
       <zplane z="-149.273000" rmin="0.447321" rmax="13.474736"/>
       <zplane z="-140.000000" rmin="0.419596" rmax="13.474736"/>
       <zplane z="-139.390000" rmin="0.417772" rmax="13.474736"/>
-      <zplane z="-139.290000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="-125.000000" rmin="1.650000" rmax="13.474736"/>
-      <zplane z="-110.114000" rmin="1.650000" rmax="13.474736"/>
+      <zplane z="-125.000000" rmin="0.374747" rmax="13.474736"/>
       <zplane z="-110.014000" rmin="0.329941" rmax="13.474736"/>
       <zplane z="-110.000000" rmin="0.329899" rmax="13.474736"/>
       <zplane z="-100.000000" rmin="0.300000" rmax="13.474736"/>
       <zplane z="-100.000000" rmin="0.300000" rmax="17.574736"/>
       <zplane z="-99.424527" rmin="0.302302" rmax="17.473265"/>
       <zplane z="-75.000000" rmin="0.400000" rmax="13.166562"/>
-      <zplane z="-74.900000" rmin="1.650000" rmax="13.148929"/>
-      <zplane z="-61.677000" rmin="1.650000" rmax="10.817357"/>
       <zplane z="-61.577000" rmin="0.391000" rmax="10.799725"/>
       <zplane z="-44.162000" rmin="0.758000" rmax="7.728990"/>
       <zplane z="-44.062000" rmin="0.800000" rmax="7.711358"/>
