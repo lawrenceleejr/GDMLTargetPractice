@@ -11,40 +11,37 @@ The nozzle under study is the MAIA nozzle from
 `MuColl/MAIA/compact/MAIA_v0/Nozzle_10deg_v0.xml` (used by MAIA_v0 and
 MAIA_v1), vendored in `k4geo/` with the commit in `k4geo/PROVENANCE`.
 
-## Current best: a plain-hole 10° nozzle, and an 8° one (`best/`)
+## Current best: ringed nozzles at 10° and 8°, and a 6° option (`best/`)
 
 Everything from "Results" on is the earlier part of the study, with a simpler source and
-looser goals. There are now two chosen nozzles, both in k4geo's machinable tungsten alloy (**pure
-tungsten is ruled out**); `best/README.md` has their shapes, all numbers and the files.
+looser goals. The chosen nozzles are in k4geo's machinable tungsten alloy (**pure tungsten is
+ruled out**); `best/README.md` has their shapes, all numbers and the files.
 
-Relative to the k4geo default:
+Relative to the k4geo default, HP physics, on electrons never used to choose a shape:
 
-| | 10°, `n10uy` | 8°, `p8p_25_1_62_r` | 6°, `n6y` |
+| | 10°, `n10py35i_r` | 8°, `p8py25i_25_1_62_300_r` | 6°, `n6y35i_r` |
 |---|---|---|---|
 | detector reach | \|eta\| 2.44 | 2.66 | 2.95 |
-| tracker hits, HP physics | 0.090 ± 0.024 | 0.18 ± 0.05 | 0.67 ± 0.17 |
-| ECAL photons above 0.5 MeV, HP physics | 0.027 ± 0.004 | 0.074 ± 0.010 | 0.20 ± 0.02 |
-| neutron damage in silicon, HP physics | 0.81 ± 0.08 | 0.72 ± 0.07 | **2.04 ± 0.22** |
-| energy into the detector, HP physics | 0.60 ± 0.08 | 0.74 ± 0.09 | 1.28 ± 0.15 |
-| weight, both nozzles | 58.24 t (same) | 56.93 t (-2.3%) | 54.62 t (-6.2%) |
-| estimated cost at 300 $/kg | same | -0.4 M$ | -1.1 M$ |
-
-These use the electrons that also guided the choice. On electrons never used for it, with HP, hits
-stay low (tracker 0.12 ± 0.02 and 0.49 ± 0.14, ECAL 0.036 ± 0.004 and 0.107 ± 0.011 at 10° and 8°)
-but neutron damage is 1.06 ± 0.06 and 0.88 ± 0.05 and energy 0.82 ± 0.09 and 1.11 ± 0.10: comparable
-to the default, not clearly lower. 6° was not run on them.
+| tracker hits | 0.21 ± 0.12 | 0.38 ± 0.06 | 0.95 ± 0.13 |
+| ECAL photons above 0.5 MeV | 0.028 ± 0.002 | 0.10 ± 0.01 | 0.24 ± 0.02 |
+| neutron damage in silicon | 1.11 ± 0.06 | 0.88 ± 0.06 | 2.18 ± 0.11 |
+| energy into the detector | 0.72 ± 0.07 | 1.11 ± 0.12 | 1.65 ± 0.14 |
+| weight, both nozzles | 58.22 t (-0.1%) | 57.16 t (-1.9%) | 54.61 t (-6.3%) |
+| estimated cost at 300 $/kg | same | -0.3 M$ | -1.1 M$ |
 
 The gain comes from the front end: k4geo's thin tip, where spray from the other side lands, is cut
-back to 24 cm and the hole opens in a funnel, so the spray lands at 44 to 62 cm behind 7 to 10 cm of
-tungsten. The rings and pockets that the search found (shape 22c, `n10y`) add little at 10° and
-were filled in; at 8° shallow ones stay. 6° meets the hit targets but not the neutron one.
+back to 33 cm and the hole opens in a funnel, so the spray lands at 44 to 62 cm behind 7 to 10 cm of
+tungsten. Three rings with pockets between them then absorb the spray better than a smooth hole
+(`why_rings.py`): hits are 0.65 ± 0.07 of a smooth hole's at 8° and 0.77 ± 0.15 at 10°. The straight
+beam pipe runs into the tip's flat face, with no closing cone.
 
 How it was found: `collimate_bo.py` (neck), `hotspots.py` and `features.py` (rings), `search.py`
-(12 parameters), `round4.py` (third ring, linings). Checks: `winner.py full`,
+(12 parameters), `round4.py` (third ring, linings). Checks: `poly.py full`,
 `lattice_check.py`, `hard_photons.py`. Files: `export_best.py`. Weight and cost of any design:
-`mass_cost.py`; every comparison states both. Narrower cones: `narrow.py`; polyethylene layers, HP physics and
-neutron damage: `poly.py`; where the leaks emerge: `where_out.py`, `overlay.py`. Not simulated:
-electron pairs from the collisions, and the detector itself.
+`mass_cost.py`; every comparison states both. Narrower cones and tips: `narrow.py`; polyethylene
+layers, HP physics and neutron damage: `poly.py`; two shapes electron by electron: `paired.py`; where
+the leaks emerge: `where_out.py`, `overlay.py`. Not simulated: electron pairs from the collisions, and
+the detector itself.
 
 ## Results
 

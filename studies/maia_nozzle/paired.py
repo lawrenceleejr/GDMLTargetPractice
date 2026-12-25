@@ -1,4 +1,5 @@
 """One nozzle against another, electron by electron: python3 paired.py std A/B ... (POOL_N as in the runs; UNSEEN=1600)."""
+import json
 import os
 import sys
 import warnings
@@ -30,4 +31,10 @@ for pair in sys.argv[2:]:
         w = {s: rng.poisson(1.0, (300, len(u[s]))) for s in "pr"}
         t = lambda q: w["p"] @ q["p"] + w["r"] @ q["r"]
         o.append(f"{k} {sum(u[s].sum() for s in 'pr') / sum(v[s].sum() for s in 'pr'):.2f}+-{(t(u) / t(v)).std():.2f}")
+    J = {k: [float(v[1]), float(v[2])] for k, v in P.ratio(A, B).items() if k in search.GOAL} | {"mean": [float(np.exp(l)), float(np.exp(l) * e)]}
+    J |= {k.split()[0]: [float(k.split()[1].split("+-")[0]), float(k.split("+-")[1])] for k in o}
+    f = poly.RES / "paired.json"
+    d = json.loads(f.read_text()) if f.exists() else {}
+    d[f"{phys} {pair} pool {P.N_POOL or 'all'}{' unseen' if SEEN else ''}"] = J
+    f.write_text(json.dumps(d, indent=1))
     print(phys, pair, *(f"{k} {v[1]:.2f}+-{v[2]:.2f}" for k, v in P.ratio(A, B).items() if k in search.GOAL), f"mean {np.exp(l):.2f}+-{np.exp(l) * e:.2f} |", *o)
