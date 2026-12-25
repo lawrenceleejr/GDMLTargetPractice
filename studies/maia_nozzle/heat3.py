@@ -40,6 +40,7 @@ def maps(runs, n, stem, png):
     norm = sf.LogNorm(vmin=vmax * 1e-8, vmax=vmax)
     for view, zlim, rlim in (("tip", (-2.5, 2.5), 30), ("full", (-6.0, 6.0), 60)):
         f, axs = plt.subplots(len(d), 1, figsize=(6.6, 2.05 * len(d)), sharex=True, gridspec_kw={"hspace": 0.28})
+        axs = np.atleast_1d(axs)
         for ax, k in zip(axs, d):
             sf._map(ax, *d[k], norm, "magma_r", sf.outline(runs[k][1]), zlim, rlim)
             text(ax, k)
@@ -66,6 +67,7 @@ def ratios(runs, n, stem, png):
     name = lambda k: rf"{NAMES[k][0]}, {NAMES[k][1]}$^\circ$"
     for view, zlim, rlim in (("tip", (-2.5, 2.5), 30), ("full", (-6.0, 6.0), 60)):
         f, axs = plt.subplots(len(pairs), 1, figsize=(6.6, 2.05 * len(pairs)), sharex=True, gridspec_kw={"hspace": 0.28})
+        axs = np.atleast_1d(axs)
         for ax, (a, b) in zip(axs, pairs):
             (x, r, z), y = d[a], d[b][0]
             q = np.where((x > fl) | (y > fl), np.log10(np.maximum(x, fl) / np.maximum(y, fl)), np.nan)

@@ -121,7 +121,7 @@ def figure(png=None):
     d = json.loads(RES.read_text())
     k = "particles above 10 MeV"
     v = np.array([(-float(q.split(" at ")[1]), *d[q][:2]) for q in d if q.startswith(k + " at")])
-    v = v[(v[:, 0] < 195) & (v[:, 0] > 0)]
+    v = v[(v[:, 0] < 195) & (v[:, 0] >= 0)]
     v = v[np.argsort(-v[:, 0])]
     f, ax = sf.plt.subplots(figsize=(6.6, 3.0))
     rings = [(195, 172.1, "ring 3"), (149.3, 139.4, "ring 2"), (110, 75, "ring 1"), (61.6, 44.2, "neck")]
@@ -131,10 +131,13 @@ def figure(png=None):
     ax.plot(-v[:, 0], v[:, 2], color="0.45", lw=1.2)
     ax.plot(-v[:, 0], v[:, 1], color="#C44E52", lw=1.4)
     ax.set_yscale("log")
+    ax.set_yticks([30, 100, 300, 600], ["30", "100", "300", "600"])
+    ax.minorticks_off()
+    ax.set_ylim(25, 760)
     ax.set_xlim(-195, 0)
     ax.set_xticks([-200, -150, -100, -50, 0], ["2 m", "1.5 m", "1 m", "0.5 m", "collision\npoint"])
-    ax.text(-124, 520, "smooth hole", color="0.35", ha="center", va="bottom", fontsize=9)
-    ax.text(-124, 26, "with rings", color="#C44E52", ha="center", va="top", fontsize=9)
+    ax.text(-124, 530, "smooth hole", color="0.35", ha="center", va="bottom", fontsize=9)
+    ax.text(-120.5, 190, "with rings", color="#C44E52", ha="center", va="center", fontsize=9)
     ax.set_ylabel("spray in the hole, per electron")
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)

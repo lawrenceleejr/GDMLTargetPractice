@@ -66,7 +66,7 @@
   </materials>
   <solids>
     <polycone name="TipW_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
-      <zplane z="27.364253" rmin="2.845795" rmax="3.845795"/>
+      <zplane z="33.066373" rmin="2.147176" rmax="4.647176"/>
       <zplane z="44.062000" rmin="0.800000" rmax="6.192510"/>
       <zplane z="44.162000" rmin="0.758000" rmax="6.206564"/>
       <zplane z="61.577000" rmin="0.391000" rmax="8.654083"/>
@@ -97,10 +97,6 @@
     </polycone>
     <polycone name="BackW_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="200.000000" rmin="0.598990" rmax="18.504047"/>
-      <zplane z="220.000000" rmin="0.658788" rmax="14.647528"/>
-      <zplane z="245.000000" rmin="0.733535" rmax="16.537692"/>
-      <zplane z="270.000000" rmin="0.808283" rmax="18.427857"/>
-      <zplane z="295.000000" rmin="0.883030" rmax="20.318022"/>
       <zplane z="320.000000" rmin="0.957778" rmax="22.208187"/>
       <zplane z="345.000000" rmin="1.032525" rmax="24.098352"/>
       <zplane z="370.000000" rmin="1.107273" rmax="25.988517"/>
@@ -125,10 +121,6 @@
       <zplane z="170.000000" rmin="16.812898" rmax="21.867198"/>
       <zplane z="190.000000" rmin="17.946997" rmax="23.379330"/>
       <zplane z="200.000000" rmin="18.514047" rmax="24.135396"/>
-      <zplane z="220.000000" rmin="14.657528" rmax="22.571770"/>
-      <zplane z="245.000000" rmin="16.547692" rmax="24.466985"/>
-      <zplane z="270.000000" rmin="18.437857" rmax="26.362201"/>
-      <zplane z="295.000000" rmin="20.328022" rmax="28.257416"/>
       <zplane z="320.000000" rmin="22.218187" rmax="30.152631"/>
       <zplane z="345.000000" rmin="24.108352" rmax="32.047847"/>
       <zplane z="370.000000" rmin="25.998517" rmax="33.943062"/>
@@ -153,10 +145,6 @@
       <zplane z="170.000000" rmin="21.872198" rmax="22.867198"/>
       <zplane z="190.000000" rmin="23.384330" rmax="24.379330"/>
       <zplane z="200.000000" rmin="24.140396" rmax="25.135396"/>
-      <zplane z="220.000000" rmin="22.647527" rmax="26.647527"/>
-      <zplane z="245.000000" rmin="24.537692" rmax="28.537692"/>
-      <zplane z="270.000000" rmin="26.427857" rmax="30.427857"/>
-      <zplane z="295.000000" rmin="28.318022" rmax="32.318022"/>
       <zplane z="320.000000" rmin="30.208187" rmax="34.208187"/>
       <zplane z="345.000000" rmin="32.098352" rmax="36.098352"/>
       <zplane z="370.000000" rmin="33.988516" rmax="37.988516"/>
@@ -169,10 +157,6 @@
       <zplane z="545.000000" rmin="47.219670" rmax="51.219670"/>
       <zplane z="570.000000" rmin="49.109835" rmax="53.109835"/>
       <zplane z="595.000000" rmin="51.000000" rmax="55.000000"/>
-    </polycone>
-    <polycone name="PipeCone_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
-      <zplane z="16.365450" rmin="2.199914" rmax="2.299914"/>
-      <zplane z="27.364153" rmin="3.745681" rmax="3.845681"/>
     </polycone>
     <polycone name="TipW_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="-200.000000" rmin="0.900000" rmax="18.504047"/>
@@ -202,7 +186,7 @@
       <zplane z="-61.577000" rmin="0.391000" rmax="8.654083"/>
       <zplane z="-44.162000" rmin="0.758000" rmax="6.206564"/>
       <zplane z="-44.062000" rmin="0.800000" rmax="6.192510"/>
-      <zplane z="-27.364253" rmin="2.845795" rmax="3.845795"/>
+      <zplane z="-33.066373" rmin="2.147176" rmax="4.647176"/>
     </polycone>
     <polycone name="BackW_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="-595.000000" rmin="1.780000" rmax="43.000000"/>
@@ -217,10 +201,6 @@
       <zplane z="-370.000000" rmin="1.107273" rmax="25.988517"/>
       <zplane z="-345.000000" rmin="1.032525" rmax="24.098352"/>
       <zplane z="-320.000000" rmin="0.957778" rmax="22.208187"/>
-      <zplane z="-295.000000" rmin="0.883030" rmax="20.318022"/>
-      <zplane z="-270.000000" rmin="0.808283" rmax="18.427857"/>
-      <zplane z="-245.000000" rmin="0.733535" rmax="16.537692"/>
-      <zplane z="-220.000000" rmin="0.658788" rmax="14.647528"/>
       <zplane z="-200.000000" rmin="0.598990" rmax="18.504047"/>
     </polycone>
     <polycone name="BackBCH_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
@@ -236,10 +216,6 @@
       <zplane z="-370.000000" rmin="25.998517" rmax="33.943062"/>
       <zplane z="-345.000000" rmin="24.108352" rmax="32.047847"/>
       <zplane z="-320.000000" rmin="22.218187" rmax="30.152631"/>
-      <zplane z="-295.000000" rmin="20.328022" rmax="28.257416"/>
-      <zplane z="-270.000000" rmin="18.437857" rmax="26.362201"/>
-      <zplane z="-245.000000" rmin="16.547692" rmax="24.466985"/>
-      <zplane z="-220.000000" rmin="14.657528" rmax="22.571770"/>
       <zplane z="-200.000000" rmin="18.514047" rmax="24.135396"/>
       <zplane z="-190.000000" rmin="17.946997" rmax="23.379330"/>
       <zplane z="-170.000000" rmin="16.812898" rmax="21.867198"/>
@@ -264,10 +240,6 @@
       <zplane z="-370.000000" rmin="33.988516" rmax="37.988516"/>
       <zplane z="-345.000000" rmin="32.098352" rmax="36.098352"/>
       <zplane z="-320.000000" rmin="30.208187" rmax="34.208187"/>
-      <zplane z="-295.000000" rmin="28.318022" rmax="32.318022"/>
-      <zplane z="-270.000000" rmin="26.427857" rmax="30.427857"/>
-      <zplane z="-245.000000" rmin="24.537692" rmax="28.537692"/>
-      <zplane z="-220.000000" rmin="22.647527" rmax="26.647527"/>
       <zplane z="-200.000000" rmin="24.140396" rmax="25.135396"/>
       <zplane z="-190.000000" rmin="23.384330" rmax="24.379330"/>
       <zplane z="-170.000000" rmin="21.872198" rmax="22.867198"/>
@@ -279,10 +251,6 @@
       <zplane z="-70.000000" rmin="8.842858" rmax="9.837858"/>
       <zplane z="-62.000000" rmin="7.718532" rmax="8.713532"/>
     </polycone>
-    <polycone name="PipeCone_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
-      <zplane z="-27.364153" rmin="3.745681" rmax="3.845681"/>
-      <zplane z="-16.365450" rmin="2.199914" rmax="2.299914"/>
-    </polycone>
     <polycone name="Detector_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="-595.000000" rmin="55.000100" rmax="640.000000"/>
       <zplane z="-154.218740" rmin="21.674130" rmax="640.000000"/>
@@ -293,7 +261,7 @@
       <zplane z="154.218740" rmin="21.674130" rmax="640.000000"/>
       <zplane z="595.000000" rmin="55.000100" rmax="640.000000"/>
     </polycone>
-    <tube name="BeamPipe_s" rmin="2.3" rmax="2.4" z="32.730501" deltaphi="360" aunit="deg" lunit="cm"/>
+    <tube name="BeamPipe_s" rmin="2.3" rmax="2.4" z="66.132547" deltaphi="360" aunit="deg" lunit="cm"/>
     <box name="World_s" x="1400" y="1400" z="1490" lunit="cm"/>
   </solids>
   <structure>
@@ -301,12 +269,10 @@
     <volume name="BackW_right"><materialref ref="Tungsten_Alloy"/><solidref ref="BackW_right_s"/></volume>
     <volume name="BackBCH_right"><materialref ref="BCH2"/><solidref ref="BackBCH_right_s"/></volume>
     <volume name="BackWCladding_right"><materialref ref="Tungsten_Alloy"/><solidref ref="BackWCladding_right_s"/></volume>
-    <volume name="PipeCone_right"><materialref ref="Beryllium"/><solidref ref="PipeCone_right_s"/></volume>
     <volume name="TipW_left"><materialref ref="Tungsten_Alloy"/><solidref ref="TipW_left_s"/></volume>
     <volume name="BackW_left"><materialref ref="Tungsten_Alloy"/><solidref ref="BackW_left_s"/></volume>
     <volume name="BackBCH_left"><materialref ref="BCH2"/><solidref ref="BackBCH_left_s"/></volume>
     <volume name="BackWCladding_left"><materialref ref="Tungsten_Alloy"/><solidref ref="BackWCladding_left_s"/></volume>
-    <volume name="PipeCone_left"><materialref ref="Beryllium"/><solidref ref="PipeCone_left_s"/></volume>
     <volume name="Detector"><materialref ref="Vacuum"/><solidref ref="Detector_s"/></volume>
     <volume name="BeamPipe"><materialref ref="Beryllium"/><solidref ref="BeamPipe_s"/></volume>
     <volume name="World"><materialref ref="Vacuum"/><solidref ref="World_s"/>
@@ -314,12 +280,10 @@
       <physvol name="BackW_right_pv"><volumeref ref="BackW_right"/></physvol>
       <physvol name="BackBCH_right_pv"><volumeref ref="BackBCH_right"/></physvol>
       <physvol name="BackWCladding_right_pv"><volumeref ref="BackWCladding_right"/></physvol>
-      <physvol name="PipeCone_right_pv"><volumeref ref="PipeCone_right"/></physvol>
       <physvol name="TipW_left_pv"><volumeref ref="TipW_left"/></physvol>
       <physvol name="BackW_left_pv"><volumeref ref="BackW_left"/></physvol>
       <physvol name="BackBCH_left_pv"><volumeref ref="BackBCH_left"/></physvol>
       <physvol name="BackWCladding_left_pv"><volumeref ref="BackWCladding_left"/></physvol>
-      <physvol name="PipeCone_left_pv"><volumeref ref="PipeCone_left"/></physvol>
       <physvol name="Detector_pv"><volumeref ref="Detector"/></physvol>
       <physvol name="BeamPipe_pv"><volumeref ref="BeamPipe"/></physvol>
     </volume>

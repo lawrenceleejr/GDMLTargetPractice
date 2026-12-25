@@ -31,10 +31,10 @@
       <fraction n="1.0" ref="U_e"/>
     </material>
     <material name="BCH2" state="solid">
-      <D unit="g/cm3" value="0.93"/>
-      <fraction n="0.5"  ref="H_e"/>
-      <fraction n="0.25" ref="B_e"/>
-      <fraction n="0.25" ref="C_e"/>
+      <D unit="g/cm3" value="1.0"/>
+      <fraction n="0.125355" ref="H_e"/>
+      <fraction n="0.1" ref="B_e"/>
+      <fraction n="0.774645" ref="C_e"/>
     </material>
     <material name="Silicon" state="solid">
       <D unit="g/cm3" value="2.33"/>
@@ -66,7 +66,7 @@
   </materials>
   <solids>
     <polycone name="TipW_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
-      <zplane z="31.624342" rmin="2.323852" rmax="3.323852"/>
+      <zplane z="42.607392" rmin="0.978217" rmax="4.478217"/>
       <zplane z="44.062000" rmin="0.800000" rmax="4.631103"/>
       <zplane z="44.162000" rmin="0.758000" rmax="4.641613"/>
       <zplane z="61.577000" rmin="0.391000" rmax="6.472003"/>
@@ -170,10 +170,6 @@
       <zplane z="570.000000" rmin="49.109835" rmax="53.109835"/>
       <zplane z="595.000000" rmin="51.000000" rmax="55.000000"/>
     </polycone>
-    <polycone name="PipeCone_right_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
-      <zplane z="21.883138" rmin="2.199911" rmax="2.299911"/>
-      <zplane z="31.624242" rmin="3.223742" rmax="3.323742"/>
-    </polycone>
     <polycone name="TipW_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="-200.000000" rmin="1.650000" rmax="11.268984"/>
       <zplane z="-195.100000" rmin="1.650000" rmax="11.157343"/>
@@ -200,7 +196,7 @@
       <zplane z="-61.577000" rmin="0.391000" rmax="6.472003"/>
       <zplane z="-44.162000" rmin="0.758000" rmax="4.641613"/>
       <zplane z="-44.062000" rmin="0.800000" rmax="4.631103"/>
-      <zplane z="-31.624342" rmin="2.323852" rmax="3.323852"/>
+      <zplane z="-42.607392" rmin="0.978217" rmax="4.478217"/>
     </polycone>
     <polycone name="BackW_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="-595.000000" rmin="1.780000" rmax="43.000000"/>
@@ -279,10 +275,6 @@
       <zplane z="-110.000000" rmin="9.038616" rmax="11.561466"/>
       <zplane z="-100.000000" rmin="8.118257" rmax="10.510424"/>
     </polycone>
-    <polycone name="PipeCone_left_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
-      <zplane z="-31.624242" rmin="3.223742" rmax="3.323742"/>
-      <zplane z="-21.883138" rmin="2.199911" rmax="2.299911"/>
-    </polycone>
     <polycone name="Detector_s" startphi="0" deltaphi="360" aunit="deg" lunit="cm">
       <zplane z="-595.000000" rmin="55.000100" rmax="640.000000"/>
       <zplane z="-339.487371" rmin="35.681661" rmax="640.000000"/>
@@ -293,7 +285,7 @@
       <zplane z="339.487371" rmin="35.681661" rmax="640.000000"/>
       <zplane z="595.000000" rmin="55.000100" rmax="640.000000"/>
     </polycone>
-    <tube name="BeamPipe_s" rmin="2.3" rmax="2.4" z="43.765876" deltaphi="360" aunit="deg" lunit="cm"/>
+    <tube name="BeamPipe_s" rmin="2.3" rmax="2.4" z="85.214585" deltaphi="360" aunit="deg" lunit="cm"/>
     <box name="World_s" x="1400" y="1400" z="1490" lunit="cm"/>
   </solids>
   <structure>
@@ -301,12 +293,10 @@
     <volume name="BackW_right"><materialref ref="Tungsten_Alloy"/><solidref ref="BackW_right_s"/></volume>
     <volume name="BackBCH_right"><materialref ref="BCH2"/><solidref ref="BackBCH_right_s"/></volume>
     <volume name="BackWCladding_right"><materialref ref="Tungsten_Alloy"/><solidref ref="BackWCladding_right_s"/></volume>
-    <volume name="PipeCone_right"><materialref ref="Beryllium"/><solidref ref="PipeCone_right_s"/></volume>
     <volume name="TipW_left"><materialref ref="Tungsten_Alloy"/><solidref ref="TipW_left_s"/></volume>
     <volume name="BackW_left"><materialref ref="Tungsten_Alloy"/><solidref ref="BackW_left_s"/></volume>
     <volume name="BackBCH_left"><materialref ref="BCH2"/><solidref ref="BackBCH_left_s"/></volume>
     <volume name="BackWCladding_left"><materialref ref="Tungsten_Alloy"/><solidref ref="BackWCladding_left_s"/></volume>
-    <volume name="PipeCone_left"><materialref ref="Beryllium"/><solidref ref="PipeCone_left_s"/></volume>
     <volume name="Detector"><materialref ref="Vacuum"/><solidref ref="Detector_s"/></volume>
     <volume name="BeamPipe"><materialref ref="Beryllium"/><solidref ref="BeamPipe_s"/></volume>
     <volume name="World"><materialref ref="Vacuum"/><solidref ref="World_s"/>
@@ -314,12 +304,10 @@
       <physvol name="BackW_right_pv"><volumeref ref="BackW_right"/></physvol>
       <physvol name="BackBCH_right_pv"><volumeref ref="BackBCH_right"/></physvol>
       <physvol name="BackWCladding_right_pv"><volumeref ref="BackWCladding_right"/></physvol>
-      <physvol name="PipeCone_right_pv"><volumeref ref="PipeCone_right"/></physvol>
       <physvol name="TipW_left_pv"><volumeref ref="TipW_left"/></physvol>
       <physvol name="BackW_left_pv"><volumeref ref="BackW_left"/></physvol>
       <physvol name="BackBCH_left_pv"><volumeref ref="BackBCH_left"/></physvol>
       <physvol name="BackWCladding_left_pv"><volumeref ref="BackWCladding_left"/></physvol>
-      <physvol name="PipeCone_left_pv"><volumeref ref="PipeCone_left"/></physvol>
       <physvol name="Detector_pv"><volumeref ref="Detector"/></physvol>
       <physvol name="BeamPipe_pv"><volumeref ref="BeamPipe"/></physvol>
     </volume>
