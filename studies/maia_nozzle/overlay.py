@@ -80,10 +80,15 @@ def draw(png, name="n10uy", names=("k4geo_r", "n10uy_r")):
     a.set_ylim(0, 20)
     a.set_title("the tungsten in front of 1.2 m", loc="left", fontsize=10)
     a.text(55, 5.2, "k4geo default (grey)", color=G, fontsize=9.5)
-    a.text(68, 14.8, "new, filled in (red)", color=R, fontsize=9.5)
+    a.text(62, 14.8, "new, filled in (red)", color=R, fontsize=9.5)
     b.set_ylim(0, 4)
     b.set_title("the same, beam hole magnified", loc="left", fontsize=10)
-    b.text(9, 1.75, "k4geo: tip starts at 6 cm,\nhole 5 to 10 mm", color=G, fontsize=9, va="center", bbox=dict(fc="white", ec="none", pad=1.5, alpha=0.0))
+    b_note = [b.text(0.8, 3.0, "k4geo: tip\nstarts at 6 cm,\nhole 5-10 mm", color=G, fontsize=9, va="center"),
+              b.text(22, 1.35, "removed", color=R, fontsize=9, ha="center")]
+    for x, lab, tx in ((15, "2 cm of tungsten", 1), (50, "8 cm of tungsten", 23)):
+        r = K4.r_bore(x) if x < 20 else nzm._interp(t.points, x)
+        a.annotate("", (x, K4.r_out(x)), (x, r), arrowprops=dict(arrowstyle="<->", color="0.2", lw=0.8, shrinkA=0, shrinkB=0))
+        a.text(tx, K4.r_out(x) + 1.2, lab, fontsize=9, color="0.2")
     b.text(38, 2.35, "new: tip starts at 24 cm,\nfunnel open to 32 mm", color=R, fontsize=9)
     b.text(66, 0.62, "same hole from 62 cm on", color="0.2", fontsize=9)
     for ax in (a, b):
