@@ -72,6 +72,7 @@ VAR = {
     "r": ([[(44.162, 0.70), (61.577, 0.34)], [(75.0, 0.36), (100.0, 0.3), (110.014, None)], *back(0, 1, (139.39, 149.273), (172.1, 195.0))[0][1:]], 1.65, (44.062, 0.74)),  # tighter rim
     "z": ([[(44.162, 0.758), (61.577, 0.391), (70.0, 0.39)], [(78.0, 0.4), (100.0, 0.3), (110.014, None)], *back(0, 1, (139.39, 149.273), (172.1, 195.0))[0][1:]], 1.65, (44.062, 0.8)),  # neck runs on to 70 cm
     "u": ([[(44.162, 0.758), (61.577, 0.391), (75.0, 0.4), (100.0, 0.3), *((z, None) for z in (110.014, 139.39, 149.273, 172.1, 195.0, 200.0))]], 1.65, (44.062, 0.8)),   # no pockets: filled flush with the rings
+    "s": ([[(61.6, 0.39), (74.5, 0.39), (100.0, 0.3), (200.0, None)]], 1.65, (44.1, 0.76)),   # plain: funnel, neck, then k4geo's hole
     "o": ([[(100.0, 0.3), (135.0, None)], [(155.0, None), (195.0, None)]], 1.65, (99.9, 0.8)),   # no neck, open to 1 m
 }
 
@@ -114,6 +115,8 @@ def plain(points, a, face):
     """No thin lip: the funnel's straight line runs on until it leaves face [cm] of tungsten below the cone."""
     (u, p), (v, q) = points[1], points[2]
     line, o = lambda z: p + (z - u) * (q - p) / (v - u), cone(a)
+    if o(v) - q <= face:                                       # y99: no funnel, a flat face where the neck starts
+        return points[2:]
     lo, hi = 10.0, v
     for _ in range(60):
         m = (lo + hi) / 2
@@ -218,8 +221,9 @@ def tip(name):
     kind, a, var = re.fullmatch(r"([ckn])([\d.]+)(\w*)", name).groups()
     if var in WHOLE:
         return Tip(WHOLE[var], float(a), name, layered=True)
-    if var[-1:] in ("x", "y"):                               # x: no lip, the funnel ends in an edge; y: in a face of 1 cm
-        return Tip(plain(bore(var[:-1]), float(a), {"x": LIP, "y": 1.0}[var[-1]]), float(a), name, layered=True)
+    m = re.fullmatch(r"(\w*?)([xy])(\d*)", var)              # x: no lip, the funnel ends in an edge; y: in a face of 1 cm, y25: 2.5 cm
+    if m:
+        return Tip(plain(bore(m[1]), float(a), int(m[3]) / 10 if m[3] else {"x": LIP, "y": 1.0}[m[2]]), float(a), name, layered=True)
     if kind == "k":
         return Tip(trim(waist.W["k4geo"], float(a)), float(a), name, "Tungsten_Alloy")
     return Tip(trim(bore(var), float(a)), float(a), name, layered=kind == "n")
