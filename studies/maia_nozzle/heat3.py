@@ -18,7 +18,7 @@ import standard_figs as sf
 
 plt = sf.plt
 NAMES = {"k4geo": ("k4geo default", 10), "22c": ("new bore", 10), "n6": ("new bore", 6), "c6": ("new bore, solid back", 6),
-         "k4geo_r": ("k4geo default", 10), "new10": ("new bore", 10), "new8": ("new bore, more polyethylene", 8), "n6y": ("new bore", 6)}
+         "k4geo_r": ("k4geo default", 10), "new10": ("new bore", 10), "fill10": ("new, filled in", 10), "ring10": ("new, with pockets", 10), "fill8": ("new, filled in", 8), "new8": ("new bore, more polyethylene", 8), "n6y": ("new bore", 6)}
 
 
 def text(ax, key):

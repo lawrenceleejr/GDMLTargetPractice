@@ -12,7 +12,7 @@ import poly
 import pool as P
 import standard_figs as sf
 
-LOOK = {"k4geo_r": ("0.55", r"k4geo default, 10$^\circ$"), "n10y_r": ("#C44E52", r"new, 10$^\circ$"), "p8p_25_1_62_r": ("#3B6EA8", r"new, 8$^\circ$")}
+LOOK = {"n10uy_r": ("#C44E52", r"new, filled in, 10$^\circ$"), "p8u_25_1_62_r": ("#3B6EA8", r"new, filled in, 8$^\circ$"), "k4geo_r": ("0.55", r"k4geo default, 10$^\circ$"), "n10y_r": ("#C44E52", r"new, 10$^\circ$"), "p8p_25_1_62_r": ("#3B6EA8", r"new, 8$^\circ$")}
 SPEC = (("photons", (22,), 1e-2, 1e3), ("neutrons", (2112,), 1e-8, 1e3), ("electrons and positrons", (11, -11), 1e-1, 1e4))
 
 
