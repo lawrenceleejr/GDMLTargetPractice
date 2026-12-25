@@ -126,7 +126,7 @@ def pieces(n_pool=N_POOL):
     return out
 
 
-def run(phys, tips, jobs=4, n_pool=N_POOL, out=None, seed=7):
+def run(phys, tips, jobs=4, n_pool=N_POOL, out=None, seed=7, keep_lineage=True):
     os.environ["GDMLTP_IMAGE_GEANT4"] = boost.IMAGE
     ps = pieces(n_pool)
     for name, t in tips.items():
@@ -144,8 +144,8 @@ def run(phys, tips, jobs=4, n_pool=N_POOL, out=None, seed=7):
             cfg = staged._cfg("tip.gdml", f.name, len(ids), seed + kk, "Detector")
             cfg["geant4"].update(boost.extra(phys))
             staged._gdmltp(cfg, c)
-            for x in (c / "run").glob("*.root"):
-                x.unlink()
+            for x in [*(c / "run").glob("*.root"), *([] if keep_lineage else [c / "run" / "lineage.csv"])]:
+                x.unlink(missing_ok=True)
         with ThreadPoolExecutor(jobs) as pool:
             list(pool.map(one, enumerate(ps)))
         (d / "shape.json").write_text(json.dumps(t.to_dict()))

@@ -232,9 +232,7 @@ if __name__ == "__main__":
                                                  "bore_cm": t.t.points, "planes_z_rmin_rmax_cm": t.layers()}, indent=1, default=float))
     elif a[0] == "run":
         for n in a[2:]:
-            P.run(a[1], {n: tip(n).check()}, out=OUT / a[1])
-            for x in (OUT / a[1] / n).glob("*/run/lineage.csv"):                  # the ancestry is not used here
-                x.unlink()
+            P.run(a[1], {n: tip(n).check()}, out=OUT / a[1], keep_lineage=False)      # the ancestry is not used here
     elif a[0] == "unseen":                    # POOL_N=0 python3 poly.py unseen std k4geo_r n10uy_r p8p_25_1_62_r
         table(*a[1:], seen=1600)
     elif a[0] == "full":

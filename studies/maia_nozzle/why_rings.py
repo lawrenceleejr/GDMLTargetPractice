@@ -81,13 +81,14 @@ def probe(*names, n_pool=800, DISCS=FINE):
             if not (c / f.name).exists():
                 os.link(f, c / f.name)
             cfg = staged._cfg("tip.gdml", f.name, len(ids), 7 + k, "Disc")
-            cfg["geant4"].update({**boost.extra("std"), "exit_kill": False, "exit_min_ke": "0.1 MeV", "lineage_pdg": [22, 11, -11], "lineage_max_ns": round(hs.T_IP + 50)})
+            cfg["geant4"].update({**boost.extra("std"), "exit_kill": False, "exit_min_ke": "10 MeV", "lineage_pdg": [22, 11, -11], "lineage_max_ns": round(hs.T_IP + 50)})
             todo.append((cfg, c))
+    def one(t):
+        staged._gdmltp(*t)
+        for f in ("lineage.csv", "out.hepmc"):              # hundreds of MB each, not used
+            (t[1] / "run" / f).unlink(missing_ok=True)
     with ThreadPoolExecutor(4) as pool:
-        list(pool.map(lambda t: staged._gdmltp(*t), todo))
-    for _, c in todo:
-        for x in [*(c / "run").glob("*.root"), c / "run" / "lineage.csv"]:
-            x.unlink(missing_ok=True)
+        list(pool.map(one, todo))
 
 
 def table(names=PAIR, n_pool=800, DISCS=FINE):
@@ -103,9 +104,9 @@ def table(names=PAIR, n_pool=800, DISCS=FINE):
         L[n] = q
     b = np.random.default_rng(3).poisson(1.0, (300, n_pool)).astype("f4")
     out = {}
-    for what, cut in (("energy", None), ("particles above 10 MeV", 10.0), ("particles above 0.5 MeV", 0.5)):
+    for what, cut in (("energy above 10 MeV", 10.0), ("particles above 10 MeV", 10.0)):
         for k, z in enumerate(DISCS):
-            v = {n: np.bincount(q.ev[m], (q.weight * (q.ke_MeV if cut is None else 1.0))[m], minlength=n_pool) for n, q in L.items() for m in [(q.disc == k) & (q.ke_MeV > (cut or 0))]}
+            v = {n: np.bincount(q.ev[m], (q.weight * (q.ke_MeV if what[0] == "e" else 1.0))[m], minlength=n_pool) for n, q in L.items() for m in [(q.disc == k) & (q.ke_MeV > (cut or 0))]}
             a, s = (v[n] for n in names)
             r = (b @ a) / (b @ s)
             out[f"{what} at {z}"] = [float(a.sum() / n_pool), float(s.sum() / n_pool), float(a.sum() / s.sum()), float(np.nanstd(r))]
