@@ -76,6 +76,13 @@ VAR = {
 }
 
 
+K4BACK = [(100.0, 0.3), (200.0, waist.sc(200.0))]
+WHOLE = {                                                     # k4geo's 10 degree nozzle with one change at a time
+    "cut": [(24.281, K4.r_bore(24.281)), *K4BACK],                           # only shorter: starts at 24 cm
+    "fun": [(24.281, 3.224), (44.062, K4.r_bore(44.062)), *K4BACK],          # and the funnel, no neck
+}
+
+
 def bore(name):
     front, bl, rp = blocks_of(name)
     p = list(front)
@@ -209,6 +216,8 @@ class Tip(round4.Tip):
 
 def tip(name):
     kind, a, var = re.fullmatch(r"([ckn])([\d.]+)(\w*)", name).groups()
+    if var in WHOLE:
+        return Tip(WHOLE[var], float(a), name, layered=True)
     if var[-1:] in ("x", "y"):                               # x: no lip, the funnel ends in an edge; y: in a face of 1 cm
         return Tip(plain(bore(var[:-1]), float(a), {"x": LIP, "y": 1.0}[var[-1]]), float(a), name, layered=True)
     if kind == "k":
