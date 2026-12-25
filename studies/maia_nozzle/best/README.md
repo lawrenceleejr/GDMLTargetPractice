@@ -32,7 +32,22 @@ One electron of 3122 makes a third of the 10° tracker hits with HP. Hits stay f
 Neutron damage is about 11% above it at 10°; at 8° it depends on the physics model. 6° has the default's tracker hits
 and two to three times its neutron damage.
 
-FULLSIM
+Full simulation of every particle (2000 muon decays, standard physics, `python3 poly.py full <name>`), relative to k4geo:
+
+| | 10° | 8° | 6° |
+|---|---|---|---|
+| tracker hits | 0.10 ± 0.02 | 0.38 ± 0.07 | 0.78 ± 0.11 |
+| ECAL photons | 0.022 ± 0.003 | 0.071 ± 0.011 | 0.18 ± 0.02 |
+| photons into the detector | 0.20 ± 0.02 | 0.74 ± 0.09 | 1.07 ± 0.10 |
+| neutrons into the detector | 0.98 ± 0.14 | 0.78 ± 0.11 | 2.11 ± 0.33 |
+| neutron damage | 0.82 ± 0.17 | 0.73 ± 0.14 | 2.13 ± 0.46 |
+| energy into the detector | 0.57 ± 0.12 | 0.83 ± 0.14 | 1.36 ± 0.29 |
+
+It agrees with the fast scans on hits. Neutron damage and energy rest on a few rare events here; the fast scans above use
+more electrons, so read those rows as "about the default" at 10° and 8°. Photons above 20 MeV are 3 to 4 times more
+frequent than with k4geo (about 0.1 per decay against 0.025; 51 and 70 simulated events at 10° and 8°, 27 with k4geo). They fly at
+2 to 5° to the beam, cross the innermost vertex region, and about 80% (10°) and 60% (8°) end in the opposite nozzle.
+
 Why it works: spray that crosses the collision point lands on k4geo's thin tip, behind 2 cm of tungsten; without that
 tip it lands behind 7 to 10 cm. Why the rings help (`why_rings.py`, `results/why_rings.json`): in a smooth hole the
 spray stays high until 1 m from the collision point. With rings it spreads into each pocket and falls about tenfold
