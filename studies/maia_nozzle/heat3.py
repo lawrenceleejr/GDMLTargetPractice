@@ -66,7 +66,7 @@ def ratios(runs, n, stem, png):
                 ax.set_xlabel("")
                 ax.tick_params(labelbottom=False)
         cb = f.colorbar(plt.cm.ScalarMappable(norm=nrm, cmap="RdBu_r"), cax=axs[-1].inset_axes([1.015, 0, 0.015, 1]), ticks=[-2, -1, 0, 1, 2])
-        cb.ax.set_yticklabels(["1/100", "1/10", "same", "x10", "x100"], fontsize=8)
+        cb.ax.set_yticklabels(["1/100", "1/10", "same", r"$\times$10", r"$\times$100"], fontsize=8)
         cb.outline.set_visible(False)
         cb.ax.tick_params(width=0.4, length=2)
         cb.set_label("deposited energy", fontsize=8.5)
