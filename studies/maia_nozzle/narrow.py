@@ -5,7 +5,7 @@ collision point, solid tungsten until the cone meets the k4geo surface; beyond
 that point the k4geo layers. k4geo itself is 7.2 degrees wide at 2 m and 5.3 at
 5.95 m, so below 7.2 degrees the nozzle beyond 2 m slims down as well. The beam
 pipe runs on to where the cone is 2.3 cm wide; a 1 mm beryllium cone closes it
-to the tip. The detector starts at the narrower surface.
+to the tip. A name with i after the tip's face (n10sy35i) has the pipe run straight into that face, no cone. The detector starts at the narrower surface.
 
 Reference: always k4geo as it is, 10 degrees. MAIA's ECAL endcap starts at
 r = 31 cm (7.65 degrees); 'wide' also counts an endcap that is extended down to the cone.
@@ -137,6 +137,8 @@ def z_of(a, r):
 
 
 class Tip(round4.Tip):
+    straight = False                        # the beam pipe runs straight into the tip's face; else a cone closes it
+
     def __init__(self, points, angle, label="", material="Tungsten_Alloy", layered=False):
         super().__init__(points, label=label, material=material)
         self.layered = layered              # polyethylene and cladding from 1 m on, as in k4geo
@@ -150,7 +152,7 @@ class Tip(round4.Tip):
         return min(self.t * z, K4.r_out(z))
 
     def to_dict(self):
-        return {**super().to_dict(), "layered": self.layered}
+        return {**super().to_dict(), "layered": self.layered, **({"straight_pipe": True} if self.straight else {})}
 
     def acceptance_deg(self):
         return self.angle
@@ -205,9 +207,13 @@ class Tip(round4.Tip):
                     if key == "NozzleW":                     # the part behind the step at 1 m
                         pl = pl[[i for i, q in enumerate(pl) if abs(q[0] - 100.0) < 1e-9][-1]:]
                     add(f"{name}_{side}", mat, r2._clip(pl, zs, 595.0), mirror)
-            add(f"PipeCone_{side}", "Beryllium", [(z, self.outer(z) - 0.1 - EPS, self.outer(z) - EPS) for z in (z_in + EPS, z0 - EPS)], mirror)
+            if not self.straight:
+                add(f"PipeCone_{side}", "Beryllium", [(z, self.outer(z) - 0.1 - EPS, self.outer(z) - EPS) for z in (z_in + EPS, z0 - EPS)], mirror)
         d = [(z_out, nzm.BEAMPIPE_ROUT_CM + EPS)] + [(z, self.outer(z) + EPS) for z in sorted({100.0, self.z_meet, 595.0})]
         add("Detector", "Vacuum", [(z, r, nzm.DETECTOR_RMAX_CM) for z, r in [(-z, r) for z, r in reversed(d)] + d])
+        if self.straight:
+            assert self.points[0][1] < nzm.BEAMPIPE_RIN_CM and self.outer(z0) > nzm.BEAMPIPE_ROUT_CM, "the pipe misses the face"
+            z_in = z0
         solids.append(f'    <tube name="BeamPipe_s" rmin="{nzm.BEAMPIPE_RIN_CM}" rmax="{nzm.BEAMPIPE_ROUT_CM}" '
                       f'z="{2 * (z_in - EPS):.6f}" deltaphi="360" aunit="deg" lunit="cm"/>')
         vols.append('    <volume name="BeamPipe"><materialref ref="Beryllium"/><solidref ref="BeamPipe_s"/></volume>')
@@ -223,9 +229,11 @@ def tip(name):
     kind, a, var = re.fullmatch(r"([ckn])([\d.]+)(\w*)", name).groups()
     if var in WHOLE:
         return Tip(WHOLE[var], float(a), name, layered=True)
-    m = re.fullmatch(r"(\w*?)([xy])(\d*)", var)              # x: no lip, the funnel ends in an edge; y: in a face of 1 cm, y25: 2.5 cm
+    m = re.fullmatch(r"(\w*?)([xy])(\d*)(i?)", var)              # x: no lip, the funnel ends in an edge; y: in a face of 1 cm, y25: 2.5 cm
     if m:
-        return Tip(plain(bore(m[1]), float(a), int(m[3]) / 10 if m[3] else {"x": LIP, "y": 1.0}[m[2]]), float(a), name, layered=True)
+        t = Tip(plain(bore(m[1]), float(a), int(m[3]) / 10 if m[3] else {"x": LIP, "y": 1.0}[m[2]]), float(a), name, layered=True)
+        t.straight = bool(m[4])
+        return t
     if kind == "k":
         return Tip(trim(waist.W["k4geo"], float(a)), float(a), name, "Tungsten_Alloy")
     return Tip(trim(bore(var), float(a)), float(a), name, layered=kind == "n")
