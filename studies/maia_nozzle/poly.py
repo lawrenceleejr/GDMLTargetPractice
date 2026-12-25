@@ -140,7 +140,7 @@ def table(phys, base="k4geo", *names, seen=0):
         short = {"trk_total": "trk", "ecal_n": "ecal", "ecal_n_intime": "in time"}
         print(f"{n:15s}" + "  ".join(f"{short.get(k, k).replace(', into the detector', '')} {v[0]:.2f}+-{v[1]:.2f}" for k, v in r.items()
                                      if k in short or k.endswith("detector")) + f"  (energy, all {r['energy'][0]:.2f})")
-    (RES / f"poly_{'unseen' if seen else phys}_{base}.json").write_text(json.dumps(out, indent=1))
+    (RES / f"poly_{'unseen_' if seen else ''}{phys}_{base}.json").write_text(json.dumps(out, indent=1))
 
 
 class Whole:
@@ -233,8 +233,8 @@ if __name__ == "__main__":
             P.run(a[1], {n: tip(n).check()}, out=OUT / a[1])
             for x in (OUT / a[1] / n).glob("*/run/lineage.csv"):                  # the ancestry is not used here
                 x.unlink()
-    elif a[0] == "unseen":                    # POOL_N=0 python3 poly.py unseen k4geo_r n10y_r p8p_25_1_62_r
-        table("std", *a[1:], seen=1600)
+    elif a[0] == "unseen":                    # POOL_N=0 python3 poly.py unseen std k4geo_r n10uy_r p8p_25_1_62_r
+        table(*a[1:], seen=1600)
     elif a[0] == "full":
         full(a[1])
     elif a[0] == "maps":
