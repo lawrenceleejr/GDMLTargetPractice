@@ -11,30 +11,34 @@ The nozzle under study is the MAIA nozzle from
 `MuColl/MAIA/compact/MAIA_v0/Nozzle_10deg_v0.xml` (used by MAIA_v0 and
 MAIA_v1), vendored in `k4geo/` with the commit in `k4geo/PROVENANCE`.
 
-## Current best: shape 22c, now with a blunt tip (`best/`)
+## Current best: a plain-hole 10° nozzle, and an 8° one (`best/`)
 
 Everything from "Results" on is the earlier part of the study, with a simpler source and
-looser goals. The present best nozzle keeps the 10° cone and has an open front, a neck and
-three rings with pockets between, all in k4geo's machinable tungsten alloy (**pure tungsten is
-ruled out**). Its hits, relative to the k4geo default:
+looser goals. There are now two chosen nozzles, both in k4geo's machinable tungsten alloy (**pure
+tungsten is ruled out**); `best/README.md` has their shapes, all numbers and the files.
 
-| | standard physics | HP physics | unseen electrons |
+Relative to the k4geo default:
+
+| | 10°, `n10uy` | 8°, `p8p_25_1_62_r` | 6°, `n6y` |
 |---|---|---|---|
-| tracker hits | 0.090 ± 0.017 | 0.072 ± 0.022 | 0.089 ± 0.026 |
-| ECAL photons above 0.5 MeV | 0.019 ± 0.001 | 0.017 ± 0.002 | 0.028 ± 0.003 |
-| the same, in time | 0.017 ± 0.002 | 0.013 ± 0.002 | 0.023 ± 0.003 |
-| weight, both nozzles | 58.22 t (-0.1%) | | |
-| estimated cost | 17.1 M$ (-0.01 M$) at 300 $/kg | | |
+| detector reach | \|eta\| 2.44 | 2.66 | 2.95 |
+| tracker hits, HP physics | 0.090 ± 0.024 | 0.18 ± 0.05 | 0.67 ± 0.17 |
+| ECAL photons above 0.5 MeV, HP physics | 0.027 ± 0.004 | 0.074 ± 0.010 | 0.20 ± 0.02 |
+| neutron damage in silicon, HP physics | 0.81 ± 0.08 | 0.72 ± 0.07 | **2.04 ± 0.22** |
+| energy into the detector, HP physics | 0.60 ± 0.08 | 0.74 ± 0.09 | 1.28 ± 0.15 |
+| weight, both nozzles | 58.24 t (same) | 56.93 t (-2.3%) | 54.62 t (-6.2%) |
+| estimated cost at 300 $/kg | same | -0.4 M$ | -1.1 M$ |
 
-The thin lip that 22c has along the cone is gone from the exported files (`n10y`, and `n6y` in a
-6° cone): the search required it but it does not help (hits without it: × 1.15 ± 0.25 at 10°,
-× 0.84 ± 0.07 at 6°; `narrow.py versus std n6 n6y`). The table is for 22c with the lip; the checks
-on the blunt shapes are being repeated.
+The gain comes from the front end: k4geo's thin tip, where spray from the other side lands, is cut
+back to 24 cm and the hole opens in a funnel, so the spray lands at 44 to 62 cm behind 7 to 10 cm of
+tungsten. The rings and pockets that the search found (shape 22c, `n10y`) add little at 10° and
+were filled in; at 8° shallow ones stay. 6° meets the hit targets but not the neutron one.
 
 How it was found: `collimate_bo.py` (neck), `hotspots.py` and `features.py` (rings), `search.py`
 (12 parameters), `round4.py` (third ring, linings). Checks: `winner.py full`,
 `lattice_check.py`, `hard_photons.py`. Files: `export_best.py`. Weight and cost of any design:
-`mass_cost.py`; every comparison states both. Narrower cones: `narrow.py`. Not simulated:
+`mass_cost.py`; every comparison states both. Narrower cones: `narrow.py`; polyethylene layers, HP physics and
+neutron damage: `poly.py`; where the leaks emerge: `where_out.py`, `overlay.py`. Not simulated:
 electron pairs from the collisions, and the detector itself.
 
 ## Results
