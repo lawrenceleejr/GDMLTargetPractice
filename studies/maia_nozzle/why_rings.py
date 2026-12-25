@@ -89,9 +89,35 @@ def probe(*names, n_pool=800):
             x.unlink(missing_ok=True)
 
 
+def table(names=PAIR, n_pool=800):
+    """Spray through the smooth hole's cross-section, going towards the collision point, primaries left out."""
+    import pandas as pd
+    L = {}
+    for n in names:
+        q = [pd.read_csv(OUT / n / tag / "run" / "lineage_leaks.csv").assign(ev=lambda t, i=ids: np.asarray(i)[t.event]) for tag, _, ids in P.pieces(n_pool) if tag[0] == "p"]
+        q = pd.concat(q)
+        q = q[(q.track != 1) & (q.pz > 0)]
+        q["disc"] = np.abs(q.z_mm.to_numpy()[:, None] / 10 - np.array(DISCS)).argmin(1)
+        q["mrad"] = 1e3 * np.hypot(q.px, q.py) / q.pz
+        L[n] = q
+    b = np.random.default_rng(3).poisson(1.0, (300, n_pool)).astype("f4")
+    out = {}
+    for what, cut in (("energy", None), ("particles above 10 MeV", 10.0), ("particles above 0.5 MeV", 0.5)):
+        for k, z in enumerate(DISCS):
+            v = {n: np.bincount(q.ev[m], (q.weight * (q.ke_MeV if cut is None else 1.0))[m], minlength=n_pool) for n, q in L.items() for m in [(q.disc == k) & (q.ke_MeV > (cut or 0))]}
+            a, s = (v[n] for n in names)
+            r = (b @ a) / (b @ s)
+            out[f"{what} at {z}"] = [float(a.sum() / n_pool), float(s.sum() / n_pool), float(a.sum() / s.sum()), float(np.nanstd(r))]
+            ang = [float(np.median(np.repeat(q.mrad[(q.disc == k) & (q.ke_MeV > 10)], 1))) for q in L.values()]
+            print(f"{what:24s} z {z:7.1f} cm  rings {a.sum() / n_pool:10.4g}  smooth {s.sum() / n_pool:10.4g}  ratio {a.sum() / s.sum():.2f}+-{np.nanstd(r):.2f}  median mrad {ang[0]:.1f} {ang[1]:.1f}")
+    RES.write_text(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     if sys.argv[1] == "rays":
         rays()
     elif sys.argv[1] == "probe":
         probe(*sys.argv[2:])
+    elif sys.argv[1] == "table":
+        table()
