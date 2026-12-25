@@ -1,8 +1,8 @@
 """More polyethylene in a slim nozzle, against the neutrons that n6y lets out between 0.6 and 2 m.
 
 p<angle>_<share>_<clad>_<start>: the bore of n<angle>y; from <start> cm on, <share> % of the wall outside
-the pockets (radius 1.65 cm) is borated polyethylene under <clad> cm of tungsten. Behind 2.2 m the layers
-of n<angle>y take over. The runs record neutrons too and every arrival time up to 1 us, in work/pool_n/.
+the pockets (radius 1.65 cm) is borated polyethylene under <clad> cm of tungsten. Behind 2.2 m, or from
+p..._<join> cm on, the layers of n<angle>y take over. The runs record neutrons too and every arrival time up to 1 us, in work/pool_n/.
 
 k4geo's BCH2 carries the atom ratios of BCH2 as mass fractions: 50 % hydrogen by mass, 3.5 times what real
 polyethylene holds. A name ending in _r (any nozzle, k4geo too) has real polyethylene with 10 % boron
@@ -84,12 +84,12 @@ class Swap:
 class Tip(narrow.Tip):
     split = False
 
-    def __init__(self, points, angle, share, clad, start, label=""):
+    def __init__(self, points, angle, share, clad, start, join=220.0, label=""):
         super().__init__(points, angle, label, layered=True)
-        self.share, self.clad, self.start = share, clad, start
+        self.share, self.clad, self.start, self.join = share, clad, start, join
 
     def to_dict(self):
-        return {**super().to_dict(), "poly": [self.share, self.clad, self.start]}
+        return {**super().to_dict(), "poly": [self.share, self.clad, self.start, self.join]}
 
     def layers(self):
         old, o, a = super().layers(), self.outer, self.start
@@ -98,7 +98,7 @@ class Tip(narrow.Tip):
         zs = sorted({a, 100.0, 200.0, *np.arange(np.ceil(a / 10) * 10, 200, 20)})
         new = [(z, o(z) - self.clad - t(z), o(z) - (self.clad or 0.01)) for z in zs]          # the polyethylene
         core = lambda z: float(np.interp(z, zs, [q[1] for q in new])) - 0.01
-        tail = lambda k: [q for q in old[k] if q[0] >= 220]
+        tail = lambda k: [q for q in old[k] if q[0] >= self.join]
         z1 = sorted({q[0] for q in self.points if q[0] < a} | {self.points[0][0], a})
         z2 = sorted({q[0] for q in self.points if a < q[0] <= 200} | set(zs))
         out = {"TipW": [(z, bore(z), o(z)) for z in z1] + [(z, bore(z), core(z)) for z in z2],
@@ -118,7 +118,7 @@ def tip(name):
         return narrow.tip(name) if name != "k4geo" else P.stored(name)
     a, *q = name[1:].split("_")
     t = narrow.tip(f"n{a}" + ("" if "y" in a else "y"))                                       # p7a_...: bore variant a of narrow.VAR; p8sy25_...: with a tip face of 2.5 cm
-    return Tip(t.points, t.angle, *map(float, q), name)
+    return Tip(t.points, t.angle, *map(float, q), label=name)
 
 
 def table(phys, base="k4geo", *names, seen=0):
