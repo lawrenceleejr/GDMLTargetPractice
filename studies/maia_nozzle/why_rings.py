@@ -67,7 +67,7 @@ def probe(*names, n_pool=800, DISCS=FINE):
         g = poly.tip(n).check().gdml()
         sol = vol = pla = ""
         for k, z in enumerate(DISCS):
-            r = 2.28 if z == 0 else float(np.interp([-z - .05, -z + .05], zz, rr).min()) - 0.005
+            r = min(2.25, float(np.interp([-z - .05, -z + .05], zz, rr).min()) - 0.005)
             sol += f'    <tube name="Disc{k}_s" rmin="0" rmax="{r:.5f}" z="0.02" deltaphi="360" aunit="deg" lunit="cm"/>\n'
             vol += f'    <volume name="Disc{k}"><materialref ref="Vacuum"/><solidref ref="Disc{k}_s"/></volume>\n'
             pla += f'      <physvol name="Disc0x{k + 1}"><volumeref ref="Disc{k}"/><position name="Disc{k}_p" x="0" y="0" z="{z}" unit="cm"/></physvol>\n'
