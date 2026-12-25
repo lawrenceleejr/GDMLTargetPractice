@@ -109,7 +109,7 @@ def pipe_xml(name, points):
 def straight_pipe_xml(name, points):
     """k4geo's cylinder runs on to the tip's face, which it meets squarely: no cone; one beam volume inside."""
     t = (K4_DIR / "Beampipe_o1_v01_02.xml").read_text()
-    face = f"{points[0][0]:.6f}*cm"
+    face = f"{points[0][0]:g}*cm"                         # the digits of the nozzle file
     for c in ("zjoint", "zend"):
         t, n = re.subn(rf'(<constant name="Beampipe_wall_{c}"\s+value=")[^"]*', rf"\g<1>{face} - env_safety", t)
         assert n == 1
@@ -122,9 +122,10 @@ def straight_pipe_xml(name, points):
     det = lambda n, body: (f'        <detector name="{n}" type="DD4hep_PolyconeSupport" vis="BeamPipeVis">\n'
                            f'            <material name="beam"/>\n{body}\n        </detector>\n')
     bore = lambda s: "\n".join([zp(f"{z:g}*cm" if i else face, f"{r:.5f}*cm - env_safety", s) for i, (z, r) in enumerate(points) if z < 200]
-                               + [zp("200*cm", LINE.format(z=200) + " - env_safety", s), zp("Nozzle_end_z", "Nozzle_rmin_end - env_safety", s)])
+                               + [zp("200*cm - env_safety" if not s else "(200*cm - env_safety)", f"{points[-1][1]:.5f}*cm - env_safety", s),
+                                  zp("200*cm - env_safety" if not s else "(200*cm - env_safety)", LINE.format(z=200) + " - env_safety", s), zp("Nozzle_end_z", "Nozzle_rmin_end - env_safety", s)])
     parts = ["        <!-- Inside the pipe, one volume across the IP; then the bore. -->\n",
-             det("BeampipeCore", "\n".join([zp("Beampipe_wall_zend", "Beampipe_inner_radius", "-1*"), zp("Beampipe_wall_zend", "Beampipe_inner_radius")]).replace("-1*Beampipe_wall_zend", "-Beampipe_wall_zend")),
+             det("BeampipeCore", "\n".join([zp(face, "Beampipe_inner_radius - env_safety", "-"), zp(face, "Beampipe_inner_radius - env_safety")])),
              det("BeampipeBore_right", bore("")), det("BeampipeBore_left", bore("-"))]
     return (f"<!-- Beam pipe for Nozzle_10deg_opt.xml (shape {name}), from Beampipe_o1_v01_02.xml. -->\n"
             + t[:a] + "".join(parts) + "\n    </detectors>\n</lccdd>\n")
@@ -169,7 +170,9 @@ def check(t):
     assert (at(p, z, 1) - at(b, z, 2) > 0).all(), "beam volume touches the tungsten"
     if getattr(t, "straight", False):
         zw = ns["Beampipe_wall_zend"]
-        assert "BeampipeCone_right" not in P and 0 < p[0][0] - zw < 0.02 and core[-1][0] == zw == -core[0][0], (p[0], zw, core)
+        assert "BeampipeCone_right" not in P and 0 < p[0][0] - zw < 0.02 and abs(core[-1][0] - p[0][0]) < 1e-5 and core[0][0] == -core[-1][0], (p[0], zw, core)
+        zz = z[(z > p[0][0]) & (abs(z - 200) > 0.02)]
+        assert (at(p, zz, 1) - at(b, zz, 2) < 0.02).all(), "air between the beam volume and the tungsten"
         assert p[0][1] < ns["Beampipe_inner_radius"] and p[0][2] > ns["Beampipe_outer_radius"], "the pipe misses the face"
     else:
         c = P["BeampipeCone_right"]
