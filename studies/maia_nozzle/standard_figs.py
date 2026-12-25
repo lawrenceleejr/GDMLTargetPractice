@@ -102,11 +102,11 @@ def spectra(runs, n_decays, tag):
 
 # --------------------------------------------------------------- maps
 def outline(gdml_path):
-    """(r, z) closed outlines [cm] of every polycone but Detector and TipZone."""
+    """(r, z) closed outlines [cm] of the nozzle's parts; the beam pipe is not one of them, see pipe()."""
     text = Path(gdml_path).read_text()
     out = []
     for name, body in re.findall(r'<polycone name="([^"]+)"[^>]*>(.*?)</polycone>', text, re.S):
-        if name.startswith(("Detector", "TipZone", "BlockSkin")):
+        if name.startswith(("Detector", "TipZone", "BlockSkin", "PipeCone")):
             continue
         pl = [(float(z), float(a), float(b)) for z, a, b in
               re.findall(r'z="([-\d.eE+]+)" rmin="([-\d.eE+]+)" rmax="([-\d.eE+]+)"', body)]
@@ -114,6 +114,18 @@ def outline(gdml_path):
         r = [p[2] for p in pl] + [p[1] for p in reversed(pl)] + [pl[0][2]]
         out.append((np.array(z), np.array(r)))
     return out
+
+
+def pipe(gdml_path):
+    """(z, r) [cm] along the wall of the beryllium beam pipe, with the cones that close it in some designs."""
+    text = Path(gdml_path).read_text()
+    a, b, l = map(float, re.search(r'<tube name="BeamPipe_s" rmin="([^"]+)" rmax="([^"]+)" z="([^"]+)"', text.replace("\n", " ")).groups())
+    p = [(l / 2, (a + b) / 2)]
+    m = re.search(r'<polycone name="PipeCone_right[^"]*"[^>]*>(.*?)</polycone>', text, re.S)
+    if m:
+        p += [(abs(float(z)), (float(u) + float(v)) / 2) for z, u, v in re.findall(r'z="([-\d.eE+]+)" rmin="([-\d.eE+]+)" rmax="([-\d.eE+]+)"', m[1])]
+    p = sorted(p)
+    return np.array([-z for z, _ in reversed(p)] + [z for z, _ in p]), np.array([r for _, r in reversed(p)] + [r for _, r in p])
 
 
 def density(res, n_decays):
