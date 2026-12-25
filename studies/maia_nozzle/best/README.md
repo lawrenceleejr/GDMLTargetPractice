@@ -25,9 +25,18 @@ Relative to the k4geo default, everything with real borated polyethylene:
 | tungsten cost at 300 $/kg | same | | -0.4 M$ | |
 
 The full simulation uses standard physics; its neutron and energy numbers rest on a few rare events.
-On hard electrons never used to choose a shape (fast, standard physics) hits stay low, but neutrons do not go down:
-10 degrees has 1.05 ± 0.06 times the default's neutron damage and 0.72 ± 0.05 of its energy, 8 degrees 1.15 ± 0.05 and
-1.24 ± 0.08. The same test with HP physics is `python3 poly.py unseen hp ...`.
+The HP columns use the electrons that also guided the choice of shape. On hard electrons never used for that (fast
+simulation, `python3 poly.py unseen std|hp ...`):
+
+| unseen electrons | 10°, standard | 10°, HP | 8°, standard | 8°, HP |
+|---|---|---|---|---|
+| tracker hits within 1 ns | 0.14 ± 0.03 | 0.12 ± 0.02 | 0.42 ± 0.08 | 0.49 ± 0.14 |
+| ECAL photons > 0.5 MeV | 0.038 ± 0.004 | 0.036 ± 0.004 | 0.095 ± 0.009 | 0.107 ± 0.011 |
+| neutron damage (1 MeV eq.) | 1.05 ± 0.06 | 1.06 ± 0.06 | 1.15 ± 0.05 | 0.88 ± 0.05 |
+| energy into the detector | 0.72 ± 0.05 | 0.82 ± 0.09 | 1.24 ± 0.08 | 1.11 ± 0.10 |
+
+So hits stay far below the default for both; neutron damage and energy are comparable to it, not clearly lower. The
+6 degree option has not been run on the unseen electrons.
 
 **6 degrees** (`6deg/`, `n6y`, GDML only) reaches |eta| 2.95 and stays below the default in hits, but with HP physics it
 has 2.04 ± 0.22 times the neutron damage and 1.28 ± 0.15 times the energy. 54.62 t (-6.2%), -1.1 M$.

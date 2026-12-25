@@ -29,6 +29,11 @@ Relative to the k4geo default:
 | weight, both nozzles | 58.24 t (same) | 56.93 t (-2.3%) | 54.62 t (-6.2%) |
 | estimated cost at 300 $/kg | same | -0.4 M$ | -1.1 M$ |
 
+These use the electrons that also guided the choice. On electrons never used for it, with HP, hits
+stay low (tracker 0.12 ± 0.02 and 0.49 ± 0.14, ECAL 0.036 ± 0.004 and 0.107 ± 0.011 at 10° and 8°)
+but neutron damage is 1.06 ± 0.06 and 0.88 ± 0.05 and energy 0.82 ± 0.09 and 1.11 ± 0.10: comparable
+to the default, not clearly lower. 6° was not run on them.
+
 The gain comes from the front end: k4geo's thin tip, where spray from the other side lands, is cut
 back to 24 cm and the hole opens in a funnel, so the spray lands at 44 to 62 cm behind 7 to 10 cm of
 tungsten. The rings and pockets that the search found (shape 22c, `n10y`) add little at 10° and
